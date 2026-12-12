@@ -1,0 +1,795 @@
+// ==================== WORLD 3 (SNOW), WORLD 4 (DESERT) & CHECKPOINT SPRITES ====================
+const WorldAndEnemySprites = {
+    generateAll(scene) {
+        this.genCheckpoints(scene);
+        this.genSnowWorld(scene);
+        this.genSnowEnemies(scene);
+        this.genDesertWorld(scene);
+        this.genDesertCreatures(scene);
+    },
+
+    r(ctx, x, y, w, h, col) {
+        ctx.fillStyle = col;
+        ctx.fillRect(x, y, w, h);
+    },
+
+    drawMap(ctx, palette, rows) {
+        for (let y = 0; y < rows.length; y++) {
+            for (let x = 0; x < rows[y].length; x++) {
+                const ch = rows[y][x];
+                if (ch !== '.' && palette[ch]) {
+                    ctx.fillStyle = palette[ch];
+                    ctx.fillRect(x, y, 1, 1);
+                }
+            }
+        }
+    },
+
+    // ==================== CHECKPOINTS ====================
+    genCheckpoints(scene) {
+        // Inactive checkpoint (silver pole + lowered grey/pink banner)
+        {
+            const c = scene.textures.createCanvas('checkpoint_off', 14, 24);
+            const ctx = c.getContext();
+            this.r(ctx, 2, 2, 2, 22, '#9E9E9E');
+            this.r(ctx, 2, 2, 1, 22, '#CFD8DC');
+            this.r(ctx, 1, 0, 4, 2, '#B0BEC5');
+            this.r(ctx, 0, 22, 6, 2, '#616161');
+            // Folded muted pennant
+            this.r(ctx, 4, 12, 5, 6, '#90A4AE');
+            this.r(ctx, 5, 13, 3, 4, '#B0BEC5');
+            this.r(ctx, 6, 14, 1, 2, '#FF80AB');
+            c.refresh();
+        }
+        // Active checkpoint frame 0 (raised glowing heart flag)
+        {
+            const c = scene.textures.createCanvas('checkpoint_on_0', 14, 24);
+            const ctx = c.getContext();
+            this.r(ctx, 2, 2, 2, 22, '#FFD700');
+            this.r(ctx, 2, 2, 1, 22, '#FFF59D');
+            this.r(ctx, 1, 0, 4, 2, '#FFD700');
+            this.r(ctx, 0, 22, 6, 2, '#FFA000');
+            // Waving pink/gold flag
+            this.r(ctx, 4, 2, 9, 7, '#FF1493');
+            this.r(ctx, 5, 3, 7, 5, '#FF69B4');
+            // Little heart inside flag
+            this.r(ctx, 6, 4, 2, 2, '#FFFFFF');
+            this.r(ctx, 9, 4, 2, 2, '#FFFFFF');
+            this.r(ctx, 7, 5, 3, 2, '#FFFFFF');
+            this.r(ctx, 8, 7, 1, 1, '#FFFFFF');
+            c.refresh();
+        }
+        // Active checkpoint frame 1 (flag flutter)
+        {
+            const c = scene.textures.createCanvas('checkpoint_on_1', 14, 24);
+            const ctx = c.getContext();
+            this.r(ctx, 2, 2, 2, 22, '#FFD700');
+            this.r(ctx, 2, 2, 1, 22, '#FFF59D');
+            this.r(ctx, 1, 0, 4, 2, '#FFE082');
+            this.r(ctx, 0, 22, 6, 2, '#FFA000');
+            // Fluttering offset flag
+            this.r(ctx, 4, 3, 4, 6, '#FF1493');
+            this.r(ctx, 8, 2, 5, 6, '#FF1493');
+            this.r(ctx, 5, 4, 3, 4, '#FF69B4');
+            this.r(ctx, 8, 3, 4, 4, '#FF69B4');
+            this.r(ctx, 6, 4, 2, 2, '#FFFFFF');
+            this.r(ctx, 9, 3, 2, 2, '#FFFFFF');
+            this.r(ctx, 7, 5, 3, 2, '#FFFFFF');
+            c.refresh();
+        }
+    },
+
+    // ==================== WORLD 3: SNOW TILES & PROPS ====================
+    genSnowWorld(scene) {
+        // Ground tile
+        {
+            const c = scene.textures.createCanvas('ground_snow', 16, 16);
+            const ctx = c.getContext();
+            // Deep permafrost base
+            this.r(ctx, 0, 5, 16, 11, '#455A64');
+            this.r(ctx, 0, 5, 16, 2, '#607D8B');
+            // Rock / ice pebbles
+            this.r(ctx, 2, 8, 2, 2, '#37474F');
+            this.r(ctx, 9, 10, 3, 2, '#37474F');
+            this.r(ctx, 5, 13, 2, 2, '#546E7A');
+            this.r(ctx, 13, 7, 2, 2, '#78909C');
+            // Fluffy snow top
+            this.r(ctx, 0, 0, 16, 4, '#FFFFFF');
+            this.r(ctx, 0, 4, 16, 1, '#B3E5FC');
+            // Hanging snow/icicle dips
+            this.r(ctx, 2, 5, 2, 2, '#E1F5FE');
+            this.r(ctx, 7, 5, 3, 1, '#E1F5FE');
+            this.r(ctx, 12, 5, 2, 2, '#B3E5FC');
+            // Sparkle highlight
+            this.r(ctx, 3, 1, 2, 1, '#E1F5FE');
+            this.r(ctx, 10, 2, 2, 1, '#E1F5FE');
+            c.refresh();
+        }
+
+        // Snow/Ice floating platform
+        {
+            const c = scene.textures.createCanvas('plat_snow', 16, 8);
+            const ctx = c.getContext();
+            this.r(ctx, 0, 0, 16, 3, '#FFFFFF');
+            this.r(ctx, 0, 3, 16, 3, '#81D4FA');
+            this.r(ctx, 0, 6, 16, 2, '#29B6F6');
+            // Icicles hanging
+            this.r(ctx, 2, 6, 2, 2, '#E1F5FE');
+            this.r(ctx, 8, 7, 2, 1, '#E1F5FE');
+            this.r(ctx, 13, 6, 2, 2, '#E1F5FE');
+            this.r(ctx, 4, 1, 3, 1, '#E1F5FE');
+            c.refresh();
+        }
+
+        // Snowy Pine Tree
+        {
+            const c = scene.textures.createCanvas('snow_tree', 16, 24);
+            const ctx = c.getContext();
+            // Trunk
+            this.r(ctx, 6, 18, 4, 6, '#5D4037');
+            // Pine tiers + snow caps
+            this.r(ctx, 1, 14, 14, 4, '#1B5E20');
+            this.r(ctx, 2, 14, 12, 2, '#FFFFFF');
+            this.r(ctx, 2, 9, 12, 5, '#2E7D32');
+            this.r(ctx, 3, 9, 10, 2, '#FFFFFF');
+            this.r(ctx, 4, 4, 8, 5, '#388E3C');
+            this.r(ctx, 5, 4, 6, 2, '#FFFFFF');
+            this.r(ctx, 6, 1, 4, 3, '#FFFFFF');
+            c.refresh();
+        }
+
+        // Cute Snowman prop
+        {
+            const c = scene.textures.createCanvas('snowman', 14, 20);
+            const ctx = c.getContext();
+            // Hat
+            this.r(ctx, 4, 0, 6, 3, '#212121');
+            this.r(ctx, 3, 3, 8, 1, '#D32F2F');
+            // Head
+            this.r(ctx, 4, 4, 6, 5, '#FFFFFF');
+            this.r(ctx, 5, 5, 1, 1, '#111111');
+            this.r(ctx, 8, 5, 1, 1, '#111111');
+            this.r(ctx, 6, 6, 3, 1, '#FF6D00'); // carrot nose
+            // Red scarf
+            this.r(ctx, 4, 9, 6, 2, '#E53935');
+            this.r(ctx, 8, 11, 2, 2, '#C62828');
+            // Body
+            this.r(ctx, 3, 11, 8, 4, '#FFFFFF');
+            this.r(ctx, 2, 14, 10, 5, '#FFFFFF');
+            this.r(ctx, 3, 18, 8, 2, '#B3E5FC');
+            // Coal buttons
+            this.r(ctx, 6, 13, 1, 1, '#212121');
+            this.r(ctx, 6, 16, 1, 1, '#212121');
+            c.refresh();
+        }
+
+        // Snowflake
+        {
+            const c = scene.textures.createCanvas('snowflake', 5, 5);
+            const ctx = c.getContext();
+            this.r(ctx, 2, 0, 1, 5, '#FFFFFF');
+            this.r(ctx, 0, 2, 5, 1, '#FFFFFF');
+            this.r(ctx, 1, 1, 1, 1, '#B3E5FC');
+            this.r(ctx, 3, 1, 1, 1, '#B3E5FC');
+            this.r(ctx, 1, 3, 1, 1, '#B3E5FC');
+            this.r(ctx, 3, 3, 1, 1, '#B3E5FC');
+            c.refresh();
+        }
+    },
+
+    // ==================== WORLD 3 ENEMIES: PENGUIN & POLAR BEAR ====================
+    genSnowEnemies(scene) {
+        // Penguin palette
+        const pengPal = {
+            'B': '#1A237E', // dark navy back
+            'b': '#283593', // highlight navy
+            'W': '#FFFFFF', // snow white belly
+            's': '#CFD8DC', // belly shadow
+            'O': '#FF9100', // beak & feet
+            'o': '#E65100', // beak shadow
+            'K': '#111111', // eyes
+            'C': '#4FC3F7'  // cute ice cheek / scarf accent
+        };
+
+        // Penguin idle / walk frame 0
+        {
+            const rows = [
+                '.....BBBBBB.....',
+                '....BBBBBBBB....',
+                '...BBWWWWWWBB...',
+                '...BWKWWWWKWB...',
+                '...BWWOOOOOWB...',
+                '....BBooooBB....',
+                '....CCCCCCCC....',
+                '...BBWWWWWWBB...',
+                '..BBBWWWWWWBBB..',
+                '..BBWWWWWWWWBB..',
+                '.BBBWWWWWWWWBBB.',
+                '.BB.BWWWWWWB.BB.',
+                '....BWWWWWWB....',
+                '....BWWssWWB....',
+                '.....BBBBBB.....',
+                '....OO....OO....',
+                '...OOO....OOO...'
+            ];
+            const c = scene.textures.createCanvas('penguin', 16, 17);
+            this.drawMap(c.getContext(), pengPal, rows);
+            c.refresh();
+        }
+
+        // Penguin walk frame 1 (flapping wings + step)
+        {
+            const rows = [
+                '.....BBBBBB.....',
+                '....BBBBBBBB....',
+                '...BBWWWWWWBB...',
+                '...BWKWWWWKWB...',
+                '...BWWOOOOOWB...',
+                '....BBooooBB....',
+                '....CCCCCCCC....',
+                '.BBBBWWWWWWBBBB.',
+                'BBB..WWWWWW..BBB',
+                'BB..BWWWWWWB..BB',
+                '....BWWWWWWB....',
+                '....BWWWWWWB....',
+                '....BWWWWWWB....',
+                '....BWWssWWB....',
+                '.....BBBBBB.....',
+                '..OOO......OO...',
+                '..OOO......OOO..'
+            ];
+            const c = scene.textures.createCanvas('penguin_walk', 16, 17);
+            this.drawMap(c.getContext(), pengPal, rows);
+            c.refresh();
+        }
+
+        // Penguin throw frame (holding snowball up)
+        {
+            const palThrow = { ...pengPal, 'S': '#E1F5FE', 'w': '#FFFFFF' };
+            const rows = [
+                '...........www..',
+                '.....BBBBBBwSw..',
+                '....BBBBBBBBww..',
+                '...BBWWWWWWBB...',
+                '...BWKWWWWKWB...',
+                '...BWWOOOOOWB...',
+                '....BBooooBB....',
+                '....CCCCCCCC.BB.',
+                '...BBWWWWWWBBB..',
+                '..BBBWWWWWWBB...',
+                '..BB.WWWWWWB....',
+                '.....WWWWWWB....',
+                '....BWWWWWWB....',
+                '....BWWssWWB....',
+                '.....BBBBBB.....',
+                '....OO....OO....',
+                '...OOO....OOO...'
+            ];
+            const c = scene.textures.createCanvas('penguin_throw', 16, 17);
+            this.drawMap(c.getContext(), palThrow, rows);
+            c.refresh();
+        }
+
+        // Snowball projectile
+        {
+            const c = scene.textures.createCanvas('snowball', 8, 8);
+            const ctx = c.getContext();
+            this.r(ctx, 2, 0, 4, 8, '#B3E5FC');
+            this.r(ctx, 0, 2, 8, 4, '#B3E5FC');
+            this.r(ctx, 1, 1, 6, 6, '#FFFFFF');
+            this.r(ctx, 2, 2, 2, 2, '#E1F5FE');
+            this.r(ctx, 5, 5, 2, 2, '#81D4FA');
+            c.refresh();
+        }
+
+        // Polar Bear palette
+        const bearPal = {
+            'W': '#FFFFFF',
+            'L': '#E1F5FE', // light ice shadow
+            'S': '#B3E5FC', // deeper snow shadow
+            'K': '#111111', // nose & eyes
+            'R': '#FF1744', // fierce charge eyes
+            'P': '#FFCDD2'  // inner ear
+        };
+
+        // Polar bear walk 0 (facing right)
+        {
+            const rows = [
+                '.............WW..WW.....',
+                '............WPWWWWPW....',
+                '...........WWWWWWWWWW...',
+                '..WWWWWWWWWWWWWWWKWWWK..',
+                '.WWWWWWWWWWWWWWWWWWWWW..',
+                'WWWWWWWWWWWWWWWWWWWKKK..',
+                'WWWWWWWWLLWWWWWWWWLLLL..',
+                'WWWWWWWLLLWWWWWWWWW.....',
+                'WWWWWWLLLLWWWWWWLL......',
+                '.WWWWWWWWWWWWWWWW.......',
+                '.WWLLWWWWWWWWLLWW.......',
+                '.WW..SS....SS..WW.......',
+                '.WW..SS....SS..WW.......',
+                '.LLL.SS....SS..LLL......',
+                '.LLL...........LLL......'
+            ];
+            const c = scene.textures.createCanvas('polarbear', 24, 15);
+            this.drawMap(c.getContext(), bearPal, rows);
+            c.refresh();
+        }
+
+        // Polar bear walk 1
+        {
+            const rows = [
+                '.............WW..WW.....',
+                '............WPWWWWPW....',
+                '...........WWWWWWWWWW...',
+                '..WWWWWWWWWWWWWWWKWWWK..',
+                '.WWWWWWWWWWWWWWWWWWWWW..',
+                'WWWWWWWWWWWWWWWWWWWKKK..',
+                'WWWWWWWWLLWWWWWWWWLLLL..',
+                'WWWWWWWLLLWWWWWWWWW.....',
+                'WWWWWWLLLLWWWWWWLL......',
+                '.WWWWWWWWWWWWWWWW.......',
+                '..WWLLWWWWWWLLWW........',
+                '...WW.SS..SS..WW........',
+                '...WW.SS..SS..WW........',
+                '...LLLSS..SS..LLL.......',
+                '...LLL........LLL.......'
+            ];
+            const c = scene.textures.createCanvas('polarbear_walk', 24, 15);
+            this.drawMap(c.getContext(), bearPal, rows);
+            c.refresh();
+        }
+
+        // Polar bear charge 0 (head lowered, red fierce eye, extended gallop!)
+        {
+            const rows = [
+                '........................',
+                '..............WW.WW.....',
+                '.............WPWWWWPW...',
+                '..WWWWWWWWWWWWWWWWWWWW..',
+                '.WWWWWWWWWWWWWWWRWWWWK..',
+                'WWWWWWWWWWWWWWWWWWWWKKK.',
+                'WWWWWWWWLLWWWWWWWWWLLLL.',
+                'WWWWWWWLLLWWWWWWWWWW....',
+                '.WWWWWLLLLWWWWWWLL......',
+                '..WWWWWWWWWWWWWWW.......',
+                '.WW..WWWWWWWWWW..WW.....',
+                'WW....SS....SS....WW....',
+                'LLL...SS....SS....LLL...',
+                '........................',
+                '........................'
+            ];
+            const c = scene.textures.createCanvas('polarbear_charge_0', 24, 15);
+            this.drawMap(c.getContext(), bearPal, rows);
+            c.refresh();
+        }
+
+        // Polar bear charge 1 (legs tucked mid-stride)
+        {
+            const rows = [
+                '..............WW.WW.....',
+                '.............WPWWWWPW...',
+                '..WWWWWWWWWWWWWWWWWWWW..',
+                '.WWWWWWWWWWWWWWWRWWWWK..',
+                'WWWWWWWWWWWWWWWWWWWWKKK.',
+                'WWWWWWWWLLWWWWWWWWWLLLL.',
+                'WWWWWWWLLLWWWWWWWWWW....',
+                '.WWWWWLLLLWWWWWWLL......',
+                '..WWWWWWWWWWWWWWW.......',
+                '....WWLL....LLWW........',
+                '.....WW......WW.........',
+                '.....LLL....LLL.........',
+                '........................',
+                '........................',
+                '........................'
+            ];
+            const c = scene.textures.createCanvas('polarbear_charge_1', 24, 15);
+            this.drawMap(c.getContext(), bearPal, rows);
+            c.refresh();
+        }
+    },
+
+    // ==================== WORLD 4: DESERT TILES & PROPS ====================
+    genDesertWorld(scene) {
+        // Desert sand ground
+        {
+            const c = scene.textures.createCanvas('ground_desert', 16, 16);
+            const ctx = c.getContext();
+            this.r(ctx, 0, 0, 16, 4, '#FFD54F');
+            this.r(ctx, 0, 2, 16, 2, '#FFB300');
+            // Dune ripple highlights
+            this.r(ctx, 1, 0, 5, 1, '#FFE082');
+            this.r(ctx, 9, 1, 4, 1, '#FFE082');
+            // Terracotta sandstone base
+            this.r(ctx, 0, 4, 16, 12, '#C67D38');
+            this.r(ctx, 0, 4, 16, 2, '#E09A48');
+            this.r(ctx, 3, 8, 3, 2, '#A05C22');
+            this.r(ctx, 10, 11, 3, 2, '#A05C22');
+            this.r(ctx, 6, 13, 2, 2, '#B06B2B');
+            c.refresh();
+        }
+
+        // Sandstone floating platform
+        {
+            const c = scene.textures.createCanvas('plat_desert', 16, 8);
+            const ctx = c.getContext();
+            this.r(ctx, 0, 0, 16, 2, '#FFD54F');
+            this.r(ctx, 0, 2, 16, 6, '#C67D38');
+            this.r(ctx, 1, 3, 6, 2, '#D98E45');
+            this.r(ctx, 9, 3, 6, 2, '#D98E45');
+            this.r(ctx, 4, 6, 7, 1, '#8D4E15');
+            c.refresh();
+        }
+
+        // Saguaro cactus with flower
+        {
+            const c = scene.textures.createCanvas('cactus', 12, 22);
+            const ctx = c.getContext();
+            // Flower on top
+            this.r(ctx, 5, 0, 2, 1, '#FF4081');
+            this.r(ctx, 4, 1, 4, 1, '#FF80AB');
+            // Main stem
+            this.r(ctx, 4, 2, 4, 20, '#2E7D32');
+            this.r(ctx, 5, 3, 1, 18, '#4CAF50');
+            // Left arm
+            this.r(ctx, 1, 7, 2, 6, '#2E7D32');
+            this.r(ctx, 2, 11, 2, 2, '#2E7D32');
+            this.r(ctx, 1, 8, 1, 3, '#4CAF50');
+            // Right arm
+            this.r(ctx, 9, 5, 2, 6, '#2E7D32');
+            this.r(ctx, 8, 9, 2, 2, '#2E7D32');
+            this.r(ctx, 9, 6, 1, 3, '#4CAF50');
+            // Spines
+            this.r(ctx, 3, 5, 1, 1, '#DCEDC8');
+            this.r(ctx, 8, 14, 1, 1, '#DCEDC8');
+            c.refresh();
+        }
+
+        // Tumbleweed
+        {
+            const c = scene.textures.createCanvas('tumbleweed', 12, 12);
+            const ctx = c.getContext();
+            this.r(ctx, 3, 1, 6, 10, '#8D6E63');
+            this.r(ctx, 1, 3, 10, 6, '#A1887F');
+            this.r(ctx, 2, 2, 8, 8, '#BCAAA4');
+            this.r(ctx, 4, 4, 2, 2, '#5D4037');
+            this.r(ctx, 7, 3, 2, 2, '#5D4037');
+            this.r(ctx, 3, 7, 2, 2, '#6D4C41');
+            this.r(ctx, 6, 6, 3, 2, '#8D6E63');
+            c.refresh();
+        }
+
+        // Desert Palm Tree
+        {
+            const c = scene.textures.createCanvas('palm_tree', 20, 28);
+            const ctx = c.getContext();
+            this.r(ctx, 9, 10, 3, 18, '#8D6E63');
+            this.r(ctx, 8, 15, 3, 13, '#6D4C41');
+            this.r(ctx, 9, 12, 1, 2, '#A1887F');
+            // Palm fronds
+            this.r(ctx, 2, 6, 7, 3, '#388E3C');
+            this.r(ctx, 0, 8, 4, 2, '#2E7D32');
+            this.r(ctx, 11, 6, 7, 3, '#388E3C');
+            this.r(ctx, 16, 8, 4, 2, '#2E7D32');
+            this.r(ctx, 5, 3, 10, 3, '#4CAF50');
+            this.r(ctx, 8, 1, 4, 3, '#66BB6A');
+            // Coconuts
+            this.r(ctx, 8, 9, 2, 2, '#5D4037');
+            this.r(ctx, 11, 9, 2, 2, '#4E342E');
+            c.refresh();
+        }
+    },
+
+    // ==================== WORLD 4: CAMEL (MOUNT), SNAKE & SCORPION ====================
+    genDesertCreatures(scene) {
+        // ---- CAMEL (26x22) ----
+        const camelPal = {
+            'T': '#E6B86A', // tan coat
+            't': '#C68B3A', // shadow tan
+            'H': '#F5D598', // highlight
+            'R': '#E53935', // red saddle blanket
+            'C': '#00ACC1', // turquoise trim
+            'G': '#FFD54F', // gold trim
+            'K': '#1A1A1A', // eye/hoof
+            'B': '#5D4037'  // bridle
+        };
+        // Camel frame 0 (standing/walk 1)
+        {
+            const rows = [
+                '....................HHHHH.',
+                '...................TTTTKTT',
+                '...................TTBBBB.',
+                '..................TTTT....',
+                '.........HHHH.....TTT.....',
+                '........TTTTTT...TTT......',
+                '.......TTRRRRTTTTTT.......',
+                '......TTRGCCRTTTTTT.......',
+                '.....TTTRRGRRTTTTT........',
+                '....TTTTCCCCCCCTT.........',
+                '...tTTTTTTTTTTTTt.........',
+                '...TTTTTTTTTTTTTt.........',
+                '....tTTTTt..tTTt..........',
+                '....TT..TT..TT.TT.........',
+                '....TT..TT..TT.TT.........',
+                '....tt..tt..tt.tt.........',
+                '....KK..KK..KK.KK.........'
+            ];
+            const c = scene.textures.createCanvas('camel', 26, 17);
+            this.drawMap(c.getContext(), camelPal, rows);
+            c.refresh();
+        }
+        // Camel frame 1 (walk 2)
+        {
+            const rows = [
+                '.....................HHHHH',
+                '....................TTTTKT',
+                '....................TTBBBB',
+                '...................TTTT...',
+                '.........HHHH......TTT....',
+                '........TTTTTT....TTT.....',
+                '.......TTRRRRTTTTTTT......',
+                '......TTRGCCRTTTTTT.......',
+                '.....TTTRRGRRTTTTT........',
+                '....TTTTCCCCCCCTT.........',
+                '...tTTTTTTTTTTTTt.........',
+                '...TTTTTTTTTTTTTt.........',
+                '....tTTTTt..tTTt..........',
+                '...TT....TT.TT..TT........',
+                '..TT.....TT..TT..TT.......',
+                '..tt.....tt..tt..tt.......',
+                '..KK.....KK..KK..KK.......'
+            ];
+            const c = scene.textures.createCanvas('camel_walk', 26, 17);
+            this.drawMap(c.getContext(), camelPal, rows);
+            c.refresh();
+        }
+        // Camel jump frame
+        {
+            const rows = [
+                '....................HHHHH.',
+                '...................TTTTKTT',
+                '...................TTBBBB.',
+                '..................TTTT....',
+                '.........HHHH.....TTT.....',
+                '........TTTTTT...TTT......',
+                '.......TTRRRRTTTTTT.......',
+                '......TTRGCCRTTTTTT.......',
+                '.....TTTRRGRRTTTTT........',
+                '....TTTTCCCCCCCTT.........',
+                '...tTTTTTTTTTTTTt.........',
+                '...TTTTTTTTTTTTTt.........',
+                '..TTtTTTTt..tTTtTT........',
+                '.TT....TT....TT..TT.......',
+                '.KK....KK....KK..KK.......',
+                '..........................',
+                '..........................'
+            ];
+            const c = scene.textures.createCanvas('camel_jump', 26, 17);
+            this.drawMap(c.getContext(), camelPal, rows);
+            c.refresh();
+        }
+
+        // ---- DESERT COBRA / SNAKE (20x16) ----
+        const snakePal = {
+            'G': '#43A047', // green body
+            'g': '#2E7D32', // dark green
+            'L': '#8BC34A', // light scale
+            'Y': '#FDD835', // gold pattern
+            'W': '#FFFFFF', // fangs/eye
+            'K': '#111111', // pupil
+            'R': '#FF1744', // forked tongue
+            'V': '#76FF03'  // venom glow
+        };
+        // Snake slither 0
+        {
+            const rows = [
+                '....................',
+                '....................',
+                '....................',
+                '.............GGGG...',
+                '............GGLKYG..',
+                '............GGGGGGGR',
+                '............GGgGG...',
+                '...........GGYG.....',
+                '..GGG.....GGGGG.....',
+                '.GGYGG...GGLGG......',
+                'GGgGGGGGgGGGGG......',
+                'gggggGGGGgggg.......',
+                '....................'
+            ];
+            const c = scene.textures.createCanvas('snake', 20, 13);
+            this.drawMap(c.getContext(), snakePal, rows);
+            c.refresh();
+        }
+        // Snake slither 1
+        {
+            const rows = [
+                '....................',
+                '....................',
+                '....................',
+                '....................',
+                '.............GGGG...',
+                '............GGLKYG..',
+                '............GGGGGGGR',
+                '...........GGgGGG...',
+                '...GGGG...GGYG......',
+                '.GGGYGGG.GGLGG......',
+                'GGggggGGGGGGGG......',
+                'g.....ggggggg.......',
+                '....................'
+            ];
+            const c = scene.textures.createCanvas('snake_walk', 20, 13);
+            this.drawMap(c.getContext(), snakePal, rows);
+            c.refresh();
+        }
+        // Snake Cobra Hood Flare (about to spit venom!)
+        {
+            const rows = [
+                '...........GGGGGG...',
+                '..........GGYGGYGG..',
+                '.........GGGLKYGGGG.',
+                '.........GGGVWWVGGR.',
+                '.........GGGYGGYGG..',
+                '..........GGGGGGGG..',
+                '..........GGYGGYG...',
+                '..........GGGGGG....',
+                '....GGGGGGGGGGG.....',
+                '..GGYGGGGGGYGG......',
+                '.GGGGggggGGGG.......',
+                '.gggg....gggg.......',
+                '....................'
+            ];
+            const c = scene.textures.createCanvas('snake_hood', 20, 13);
+            this.drawMap(c.getContext(), snakePal, rows);
+            c.refresh();
+        }
+        // Snake Lunge Strike
+        {
+            const rows = [
+                '....................',
+                '....................',
+                '....................',
+                '..............GGGG..',
+                '.............GGLKYGG',
+                '.............GGWWWRR',
+                '....GGGGGGGGGGGGGGG.',
+                '..GGYGGGGYGGGGYGGG..',
+                '.GGGGggggGGGGgggg...',
+                '....................',
+                '....................',
+                '....................',
+                '....................'
+            ];
+            const c = scene.textures.createCanvas('snake_lunge', 20, 13);
+            this.drawMap(c.getContext(), snakePal, rows);
+            c.refresh();
+        }
+
+        // Venom droplet & toxic puddle
+        {
+            const c = scene.textures.createCanvas('venom_drop', 8, 8);
+            const ctx = c.getContext();
+            this.r(ctx, 2, 0, 4, 2, '#B2FF59');
+            this.r(ctx, 1, 2, 6, 4, '#76FF03');
+            this.r(ctx, 2, 6, 4, 2, '#64DD17');
+            this.r(ctx, 2, 2, 2, 2, '#FFFFFF');
+            c.refresh();
+        }
+        {
+            const c = scene.textures.createCanvas('venom_puddle', 18, 5);
+            const ctx = c.getContext();
+            this.r(ctx, 1, 2, 16, 3, '#64DD17');
+            this.r(ctx, 2, 1, 14, 2, '#76FF03');
+            this.r(ctx, 4, 0, 3, 2, '#CCFF90');
+            this.r(ctx, 11, 0, 2, 1, '#CCFF90');
+            c.refresh();
+        }
+
+        // ---- DESERT SCORPION (22x16) ----
+        const scorpPal = {
+            'D': '#4A0E0E', // dark chitin
+            'R': '#B71C1C', // crimson carapace
+            'O': '#FF6F00', // amber highlight
+            'Y': '#FFD54F', // gold stinger glow
+            'P': '#E040FB', // purple venom tip
+            'K': '#111111'  // eyes
+        };
+        // Scorpion walk 0
+        {
+            const rows = [
+                '......PY..............',
+                '.....YYY..............',
+                '....OO................',
+                '...RR.................',
+                '..RR..........RRR.....',
+                '..DR.........RRRRR..OO',
+                '..DDRRRRRRRRRRRRRR.ORR',
+                '...RRRRRRRRRRRRRROOOR.',
+                '...DRRRRRRRRRRRRRO....',
+                '....DD.DD.DD.DD.......',
+                '...DD..DD..DD..DD.....',
+                '..KK...KK..KK...KK....'
+            ];
+            const c = scene.textures.createCanvas('scorpion', 22, 12);
+            this.drawMap(c.getContext(), scorpPal, rows);
+            c.refresh();
+        }
+        // Scorpion walk 1
+        {
+            const rows = [
+                '.......PY.............',
+                '......YYY.............',
+                '.....OO...............',
+                '....RR................',
+                '...RR.........RRRR....',
+                '..DR.........RRRRR.OOR',
+                '..DDRRRRRRRRRRRRRR.OO.',
+                '...RRRRRRRRRRRRRRROOR.',
+                '...DRRRRRRRRRRRRRR....',
+                '....DD.DD.DD.DD.......',
+                '....DD..DD..DD..DD....',
+                '....KK..KK..KK..KK....'
+            ];
+            const c = scene.textures.createCanvas('scorpion_walk', 22, 12);
+            this.drawMap(c.getContext(), scorpPal, rows);
+            c.refresh();
+        }
+        // Scorpion sting attack (tail whipped forward overhead!)
+        {
+            const rows = [
+                '...........OOOOO......',
+                '.........OORRRRRYYP...',
+                '........OR......YYP...',
+                '.......RR.............',
+                '......RR......RRRR....',
+                '.....DR......RRRRR.OOR',
+                '....DDRRRRRRRRRRRR.OO.',
+                '.....RRRRRRRRRRRRROOR.',
+                '.....DRRRRRRRRRRRR....',
+                '......DD.DD.DD.DD.....',
+                '.....DD..DD..DD..DD...',
+                '.....KK..KK..KK..KK...'
+            ];
+            const c = scene.textures.createCanvas('scorpion_sting', 22, 12);
+            this.drawMap(c.getContext(), scorpPal, rows);
+            c.refresh();
+        }
+
+        // Sand burrow mounds (2 frames for rumbling sand ambush!)
+        const sandPal = { 'S': '#FFD54F', 'D': '#FFB300', 'B': '#C68B3A', 'P': '#E040FB' };
+        {
+            const rows = [
+                '.......PP.........',
+                '......SSSS........',
+                '....SSDDDDSS......',
+                '..SSDDDDDDDDSS....',
+                'BBDDDDDDDDDDDDBB..'
+            ];
+            const c = scene.textures.createCanvas('sand_mound_0', 18, 5);
+            this.drawMap(c.getContext(), sandPal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                '.........PP.......',
+                '.......SSSS.......',
+                '.....SSDDDDSS.....',
+                '.SSDDDDDDDDDDDDSS.',
+                'BBDDDDDDDDDDDDDDBB'
+            ];
+            const c = scene.textures.createCanvas('sand_mound_1', 18, 5);
+            this.drawMap(c.getContext(), sandPal, rows);
+            c.refresh();
+        }
+
+        // Stinger bolt projectile
+        {
+            const c = scene.textures.createCanvas('stinger_bolt', 10, 6);
+            const ctx = c.getContext();
+            this.r(ctx, 0, 2, 5, 2, '#E040FB');
+            this.r(ctx, 4, 1, 4, 4, '#FFD54F');
+            this.r(ctx, 8, 2, 2, 2, '#FFFFFF');
+            c.refresh();
+        }
+    }
+};

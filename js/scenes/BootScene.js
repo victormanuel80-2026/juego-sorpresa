@@ -19,10 +19,16 @@ class BootScene extends Phaser.Scene {
         // Generate all pixel art sprites programmatically
         this.generateAllSprites();
 
-        // Initialize game state
+        // Initialize game state (5 vidas)
         this.registry.set('currentLevel', 1);
         this.registry.set('score', 0);
-        this.registry.set('lives', 3);
+        this.registry.set('lives', 5);
+        this.registry.set('checkpointData', null);
+
+        // Load saved pet collection
+        if (typeof PetStorage !== 'undefined') {
+            PetStorage.syncRegistry(this.registry);
+        }
 
         this.scene.start('GameScene');
     }
@@ -85,6 +91,14 @@ class BootScene extends Phaser.Scene {
         this.genCupcake();
         this.genBonnieGuitar();
         this.genSoundwave();
+
+        // Generate World 3 (Snow), World 4 (Desert), Checkpoints & 20 Pets
+        if (typeof WorldAndEnemySprites !== 'undefined') {
+            WorldAndEnemySprites.generateAll(this);
+        }
+        if (typeof PetSprites !== 'undefined') {
+            PetSprites.generateAll(this);
+        }
     }
 
     // ==================== QUESTION BLOCK ====================

@@ -11,7 +11,7 @@ const config = {
             debug: false
         }
     },
-    scene: [BootScene, GameScene, CardScene, EndScene],
+    scene: [BootScene, GameScene, PetScene, WorldSelectScene, CardScene, EndScene],
     scale: {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH

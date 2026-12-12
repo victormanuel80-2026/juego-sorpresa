@@ -4,8 +4,15 @@ class CardScene extends Phaser.Scene {
     }
 
     create() {
-        const level = this.registry.get('currentLevel');
-        const score = this.registry.get('score');
+        const level = this.registry.get('currentLevel') || 1;
+        const score = this.registry.get('score') || 0;
+        this.petUpdater = null;
+
+        // Unlock this level's pet!
+        const unlockResult = (typeof PetStorage !== 'undefined')
+            ? PetStorage.unlockForLevel(this.registry, level)
+            : null;
+        const unlockedCount = (this.registry.get('unlockedPets') || []).length;
 
         // Dark romantic background
         this.cameras.main.setBackgroundColor('#0d0d1a');
@@ -28,83 +35,107 @@ class CardScene extends Phaser.Scene {
         }
 
         // Decorative frame
-        const frame = this.add.rectangle(400, 300, 700, 520, 0x000000, 0.0);
+        const frame = this.add.rectangle(400, 300, 730, 540, 0x000000, 0.0);
         frame.setStrokeStyle(2, 0xFF69B4, 0.6);
 
         // Corner hearts
-        const corners = [[70, 60], [730, 60], [70, 540], [730, 540]];
+        const corners = [[62, 54], [738, 54], [62, 546], [738, 546]];
         corners.forEach(c => {
-            const h = this.add.image(c[0], c[1], 'heart');
-            h.setScale(3);
+            const h = this.add.image(c[0], c[1], 'heart').setScale(3);
             this.tweens.add({
-                targets: h,
-                scale: 3.5,
-                duration: 800,
-                yoyo: true,
-                repeat: -1,
-                ease: 'Sine.easeInOut'
+                targets: h, scale: 3.5, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'
             });
         });
 
         // Title
-        const titleText = level <= 5 ? '🌸 Primavera - Nivel ' + level : '🌳 Parque - Nivel ' + level;
-        this.add.text(400, 70, titleText, {
+        const worldNum = Math.ceil(level / 5);
+        const wInfo = (typeof WORLD_INFO !== 'undefined' && WORLD_INFO[worldNum]) ? WORLD_INFO[worldNum] : { icon: '🌸', name: 'Primavera' };
+        this.add.text(400, 62, `${wInfo.icon} ${wInfo.name} - Nivel ${level}`, {
             fontSize: '20px', fill: '#FFD700', fontFamily: 'Georgia, serif', fontStyle: 'bold'
         }).setOrigin(0.5);
 
-        // Card image of girlfriend
-        const cardImg = this.add.image(400, 240, 'card_img');
-        const imgScale = Math.min(280 / cardImg.width, 260 / cardImg.height);
+        // Card image of girlfriend (left side when showing unlocked pet)
+        const cardX = unlockResult ? 255 : 400;
+        const cardImg = this.add.image(cardX, 222, 'card_img');
+        const imgScale = Math.min(230 / cardImg.width, 220 / cardImg.height);
         cardImg.setScale(imgScale);
 
-        // Glow effect around image
-        const glow = this.add.rectangle(400, 240, 300, 280, 0xFF69B4, 0.0);
-        glow.setStrokeStyle(3, 0xFF69B4, 0.4);
+        const glow = this.add.rectangle(cardX, 222, 246, 232, 0xFF69B4, 0.0);
+        glow.setStrokeStyle(3, 0xFF69B4, 0.45);
         this.tweens.add({
-            targets: glow,
-            strokeAlpha: 0.1,
-            duration: 1500,
-            yoyo: true,
-            repeat: -1
+            targets: glow, strokeAlpha: 0.12, duration: 1500, yoyo: true, repeat: -1
         });
 
-        // ==================== POEMS ====================
+        // Newly Unlocked Pet Showcase (right side)
+        if (unlockResult && unlockResult.pet) {
+            const pet = unlockResult.pet;
+            const petBox = this.add.rectangle(545, 222, 240, 232, 0x161b33, 0.92);
+            petBox.setStrokeStyle(2, 0xFFD700, 0.8);
+
+            const badgeText = unlockResult.isNew ? '🎉 ¡NUEVA MASCOTA!' : '🐾 ¡MASCOTA EQUIPADA!';
+            this.add.text(545, 124, badgeText, {
+                fontSize: '13px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold'
+            }).setOrigin(0.5);
+
+            const petSpr = this.add.sprite(545, 200, `${pet.id}_0`).setDepth(5);
+            this.petUpdater = PetAnimator.createPreviewBehavior(this, petSpr, pet, 545, 200, 3.8);
+
+            this.add.text(545, 266, pet.name, {
+                fontSize: '16px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold'
+            }).setOrigin(0.5);
+
+            this.add.text(545, 288, `✨ ${pet.animLabel}`, {
+                fontSize: '10px', fill: '#FF80AB', fontFamily: 'Arial', align: 'center', wordWrap: { width: 220 }
+            }).setOrigin(0.5);
+
+            this.add.text(545, 314, `Colección: ${unlockedCount}/20`, {
+                fontSize: '11px', fill: '#81D4FA', fontFamily: 'Arial', fontStyle: 'bold'
+            }).setOrigin(0.5);
+        }
+
+        // ==================== POEMS (20 NIVELES) ====================
         const poems = [
+            // Primavera (1-5)
             '"Cada paso que doy en este camino\nes un paso más cerca de ti.\nEres mi destino, mi primavera eterna."',
             '"En el jardín secreto de mi corazón\nsolo crecen flores con tu nombre.\nCada pétalo susurra: te amo."',
             '"Ni los bosques más encantados\ntienen la magia que hay en tus ojos.\nEres mi hechizo favorito."',
             '"Como cascada de flores caes\nsobre mi mundo gris,\nllenándolo todo de color y de ti."',
             '"Bajo el gran cerezo, te esperé.\nY cuando llegaste, entendí\nque toda espera vale la pena por ti."',
+            // Parque (6-10)
             '"El atardecer del parque me recuerda\nel color de tu sonrisa.\nCada día contigo es un regalo."',
             '"En la fuente de los deseos\npedí solo una cosa:\nmás días para amarte."',
             '"Las luces de la noche brillan,\npero ninguna como tú.\nEres mi estrella más hermosa."',
             '"En el jardín de las estrellas\nescribí tu nombre en el cielo.\nPara que el universo sepa que eres mía."',
-            '"Este es nuestro lugar especial,\ndonde cada recuerdo vive.\nTe amo hoy, mañana y siempre. 💕"'
+            '"Este parque guarda nuestras risas,\nnuestros abrazos y promesas.\nContigo todo es hogar."',
+            // Nieve (11-15)
+            '"Aunque caiga la nieve fría,\ntu abrazo es mi abrigo eterno,\nmi refugio más cálido."',
+            '"En el cristal del glaciar veo\nel brillo puro de tu alma,\ntan único como cada copo."',
+            '"Por los senderos blancos camino\nsabiendo que al final siempre\nme espera tu sonrisa."',
+            '"Ni la aurora polar más brillante\nse compara con la luz\nque traes a mi vida."',
+            '"En la cima más alta del invierno\ngrito al cielo cuánto te amo.\nMi corazón late solo por ti."',
+            // Desierto (16-20)
+            '"Bajo el sol dorado de las dunas\nmi amor crece infinito\ncomo cada grano de arena."',
+            '"Eres mi oasis escondido,\nla calma dulce en medio\nde cualquier tormenta."',
+            '"Ningún obstáculo del desierto\npuede frenar las ganas que tengo\nde estar siempre contigo."',
+            '"Como antiguas pirámides firmes,\nasí de eterno es lo que siento\npor ti cada día."',
+            '"Al final de todos los mundos,\nel verdadero tesoro eres tú.\nTe amo hoy, mañana y siempre. 💕"'
         ];
 
         const poemIdx = Math.min(level - 1, poems.length - 1);
-
-        // Poem text with fade-in
-        const poem = this.add.text(400, 430, poems[poemIdx], {
-            fontSize: '16px',
+        const poem = this.add.text(400, 412, poems[poemIdx], {
+            fontSize: '15px',
             fill: '#FFFFFF',
             fontFamily: 'Georgia, serif',
             align: 'center',
             fontStyle: 'italic',
-            lineSpacing: 6,
-            wordWrap: { width: 550 }
+            lineSpacing: 5,
+            wordWrap: { width: 600 }
         }).setOrigin(0.5).setAlpha(0);
 
-        this.tweens.add({
-            targets: poem,
-            alpha: 1,
-            duration: 2000,
-            delay: 500
-        });
+        this.tweens.add({ targets: poem, alpha: 1, duration: 1500, delay: 350 });
 
-        // Score display
-        this.add.text(400, 510, '❤️ Corazones recolectados: ' + score, {
-            fontSize: '14px', fill: '#FF69B4', fontFamily: 'Arial'
+        this.add.text(400, 495, '❤️ Corazones recolectados: ' + score, {
+            fontSize: '14px', fill: '#FF69B4', fontFamily: 'Arial', fontStyle: 'bold'
         }).setOrigin(0.5);
 
         // Falling hearts particle effect
@@ -113,13 +144,10 @@ class CardScene extends Phaser.Scene {
             callback: () => {
                 const hx = Phaser.Math.Between(80, 720);
                 const fallingHeart = this.add.image(hx, -10, 'heart');
-                fallingHeart.setScale(Phaser.Math.FloatBetween(1.5, 3));
-                fallingHeart.setAlpha(0.5);
+                fallingHeart.setScale(Phaser.Math.FloatBetween(1.5, 3)).setAlpha(0.5);
                 this.tweens.add({
                     targets: fallingHeart,
-                    y: 620,
-                    alpha: 0,
-                    angle: Phaser.Math.Between(-45, 45),
+                    y: 620, alpha: 0, angle: Phaser.Math.Between(-45, 45),
                     duration: Phaser.Math.Between(3000, 5000),
                     onComplete: () => fallingHeart.destroy()
                 });
@@ -127,32 +155,33 @@ class CardScene extends Phaser.Scene {
             loop: true
         });
 
-        // Continue prompt
-        const continueText = this.add.text(400, 560, '✨ Haz clic para continuar ✨', {
+        const continueText = this.add.text(400, 548, '✨ Haz clic para continuar ✨', {
             fontSize: '16px', fill: '#AAAAAA', fontFamily: 'Arial'
         }).setOrigin(0.5);
 
         this.tweens.add({
-            targets: continueText,
-            alpha: 0.3,
-            duration: 800,
-            yoyo: true,
-            repeat: -1
+            targets: continueText, alpha: 0.3, duration: 800, yoyo: true, repeat: -1
         });
 
-        // Click to continue
-        this.input.on('pointerdown', () => {
-            const nextLevel = level + 1;
-
-            if (nextLevel > 10) {
-                // GAME COMPLETE!
-                this.scene.start('EndScene');
-                return;
-            }
-
-            this.registry.set('currentLevel', nextLevel);
-            this.scene.start('GameScene');
+        // Slight delay so accidental double clicks don't skip too fast
+        this.time.delayedCall(350, () => {
+            this.input.on('pointerdown', () => {
+                const nextLevel = level + 1;
+                if (nextLevel > LEVEL_DATA.length) {
+                    this.scene.start('EndScene');
+                    return;
+                }
+                this.registry.set('currentLevel', nextLevel);
+                this.registry.set('checkpointData', null);
+                this.scene.start('GameScene');
+            });
         });
+    }
+
+    update(time, delta) {
+        if (this.petUpdater) {
+            this.petUpdater(delta);
+        }
     }
 }
 
@@ -165,7 +194,6 @@ class EndScene extends Phaser.Scene {
     create() {
         this.cameras.main.setBackgroundColor('#0d0d1a');
 
-        // Stars
         for (let i = 0; i < 100; i++) {
             const star = this.add.circle(
                 Phaser.Math.Between(0, 800),
@@ -174,76 +202,52 @@ class EndScene extends Phaser.Scene {
                 0xFFFFFF, Phaser.Math.FloatBetween(0.2, 1)
             );
             this.tweens.add({
-                targets: star,
-                alpha: 0.1,
-                duration: Phaser.Math.Between(800, 2000),
-                yoyo: true,
-                repeat: -1
+                targets: star, alpha: 0.1, duration: Phaser.Math.Between(800, 2000), yoyo: true, repeat: -1
             });
         }
 
-        // Big heart
-        const bigHeart = this.add.image(400, 180, 'heart');
-        bigHeart.setScale(12);
+        const bigHeart = this.add.image(400, 170, 'heart').setScale(12);
         this.tweens.add({
-            targets: bigHeart,
-            scale: 14,
-            duration: 1000,
-            yoyo: true,
-            repeat: -1,
-            ease: 'Sine.easeInOut'
+            targets: bigHeart, scale: 14, duration: 1000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'
         });
 
-        // Card image
-        const cardImg = this.add.image(400, 180, 'card_img');
+        const cardImg = this.add.image(400, 170, 'card_img');
         const imgScale = Math.min(120 / cardImg.width, 120 / cardImg.height);
-        cardImg.setScale(imgScale);
-        cardImg.setAlpha(0.9);
+        cardImg.setScale(imgScale).setAlpha(0.9);
 
-        // Final message
-        this.add.text(400, 310, '¡JUEGO COMPLETADO!', {
-            fontSize: '36px', fill: '#FFD700', fontFamily: 'Georgia, serif', fontStyle: 'bold'
+        this.add.text(400, 295, '¡JUEGO COMPLETADO!', {
+            fontSize: '34px', fill: '#FFD700', fontFamily: 'Georgia, serif', fontStyle: 'bold'
         }).setOrigin(0.5);
 
-        const finalMsg = this.add.text(400, 380,
+        const finalMsg = this.add.text(400, 370,
             'Cada nivel fue un paso más hacia ti.\n' +
             'Cada corazón, un latido por ti.\n' +
             'Cada obstáculo, una prueba de que\n' +
             'nada me detiene cuando se trata de amarte.\n\n' +
             'TE AMO 💕', {
-            fontSize: '18px', fill: '#FFFFFF', fontFamily: 'Georgia, serif',
-            align: 'center', fontStyle: 'italic', lineSpacing: 8
+            fontSize: '17px', fill: '#FFFFFF', fontFamily: 'Georgia, serif',
+            align: 'center', fontStyle: 'italic', lineSpacing: 7
         }).setOrigin(0.5).setAlpha(0);
 
-        this.tweens.add({
-            targets: finalMsg,
-            alpha: 1,
-            duration: 3000,
-            delay: 1000
-        });
+        this.tweens.add({ targets: finalMsg, alpha: 1, duration: 2500, delay: 700 });
 
-        const score = this.registry.get('score');
-        this.add.text(400, 520, '❤️ Total de corazones: ' + score, {
-            fontSize: '20px', fill: '#FF69B4', fontFamily: 'Arial', fontStyle: 'bold'
+        const score = this.registry.get('score') || 0;
+        const unlockedCount = (this.registry.get('unlockedPets') || []).length;
+        this.add.text(400, 500, `❤️ Corazones: ${score}   •   🐾 Mascotas: ${unlockedCount}/20`, {
+            fontSize: '18px', fill: '#FF69B4', fontFamily: 'Arial', fontStyle: 'bold'
         }).setOrigin(0.5);
 
-        // Restart option
-        const restart = this.add.text(400, 565, '🔄 Clic para volver a jugar', {
+        const restart = this.add.text(400, 555, '🔄 Clic para volver a jugar', {
             fontSize: '14px', fill: '#888888', fontFamily: 'Arial'
         }).setOrigin(0.5);
+        this.tweens.add({ targets: restart, alpha: 0.3, duration: 800, yoyo: true, repeat: -1 });
 
-        this.tweens.add({
-            targets: restart, alpha: 0.3, duration: 800, yoyo: true, repeat: -1
-        });
-
-        // Falling hearts
         this.time.addEvent({
             delay: 200,
             callback: () => {
                 const hx = Phaser.Math.Between(50, 750);
                 const fh = this.add.image(hx, -10, 'heart');
-                fh.setScale(Phaser.Math.FloatBetween(2, 5));
-                fh.setAlpha(0.4);
+                fh.setScale(Phaser.Math.FloatBetween(2, 5)).setAlpha(0.4);
                 this.tweens.add({
                     targets: fh, y: 620, alpha: 0, angle: Phaser.Math.Between(-60, 60),
                     duration: Phaser.Math.Between(2000, 4000),
@@ -256,7 +260,8 @@ class EndScene extends Phaser.Scene {
         this.input.on('pointerdown', () => {
             this.registry.set('currentLevel', 1);
             this.registry.set('score', 0);
-            this.registry.set('lives', 3);
+            this.registry.set('lives', 5);
+            this.registry.set('checkpointData', null);
             this.scene.start('GameScene');
         });
     }
