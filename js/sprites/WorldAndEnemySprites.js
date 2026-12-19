@@ -857,13 +857,50 @@ const WorldAndEnemySprites = {
             this.r(ctx, 1, 3, 12, 8, '#E6A14A');
             this.r(ctx, 3, 1, 8, 7, '#FF69B4');
             this.r(ctx, 1, 3, 12, 5, '#FF69B4');
-            // Donut hole
-            this.r(ctx, 5, 5, 4, 4, '#5AC8FA');
-            // Sprinkles
+            ctx.clearRect(5, 5, 4, 4);
             this.r(ctx, 4, 2, 2, 1, '#FFEE58');
             this.r(ctx, 8, 3, 2, 1, '#FFFFFF');
             this.r(ctx, 2, 5, 2, 1, '#4FC3F7');
             this.r(ctx, 10, 6, 2, 1, '#76FF03');
+            c.refresh();
+        }
+
+        // Lard Lad Donut Boy Statue prop (14x24)
+        {
+            const c = scene.textures.createCanvas('lard_lad_statue', 14, 24);
+            const ctx = c.getContext();
+            // Pink Donut held high
+            this.r(ctx, 2, 0, 10, 7, '#E6A14A');
+            this.r(ctx, 3, 1, 8, 4, '#FF69B4');
+            ctx.clearRect(5, 2, 4, 2);
+            // White chef cap + rosy head
+            this.r(ctx, 4, 7, 6, 2, '#FFFFFF');
+            this.r(ctx, 4, 9, 6, 4, '#FFDAB9');
+            this.r(ctx, 5, 10, 1, 1, '#111111');
+            this.r(ctx, 8, 10, 1, 1, '#111111');
+            // Blue overalls & red neckerchief
+            this.r(ctx, 3, 13, 8, 2, '#E53935');
+            this.r(ctx, 3, 15, 8, 6, '#1E88E5');
+            this.r(ctx, 2, 13, 2, 4, '#FFDAB9');
+            this.r(ctx, 10, 13, 2, 4, '#FFDAB9');
+            this.r(ctx, 4, 21, 2, 3, '#212121');
+            this.r(ctx, 8, 21, 2, 3, '#212121');
+            c.refresh();
+        }
+
+        // Iconic Simpson Living Room Couch prop (20x12)
+        {
+            const c = scene.textures.createCanvas('simpson_couch', 20, 12);
+            const ctx = c.getContext();
+            this.r(ctx, 1, 1, 18, 6, '#E67E22'); // back cushions
+            this.r(ctx, 2, 2, 16, 4, '#F39C12');
+            this.r(ctx, 0, 4, 3, 7, '#D35400'); // left arm
+            this.r(ctx, 17, 4, 3, 7, '#D35400'); // right arm
+            this.r(ctx, 3, 6, 14, 4, '#E67E22'); // seat cushions
+            this.r(ctx, 7, 6, 1, 4, '#BA4A00');
+            this.r(ctx, 12, 6, 1, 4, '#BA4A00');
+            this.r(ctx, 2, 10, 2, 2, '#5D4037');
+            this.r(ctx, 16, 10, 2, 2, '#5D4037');
             c.refresh();
         }
     },

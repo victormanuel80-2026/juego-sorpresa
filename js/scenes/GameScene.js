@@ -42,10 +42,21 @@ class GameScene extends Phaser.Scene {
         this.flutterLeft = 0;
 
         this.standPower = false;
+        this.standType = 'stand_star';
         this.standEnergy = 0;
         this.maxStandEnergy = 100;
         this.standAttackCooldown = 0;
         this.playerStandSprite = null;
+
+        // World-specific transformations & abilities
+        this.activeForm = null; // 'penguin' | 'polarbear' | 'simpson' | 'poke_pikachu' | 'poke_charizard' | 'poke_blastoise' | 'poke_mewtwo'
+        this.formEnergy = 0;
+        this.maxFormEnergy = 100;
+        this.formAttackCooldown = 0;
+        this.dashTimer = 0;
+        this.charizardJumpsLeft = 0;
+        this.qblockCounter = 0;
+        this.timeStopTimer = 0;
 
         this.prevJump = false;
         this.prevAttack = false;
@@ -150,10 +161,11 @@ class GameScene extends Phaser.Scene {
         this.pelletsGroup = this.physics.add.group();
         this.alienRaysGroup = this.physics.add.group();
 
-        // World 6 & 7 projectile groups + Player Stand fists
-        this.enemyDirectProjectiles = this.physics.add.group(); // straight/aimed bullets (leaves, shadow balls, karate waves, knives, ora waves, slashes, butterflies)
-        this.enemyArcProjectiles = this.physics.add.group();    // gravity/bouncing projectiles (water pulse, rocks, fireballs, bombs)
+        // World 6 & 7 projectile groups + Player Power Projectiles (Fists, Snowballs, Donuts, Pokemon moves, Stand skills!)
+        this.enemyDirectProjectiles = this.physics.add.group();
+        this.enemyArcProjectiles = this.physics.add.group();
         this.standFistsGroup = this.physics.add.group();
+        this.playerPowerProjectiles = this.physics.add.group();
 
         // ============ GOAL ============
         this.goal = this.physics.add.sprite(this.levelData.goalX, 440, 'goal');
@@ -200,8 +212,11 @@ class GameScene extends Phaser.Scene {
         this.physics.add.overlap(this.player, this.enemyArcProjectiles, this.hitProjectile, null, this);
         this.physics.add.overlap(this.player, this.goal, this.winLevel, null, this);
 
-        // Stand ORA Fists vs Enemies & Projectiles!
+        // Stand ORA Fists & Player Power Projectiles vs Enemies & Enemy Projectiles!
         this.physics.add.overlap(this.standFistsGroup, this.enemiesGroup, this.standPunchEnemy, null, this);
+        this.physics.add.overlap(this.playerPowerProjectiles, this.enemiesGroup, this.playerProjHitEnemy, null, this);
+        this.physics.add.collider(this.playerPowerProjectiles, this.platforms, this.hitPlayerProjPlatform, null, this);
+
         const enemyProjGroups = [
             this.balloonsGroup, this.cupcakesGroup, this.snowballsGroup, this.venomDropsGroup,
             this.stingerBoltsGroup, this.rakesGroup, this.nuclearOrbsGroup, this.piesGroup,
@@ -212,6 +227,12 @@ class GameScene extends Phaser.Scene {
                 if (proj && proj.active) {
                     PetAnimator.spawnSpark(this, proj.x, proj.y, 0xEA80FC, 0, -15, 250);
                     proj.destroy();
+                }
+            });
+            this.physics.add.overlap(this.playerPowerProjectiles, grp, (pProj, eProj) => {
+                if (eProj && eProj.active) {
+                    PetAnimator.spawnSpark(this, eProj.x, eProj.y, 0xFFD54F, 0, -15, 250);
+                    eProj.destroy();
                 }
             });
         });
@@ -435,34 +456,73 @@ class GameScene extends Phaser.Scene {
     }
 
     createSimpsonWorldBackdrop(levelW) {
+        // Distant green hills + iconic white "SPRINGFIELD" hillside sign
+        const hillG = this.add.graphics().setScrollFactor(0.12).setDepth(-8);
+        for (let x = -60; x < levelW * 0.35 + 400; x += 260) {
+            hillG.fillStyle(0x689F38, 0.7).fillEllipse(x + 130, 520, 340, 220);
+        }
+        this.add.text(260, 335, 'SPRINGFIELD', {
+            fontSize: '20px', fill: '#FFFFFF', fontFamily: 'Arial Black, Arial', fontStyle: 'bold',
+            stroke: '#33691E', strokeThickness: 4
+        }).setScrollFactor(0.12).setDepth(-8).setAlpha(0.88);
+
+        // Springfield Nuclear Power Plant hyperbolic cooling towers (far parallax)
         const plantG = this.add.graphics().setScrollFactor(0.18).setDepth(-7);
         this.simpsonSteamOrigin = [];
-        for (let x = 140; x < levelW * 0.4 + 400; x += 480) {
-            plantG.fillStyle(0xB0BEC5, 0.9).fillRect(x, 340, 72, 210);
-            plantG.fillStyle(0x90A4AE, 0.9).fillRect(x + 48, 340, 24, 210);
-            plantG.fillStyle(0xCFD8DC, 0.9).fillRect(x + 90, 360, 64, 190);
-            plantG.fillStyle(0x90A4AE, 0.9).fillRect(x + 132, 360, 22, 190);
-            this.simpsonSteamOrigin.push({ x: x + 36, y: 335 }, { x: x + 122, y: 355 });
+        for (let x = 180; x < levelW * 0.4 + 400; x += 520) {
+            // Left cooling tower (curved trapezoid silhouette + hazard band)
+            plantG.fillStyle(0xB0BEC5, 0.95);
+            plantG.fillPoints([
+                { x: x - 6, y: 550 }, { x: x + 10, y: 420 }, { x: x + 4, y: 332 },
+                { x: x + 68, y: 332 }, { x: x + 62, y: 420 }, { x: x + 78, y: 550 }
+            ], true);
+            plantG.fillStyle(0x78909C, 0.9).fillRect(x + 44, 335, 18, 215);
+            plantG.fillStyle(0xFDD835, 0.85).fillRect(x + 6, 440, 60, 8);
+            // Right cooling tower
+            plantG.fillStyle(0xCFD8DC, 0.95);
+            plantG.fillPoints([
+                { x: x + 86, y: 550 }, { x: x + 100, y: 430 }, { x: x + 94, y: 350 },
+                { x: x + 150, y: 350 }, { x: x + 144, y: 430 }, { x: x + 160, y: 550 }
+            ], true);
+            plantG.fillStyle(0x78909C, 0.9).fillRect(x + 128, 353, 16, 197);
+            this.simpsonSteamOrigin.push({ x: x + 36, y: 328 }, { x: x + 122, y: 346 });
         }
         this.simpsonSteam = [];
         this.simpsonSteamOrigin.forEach(orig => {
             for (let j = 0; j < 4; j++) {
-                const puff = this.add.circle(orig.x, orig.y - j * 28, 18 + j * 4, j % 2 === 0 ? 0xFFFFFF : 0xCCFF90, 0.35)
+                const puff = this.add.circle(orig.x, orig.y - j * 28, 18 + j * 4, j % 2 === 0 ? 0xFFFFFF : 0xCCFF90, 0.38)
                     .setScrollFactor(0.18).setDepth(-7);
-                puff.baseX = orig.x;
-                puff.baseY = orig.y;
-                puff.life = j * 0.25;
+                puff.baseX = orig.x; puff.baseY = orig.y; puff.life = j * 0.25;
                 this.simpsonSteam.push(puff);
             }
         });
+
+        // Detailed Springfield landmarks (742 Evergreen Terrace, Kwik-E-Mart, Moe's Tavern)
         const townG = this.add.graphics().setScrollFactor(0.35).setDepth(-6);
-        const houseCols = [0xFFCCBC, 0xFFF59D, 0xC5E1A5, 0xB3E5FC, 0xF8BBD0];
-        for (let x = 20; x < levelW * 0.55 + 400; x += 150) {
-            const h = Phaser.Math.Between(80, 120);
-            const col = houseCols[(x / 150) % houseCols.length | 0];
-            townG.fillStyle(col, 0.85).fillRect(x, 548 - h, 100, h);
-            townG.fillStyle(0x8D6E63, 0.9).fillTriangle(x - 10, 548 - h, x + 50, 548 - h - 42, x + 110, 548 - h);
-            townG.fillStyle(0xFFEE58, 0.9).fillRect(x + 18, 548 - h + 20, 20, 22).fillRect(x + 62, 548 - h + 20, 20, 22);
+        for (let x = 20; x < levelW * 0.55 + 400; x += 210) {
+            const idx = Math.floor(x / 210) % 3;
+            if (idx === 0) {
+                // 742 Evergreen Terrace (Simpson pink house + attached garage)
+                townG.fillStyle(0xF8BBD0, 0.92).fillRect(x, 425, 110, 123);
+                townG.fillStyle(0x8D6E63, 0.95).fillTriangle(x - 8, 425, x + 55, 378, x + 118, 425);
+                townG.fillStyle(0xF48FB1, 0.92).fillRect(x + 110, 465, 55, 83);
+                townG.fillStyle(0xCFD8DC, 0.95).fillRect(x + 118, 488, 38, 60); // garage door
+                townG.fillStyle(0xFFEE58, 0.9).fillRect(x + 16, 445, 22, 24).fillRect(x + 70, 445, 22, 24);
+                townG.fillStyle(0xE53935, 0.9).fillRect(x + 45, 500, 18, 48); // door
+            } else if (idx === 1) {
+                // Kwik-E-Mart storefront
+                townG.fillStyle(0xFFF3E0, 0.92).fillRect(x, 445, 145, 103);
+                townG.fillStyle(0x43A047, 0.95).fillRect(x - 4, 430, 153, 22);
+                townG.fillStyle(0xEF5350, 0.95).fillRect(x + 14, 434, 116, 13);
+                townG.fillStyle(0x4FC3F7, 0.85).fillRect(x + 14, 468, 48, 44).fillRect(x + 84, 468, 48, 44);
+                townG.fillStyle(0xFF9800, 0.9).fillRect(x + 64, 485, 18, 63);
+            } else {
+                // Moe's Tavern brick building + purple awning
+                townG.fillStyle(0x8D4E3B, 0.92).fillRect(x, 438, 128, 110);
+                townG.fillStyle(0x7B1FA2, 0.95).fillRect(x + 12, 472, 104, 16);
+                townG.fillStyle(0xFFEE58, 0.9).fillRect(x + 28, 446, 72, 18); // MOE'S neon sign
+                townG.fillStyle(0x5D4037, 0.95).fillRect(x + 50, 494, 24, 54);
+            }
         }
         this.createClouds();
         this.simpsonMotes = [];
@@ -477,48 +537,69 @@ class GameScene extends Phaser.Scene {
     }
 
     createPokemonWorldBackdrop(levelW) {
-        // Distant Pokemon Stadium / Mt. Silver & lush Kanto rolling hills
-        const farHills = this.add.graphics().setScrollFactor(0.18).setDepth(-7);
-        for (let x = -40; x < levelW * 0.4 + 400; x += 260) {
-            farHills.fillStyle(0x66BB6A, 0.75).fillEllipse(x + 130, 535, 320, 180);
-            // Pokemon Center / Gym dome silhouette
-            farHills.fillStyle(0xEF5350, 0.75).fillEllipse(x + 120, 465, 64, 34);
-            farHills.fillStyle(0xFFFFFF, 0.8).fillRect(x + 92, 465, 56, 30);
+        // Mt. Silver / Indigo Plateau majestic peaks + Stadium domes!
+        const farMt = this.add.graphics().setScrollFactor(0.14).setDepth(-8);
+        for (let x = -40; x < levelW * 0.35 + 400; x += 220) {
+            const h = Phaser.Math.Between(140, 215);
+            farMt.fillStyle(0x78909C, 0.75).fillTriangle(x, 548, x + 120, 548 - h, x + 240, 548);
+            farMt.fillStyle(0xECEFF1, 0.85).fillTriangle(x + 82, 548 - h * 0.68, x + 120, 548 - h, x + 158, 548 - h * 0.68);
         }
-        const midHills = this.add.graphics().setScrollFactor(0.35).setDepth(-6);
-        for (let x = -60; x < levelW * 0.55 + 400; x += 190) {
-            midHills.fillStyle(0x43A047, 0.85).fillEllipse(x + 95, 545, 240, 120);
+        // Pokemon Center & Indigo Stadium silhouettes (mid-far parallax)
+        const farHills = this.add.graphics().setScrollFactor(0.24).setDepth(-7);
+        for (let x = 20; x < levelW * 0.45 + 400; x += 280) {
+            farHills.fillStyle(0x66BB6A, 0.82).fillEllipse(x + 140, 538, 330, 175);
+            // Pokemon Center building with red Pokeball dome
+            farHills.fillStyle(0xECEFF1, 0.92).fillRect(x + 80, 462, 110, 86);
+            farHills.fillStyle(0xE53935, 0.95).fillEllipse(x + 135, 462, 114, 48);
+            farHills.fillStyle(0x212121, 0.95).fillRect(x + 78, 460, 114, 6);
+            farHills.fillStyle(0xFFFFFF, 0.95).fillCircle(x + 135, 463, 10);
+            farHills.fillStyle(0x4FC3F7, 0.9).fillRect(x + 118, 502, 34, 46); // glass doors
+        }
+        const midHills = this.add.graphics().setScrollFactor(0.38).setDepth(-6);
+        for (let x = -60; x < levelW * 0.55 + 400; x += 180) {
+            midHills.fillStyle(0x43A047, 0.88).fillEllipse(x + 90, 548, 230, 120);
         }
         this.createClouds();
         this.pokeSpores = [];
-        for (let i = 0; i < 24; i++) {
-            const sp = this.add.circle(Phaser.Math.Between(0, 800), Phaser.Math.Between(80, 550), Phaser.Math.FloatBetween(1.5, 3), i % 2 === 0 ? 0xFFEE58 : 0xA5D6A7)
-                .setScrollFactor(0).setAlpha(0.55).setDepth(3);
+        for (let i = 0; i < 28; i++) {
+            const sp = this.add.circle(Phaser.Math.Between(0, 800), Phaser.Math.Between(80, 550), Phaser.Math.FloatBetween(1.5, 3), i % 3 === 0 ? 0xFFEE58 : (i % 3 === 1 ? 0xEF5350 : 0xA5D6A7))
+                .setScrollFactor(0).setAlpha(0.6).setDepth(3);
             sp.phase = Phaser.Math.FloatBetween(0, Math.PI * 2);
-            sp.speedY = Phaser.Math.FloatBetween(0.2, 0.5);
+            sp.speedY = Phaser.Math.FloatBetween(0.2, 0.55);
             this.pokeSpores.push(sp);
         }
     }
 
     createJoJoWorldBackdrop(levelW) {
-        // Stylized golden Cairo / Morioh skyline & clocktower
-        this.jojoSun = this.add.circle(660, 145, 48, 0xFFD54F, 0.85).setScrollFactor(0).setDepth(-9);
-        const cityG = this.add.graphics().setScrollFactor(0.22).setDepth(-7);
-        for (let x = 0; x < levelW * 0.4 + 400; x += 160) {
-            const h = Phaser.Math.Between(110, 190);
-            cityG.fillStyle(0x4A148C, 0.85).fillRect(x, 548 - h, 110, h);
-            cityG.fillStyle(0x6A1B9A, 0.85).fillTriangle(x, 548 - h, x + 55, 548 - h - 45, x + 110, 548 - h);
-            cityG.fillStyle(0xFFD54F, 0.85).fillCircle(x + 55, 548 - h + 30, 10);
+        // Dramatic Cairo golden sun + pulsing JoJo aura ring
+        this.jojoSunHalo = this.add.circle(650, 140, 74, 0xEA80FC, 0.22).setScrollFactor(0).setDepth(-9);
+        this.jojoSun = this.add.circle(650, 140, 48, 0xFFD54F, 0.92).setScrollFactor(0).setDepth(-9);
+
+        // Far Cairo / Morioh skyline with clocktower & distant DIO mansion spires
+        const farCity = this.add.graphics().setScrollFactor(0.16).setDepth(-8);
+        for (let x = -20; x < levelW * 0.35 + 400; x += 220) {
+            farCity.fillStyle(0x311B92, 0.78).fillTriangle(x, 548, x + 70, 390, x + 140, 548);
+            farCity.fillStyle(0x4A148C, 0.78).fillRect(x + 135, 370, 55, 178);
+            farCity.fillStyle(0xFFD54F, 0.85).fillCircle(x + 162, 395, 12); // clock face
+        }
+        // Ornate purple-gold Colosseum arches & Morioh rooftops (mid parallax)
+        const cityG = this.add.graphics().setScrollFactor(0.3).setDepth(-7);
+        for (let x = 0; x < levelW * 0.5 + 400; x += 170) {
+            const h = Phaser.Math.Between(115, 185);
+            cityG.fillStyle(0x4A148C, 0.88).fillRect(x, 548 - h, 124, h);
+            cityG.fillStyle(0x6A1B9A, 0.9).fillTriangle(x - 6, 548 - h, x + 62, 548 - h - 42, x + 130, 548 - h);
+            cityG.fillStyle(0xFFD54F, 0.9).fillRect(x, 548 - h, 124, 5);
+            cityG.fillStyle(0xEA80FC, 0.65).fillRect(x + 24, 548 - h + 28, 22, 38).fillRect(x + 76, 548 - h + 28, 22, 38);
         }
         this.createClouds(0xCE93D8);
 
         // Floating animated MENACING ("ゴ") aura kanji!
         this.menacingSprites = [];
-        for (let i = 0; i < 18; i++) {
+        for (let i = 0; i < 22; i++) {
             const m = this.add.image(Phaser.Math.Between(30, 770), Phaser.Math.Between(80, 540), 'menacing_kanji')
-                .setScrollFactor(0).setScale(Phaser.Math.FloatBetween(1.6, 2.8)).setAlpha(0.65).setDepth(3);
+                .setScrollFactor(0).setScale(Phaser.Math.FloatBetween(1.6, 2.9)).setAlpha(0.7).setDepth(3);
             m.phase = Phaser.Math.FloatBetween(0, Math.PI * 2);
-            m.speedY = Phaser.Math.FloatBetween(0.35, 0.75);
+            m.speedY = Phaser.Math.FloatBetween(0.35, 0.8);
             this.menacingSprites.push(m);
         }
     }
@@ -558,24 +639,34 @@ class GameScene extends Phaser.Scene {
                 this.add.image(dx, 548, key).setScale(key === 'palm_tree' ? 2.8 : Phaser.Math.FloatBetween(2.0, 2.8)).setOrigin(0.5, 1).setDepth(-1);
             }
         } else if (this.world === 5) {
+            const simpsonProps = ['nuclear_barrel', 'lard_donut', 'lard_lad_statue', 'simpson_couch'];
             for (let i = 0; i < 24; i++) {
                 const sx = Phaser.Math.Between(90, levelW - 90);
                 if (!isSafeDecor(sx)) continue;
-                const key = (i % 3 === 0) ? 'lard_donut' : 'nuclear_barrel';
-                this.add.image(sx, 548, key).setScale(key === 'lard_donut' ? 2.6 : 2.3).setOrigin(0.5, 1).setDepth(-1);
+                const key = simpsonProps[i % simpsonProps.length];
+                const sc = key === 'lard_lad_statue' ? 2.6 : (key === 'simpson_couch' ? 2.5 : 2.3);
+                this.add.image(sx, 548, key).setScale(sc).setOrigin(0.5, 1).setDepth(-1);
             }
         } else if (this.world === 6) {
-            for (let i = 0; i < 32; i++) {
+            const pokeProps = ['tall_grass', 'pokeball_prop', 'apricorn_tree', 'poke_heal_pad'];
+            for (let i = 0; i < 30; i++) {
                 const px = Phaser.Math.Between(80, levelW - 80);
                 if (!isSafeDecor(px)) continue;
-                const key = (i % 4 === 0) ? 'pokeball_prop' : 'tall_grass';
-                this.add.image(px, 548, key).setScale(key === 'pokeball_prop' ? 2.2 : 2.4).setOrigin(0.5, 1).setDepth(-1);
+                const key = pokeProps[i % pokeProps.length];
+                const sc = key === 'apricorn_tree' ? 2.8 : (key === 'poke_heal_pad' ? 2.5 : 2.3);
+                this.add.image(px, 548, key).setScale(sc).setOrigin(0.5, 1).setDepth(-1);
             }
         } else {
-            for (let i = 0; i < 18; i++) {
+            const jojoProps = ['jojo_pillar', 'stand_arrow_pedestal', 'menacing_kanji'];
+            for (let i = 0; i < 22; i++) {
                 const jx = Phaser.Math.Between(90, levelW - 90);
                 if (!isSafeDecor(jx)) continue;
-                this.add.image(jx, 510, 'menacing_kanji').setScale(2.3).setAlpha(0.35).setOrigin(0.5, 1).setDepth(-1);
+                const key = jojoProps[i % jojoProps.length];
+                if (key === 'menacing_kanji') {
+                    this.add.image(jx, 510, key).setScale(2.3).setAlpha(0.4).setOrigin(0.5, 1).setDepth(-1);
+                } else {
+                    this.add.image(jx, 548, key).setScale(2.6).setOrigin(0.5, 1).setDepth(-1);
+                }
             }
         }
     }
@@ -682,6 +773,7 @@ class GameScene extends Phaser.Scene {
             });
         }
         if (this.world === 7 && this.menacingSprites) {
+            if (this.jojoSunHalo) this.jojoSunHalo.setScale(1 + Math.sin(time * 0.004) * 0.14);
             this.menacingSprites.forEach(m => {
                 m.phase += delta * 0.004;
                 m.y -= m.speedY * (delta / 16);
@@ -880,15 +972,19 @@ class GameScene extends Phaser.Scene {
         this.tweens.add({ targets: t, y: t.y - 24, alpha: 0, duration: 900, onComplete: () => { t.destroy(); this.petEmoteActive = false; } });
     }
 
-    // ==================== QUESTION BLOCKS & POWER-UPS (ARDILLA + STAND!) ====================
+    // ==================== QUESTION BLOCKS & ALL WORLD POWER-UPS ====================
     createQBlocks() {
         if (!this.levelData.qblocks) return;
-        this.levelData.qblocks.forEach(q => {
+        this.levelData.qblocks.forEach((q, idx) => {
             const block = this.qblocksGroup.create(q[0], q[1], 'qblock').setScale(2.5);
             block.refreshBody();
             block.body.setSize(16, 16);
             block.isHit = false;
-            if (this.world === 7) block.setTint(0xE0B0FF); // JoJo Stand Arrow ? blocks glow violet-gold!
+            block.blockIndex = idx;
+            if (this.world === 3) block.setTint(0xB3E5FC);
+            else if (this.world === 5) block.setTint(0xFF99CC);
+            else if (this.world === 6) block.setTint(0xFF8A80);
+            else if (this.world === 7) block.setTint(0xE0B0FF);
             this.tweens.add({ targets: block, y: q[1] - 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         });
     }
@@ -902,23 +998,38 @@ class GameScene extends Phaser.Scene {
             onComplete: () => { block.clearTint(); block.setTexture('qblock_hit'); block.refreshBody(); }
         });
 
+        const sparkColors = { 3: 0x81D4FA, 5: 0xFF69B4, 6: 0xEF5350, 7: 0xEA80FC };
+        const spCol = sparkColors[this.world] || 0xFFD700;
         for (let i = 0; i < 6; i++) {
-            const spark = this.add.rectangle(block.x + Phaser.Math.Between(-16, 16), block.y - 10, 4, 4, this.world === 7 ? 0xEA80FC : 0xFFD700);
+            const spark = this.add.rectangle(block.x + Phaser.Math.Between(-16, 16), block.y - 10, 4, 4, spCol);
             this.tweens.add({
                 targets: spark, x: spark.x + Phaser.Math.Between(-40, 40), y: spark.y + Phaser.Math.Between(-50, -10),
                 alpha: 0, duration: 500, onComplete: () => spark.destroy()
             });
         }
 
-        // World 7 always awakens Stand Power! Infinite Mode in other worlds has a chance too!
-        if (this.world === 7 || (this.isInfinite && Math.random() < 0.35)) {
-            this.activateStandPower();
+        const idx = this.qblockCounter++;
+        if (this.world === 3) {
+            const snowForms = ['penguin', 'polarbear'];
+            this.activateWorldForm(snowForms[idx % 2]);
+        } else if (this.world === 5) {
+            this.activateWorldForm('simpson');
+        } else if (this.world === 6) {
+            const pokeForms = ['poke_pikachu', 'poke_charizard', 'poke_blastoise', 'poke_mewtwo'];
+            this.activateWorldForm(pokeForms[idx % pokeForms.length]);
+        } else if (this.world === 7) {
+            const stands = ['stand_star', 'stand_world', 'stand_kira', 'stand_giorno'];
+            this.activateStandPower(stands[idx % stands.length]);
+        } else if (this.isInfinite && Math.random() < 0.35) {
+            const bonusStands = ['stand_star', 'stand_world', 'stand_kira', 'stand_giorno'];
+            this.activateStandPower(bonusStands[idx % bonusStands.length]);
         } else {
             this.activateSquirrelPower();
         }
     }
 
     activateSquirrelPower() {
+        this.deactivateWorldForm();
         this.squirrelPower = true;
         this.flyEnergy = this.maxFlyEnergy;
         this.flutterLeft = 4;
@@ -931,21 +1042,179 @@ class GameScene extends Phaser.Scene {
         this.tweens.add({ targets: pwrText, y: pwrText.y - 60, alpha: 0, duration: 1500, onComplete: () => pwrText.destroy() });
     }
 
-    activateStandPower() {
-        this.standPower = true;
-        this.standEnergy = this.maxStandEnergy;
-        if (!this.playerStandSprite) {
-            this.playerStandSprite = this.add.sprite(this.player.x - 26, this.player.y - 8, 'player_stand')
-                .setScale(2.4).setAlpha(0.88).setDepth(4);
+    activateWorldForm(formId) {
+        this.squirrelPower = false;
+        if (this.squirrelHUD) this.squirrelHUD.setVisible(false);
+        this.activeForm = formId;
+        this.formEnergy = this.maxFormEnergy;
+        this.charizardJumpsLeft = formId === 'poke_charizard' ? 3 : 0;
+
+        const meta = {
+            penguin:        { label: '🐧 PINGÜINO (B/F Deslizar)', color: 0x4FC3F7, txt: '🐧 ¡PODER PINGÜINO!', is16: false },
+            polarbear:      { label: '🐻‍❄️ OSO POLAR (B/F Embestir)', color: 0xE1F5FE, txt: '🐻‍❄️ ¡PODER OSO POLAR!', is16: false },
+            simpson:        { label: '🍩 SIMPSON (B/F Rosquilla)', color: 0xFDD835, txt: '🍩 ¡MODO SIMPSON! ¡D’OH!', is16: false },
+            poke_pikachu:   { label: '⚡ PIKACHU (B/F Trueno)', color: 0xFFEE58, txt: '⚡ ¡TRANSFORMACIÓN: PIKACHU!', is16: true },
+            poke_charizard: { label: '🔥 CHARIZARD (B/F Llama)', color: 0xFF7043, txt: '🔥 ¡TRANSFORMACIÓN: CHARIZARD!', is16: true },
+            poke_blastoise: { label: '💧 BLASTOISE (B/F Hidro)', color: 0x29B6F6, txt: '💧 ¡TRANSFORMACIÓN: BLASTOISE!', is16: true },
+            poke_mewtwo:    { label: '🔮 MEWTWO (B/F Psíquico)', color: 0xE040FB, txt: '🔮 ¡TRANSFORMACIÓN: MEWTWO!', is16: true }
+        }[formId];
+
+        if (meta.is16) {
+            this.player.setScale(2.7);
+            this.player.body.setSize(12, 14).setOffset(2, 2);
+        } else {
+            this.player.setScale(2.5);
+            this.player.body.setSize(10, 22).setOffset(3, 2);
         }
+
+        if (this.formHUD) {
+            this.formHUDLabel.setText(meta.label);
+            this.formBarFill.setFillStyle(meta.color);
+            this.formHUD.setVisible(true);
+            this.updateFormBar();
+        }
+        this.cameras.main.flash(200, 255, 230, 120, true);
+        this.floatLabel(this.player.x, this.player.y - 62, meta.txt, '#FFD700');
+    }
+
+    deactivateWorldForm() {
+        if (!this.activeForm) return;
+        this.activeForm = null;
+        this.formEnergy = 0;
+        this.dashTimer = 0;
+        this.charizardJumpsLeft = 0;
+        this.player.setScale(2.5);
+        this.player.body.setSize(10, 22).setOffset(3, 2);
+        this.player.setTexture('player');
+        if (this.formHUD) this.formHUD.setVisible(false);
+    }
+
+    updateFormBar() {
+        if (!this.formHUD) return;
+        this.formBarFill.scaleX = Math.max(0, this.formEnergy / this.maxFormEnergy);
+    }
+
+    triggerFormAttack() {
+        if (!this.activeForm || this.formAttackCooldown > 0 || this.isDead) return;
+        const dir = this.player.flipX ? -1 : 1;
+        this.formAttackCooldown = 380;
+        this.formEnergy = Math.max(0, this.formEnergy - 7);
+        this.updateFormBar();
+
+        if (this.activeForm === 'penguin') {
+            this.dashTimer = 420;
+            this.player.setVelocityX(dir * 380);
+            this.player.setTexture('player_penguin_slide');
+            this.spawnPlayerProj('player_snowball', dir * 320, -40, 8, false, 'penguin_sb');
+            this.floatLabel(this.player.x, this.player.y - 34, '🐧 ¡DESLIZ!', '#81D4FA');
+        } else if (this.activeForm === 'polarbear') {
+            this.dashTimer = 450;
+            this.player.setVelocityX(dir * 365);
+            this.player.setTexture('player_polarbear_charge');
+            this.floatLabel(this.player.x, this.player.y - 34, '🐻‍❄️ ¡EMBESTIDA!', '#FFFFFF');
+            for (let i = 0; i < 4; i++) {
+                PetAnimator.spawnSpark(this, this.player.x - dir * 16, this.player.y + 14, 0xE1F5FE, -dir * 20, -14, 300);
+            }
+        } else if (this.activeForm === 'simpson') {
+            this.spawnPlayerProj('player_donut', dir * 310, -160, 12, true, 'donut');
+            this.floatLabel(this.player.x, this.player.y - 34, '🍩 ¡Rosquilla!', '#FF69B4');
+        } else if (this.activeForm === 'poke_pikachu') {
+            this.spawnPlayerProj('player_thunder', dir * 420, 0, 0, false, 'thunder');
+            this.floatLabel(this.player.x, this.player.y - 34, '⚡ ¡Impactrueno!', '#FFEE58');
+        } else if (this.activeForm === 'poke_charizard') {
+            this.spawnPlayerProj('player_flame', dir * 360, -25, 0, false, 'flame');
+            this.floatLabel(this.player.x, this.player.y - 34, '🔥 ¡Lanzallamas!', '#FF7043');
+        } else if (this.activeForm === 'poke_blastoise') {
+            this.spawnPlayerProj('player_hydro', dir * 380, 0, 0, false, 'hydro');
+            this.floatLabel(this.player.x, this.player.y - 34, '💧 ¡Hidrobomba!', '#4FC3F7');
+        } else if (this.activeForm === 'poke_mewtwo') {
+            this.spawnPlayerProj('player_aura', dir * 410, 0, 8, false, 'aura');
+            this.floatLabel(this.player.x, this.player.y - 34, '🔮 ¡Esfera Aural!', '#E040FB');
+        }
+
+        if (this.formEnergy <= 0) this.deactivateWorldForm();
+    }
+
+    spawnPlayerProj(texKey, vx, vy, spinSpeed, allowGravity, kind) {
+        const dir = this.player.flipX ? -1 : 1;
+        const p = this.playerPowerProjectiles.create(this.player.x + dir * 20, this.player.y - 2, texKey)
+            .setScale(2.4).setDepth(7).setFlipX(dir === -1);
+        p.body.setAllowGravity(!!allowGravity);
+        p.spinSpeed = spinSpeed || 0;
+        p.projKind = kind || 'normal';
+        p.setVelocity(vx, vy);
+    }
+
+    playerProjHitEnemy(proj, enemy) {
+        if (!enemy || !enemy.active) return;
+        const kind = proj ? proj.projKind : 'normal';
+        if (kind === 'kira_bomb') {
+            this.detonatePlayerBomb(proj.x, proj.y);
+            proj.destroy();
+            return;
+        }
+        if (proj && proj.active) proj.destroy();
+        const tag = kind === 'donut' ? '+12 🍩' : (kind === 'knife' ? '+12 ⏱️' : '+12 ⚡');
+        this.defeatEnemy(enemy, tag, 12, '#FFD700');
+    }
+
+    hitPlayerProjPlatform(proj) {
+        if (proj.projKind === 'kira_bomb') {
+            this.detonatePlayerBomb(proj.x, proj.y);
+            proj.destroy();
+        } else {
+            PetAnimator.spawnSpark(this, proj.x, proj.y, 0xFFD54F, 0, -12, 220);
+            proj.destroy();
+        }
+    }
+
+    detonatePlayerBomb(bx, by) {
+        const ring = this.add.circle(bx, by, 14, 0xF48FB1, 0.35).setStrokeStyle(3, 0xFFD54F, 0.95).setDepth(50);
+        this.tweens.add({ targets: ring, scale: 6.5, alpha: 0, duration: 380, onComplete: () => ring.destroy() });
+        this.floatLabel(bx, by - 28, '💥 ¡KILLER QUEEN!', '#F48FB1');
+        this.enemiesGroup.children.iterate(e => {
+            if (e && e.active && Phaser.Math.Distance.Between(bx, by, e.x, e.y) < 120) {
+                this.defeatEnemy(e, '+15 💥', 15, '#F48FB1');
+            }
+        });
+    }
+
+    activateStandPower(standId) {
+        this.standPower = true;
+        this.standType = standId || 'stand_star';
+        this.standEnergy = this.maxStandEnergy;
+
+        const standMeta = {
+            stand_star:   { name: '💜 STAR PLATINUM (B/F)', color: 0xAB47BC, title: '💜 ¡STAND: STAR PLATINUM!' },
+            stand_world:  { name: '💛 THE WORLD (B/F Tiempo)', color: 0xFFD54F, title: '💛 ¡STAND: THE WORLD!' },
+            stand_kira:   { name: '🩷 KILLER QUEEN (B/F Bomba)', color: 0xF48FB1, title: '🩷 ¡STAND: KILLER QUEEN!' },
+            stand_giorno: { name: '✨ GOLD EXPERIENCE (B/F Vida)', color: 0xFFEE58, title: '✨ ¡STAND: GOLD EXPERIENCE!' }
+        }[this.standType] || { name: '⭐ STAND', color: 0xEA80FC, title: '⭐ ¡PODER STAND!' };
+
+        if (this.playerStandSprite) {
+            this.playerStandSprite.setTexture(`${this.standType}_0`);
+        } else {
+            this.playerStandSprite = this.add.sprite(this.player.x - 26, this.player.y - 8, `${this.standType}_0`)
+                .setScale(2.4).setAlpha(0.9).setDepth(4);
+        }
+
+        // Gold Experience grants +1 Heart Life on awakening!
+        if (this.standType === 'stand_giorno' && this.lives < 5) {
+            this.lives += 1;
+            this.registry.set('lives', this.lives);
+            if (this.lifeIcons) {
+                const icon = this.add.image(778 - (this.lives - 1) * 22, 22, 'heart').setScale(2.2).setScrollFactor(0).setDepth(91);
+                this.lifeIcons.push(icon);
+            }
+            this.floatLabel(this.player.x, this.player.y - 92, '💚 +1 VIDA DORADA!', '#76FF03');
+        }
+
+        this.standLabelText.setText(standMeta.name);
+        this.standBarFill.setFillStyle(standMeta.color);
         this.standHUD.setVisible(true);
         this.updateStandBar();
         this.cameras.main.flash(250, 180, 70, 255, true);
-
-        const pwrText = this.add.text(this.player.x, this.player.y - 66, '⭐ ¡PODER STAND! (Pulsa B / F)', {
-            fontSize: '16px', fill: '#EA80FC', fontFamily: 'Arial', fontStyle: 'bold', stroke: '#000', strokeThickness: 3
-        }).setOrigin(0.5).setDepth(60);
-        this.tweens.add({ targets: pwrText, y: pwrText.y - 55, alpha: 0, duration: 1600, onComplete: () => pwrText.destroy() });
+        this.floatLabel(this.player.x, this.player.y - 66, standMeta.title, '#EA80FC');
     }
 
     deactivateStandPower() {
@@ -960,33 +1229,48 @@ class GameScene extends Phaser.Scene {
 
     fireStandOra() {
         if (!this.standPower || this.standAttackCooldown > 0 || this.isDead) return;
-        this.standAttackCooldown = 360;
-        this.standEnergy = Math.max(0, this.standEnergy - 8);
+        this.standAttackCooldown = 380;
+        this.standEnergy = Math.max(0, this.standEnergy - 9);
         this.updateStandBar();
 
         if (this.playerStandSprite) {
-            this.playerStandSprite.setTexture('player_stand_attack');
+            this.playerStandSprite.setTexture(`${this.standType}_2`);
             this.time.delayedCall(220, () => {
-                if (this.playerStandSprite && this.standPower) this.playerStandSprite.setTexture('player_stand');
+                if (this.playerStandSprite && this.standPower) this.playerStandSprite.setTexture(`${this.standType}_0`);
             });
         }
 
         const dir = this.player.flipX ? -1 : 1;
-        [0, 140].forEach((delayMs, idx) => {
-            this.time.delayedCall(delayMs, () => {
-                if (this.isDead || !this.standFistsGroup) return;
-                const fist = this.standFistsGroup.create(this.player.x + dir * 22, this.player.y + (idx === 0 ? -6 : 6), 'ora_fist');
-                fist.setScale(2.5).setDepth(7).setFlipX(dir === -1);
-                fist.body.setAllowGravity(false);
-                fist.setVelocityX(dir * 440);
-                this.time.delayedCall(650, () => { if (fist && fist.active) fist.destroy(); });
-            });
-        });
 
-        const oraTxt = this.add.text(this.player.x + dir * 25, this.player.y - 36, '👊 ¡ORA ORA!', {
-            fontSize: '13px', fill: '#EA80FC', fontFamily: 'Arial', fontStyle: 'bold', stroke: '#000', strokeThickness: 3
-        }).setOrigin(0.5).setDepth(55);
-        this.tweens.add({ targets: oraTxt, y: oraTxt.y - 24, alpha: 0, duration: 450, onComplete: () => oraTxt.destroy() });
+        if (this.standType === 'stand_world') {
+            // THE WORLD: Freezes enemies & projectiles for 2.2s + throws golden knives!
+            this.timeStopTimer = 2200;
+            const ring = this.add.circle(this.player.x, this.player.y, 16, 0xFFD54F, 0.2).setStrokeStyle(4, 0xFFD54F, 0.95).setDepth(60);
+            this.tweens.add({ targets: ring, scale: 16, alpha: 0, duration: 500, onComplete: () => ring.destroy() });
+            this.floatLabel(this.player.x, this.player.y - 42, '⏱️ ¡ZA WARUDO!', '#FFEE58');
+            [-35, 0, 35].forEach(vy => this.spawnPlayerProj('player_knife', dir * 420, vy, 0, false, 'knife'));
+        } else if (this.standType === 'stand_kira') {
+            // KILLER QUEEN: Explosive air bomb!
+            this.spawnPlayerProj('player_bomb', dir * 320, -110, 10, true, 'kira_bomb');
+            this.floatLabel(this.player.x, this.player.y - 38, '💥 ¡BOMBA!', '#F48FB1');
+        } else if (this.standType === 'stand_giorno') {
+            // GOLD EXPERIENCE: Twin golden life butterflies!
+            [-45, 25].forEach(vy => this.spawnPlayerProj('player_butterfly', dir * 360, vy, 0, false, 'butterfly'));
+            this.floatLabel(this.player.x, this.player.y - 38, '🦋 ¡MUDA MUDA!', '#FFEE58');
+        } else {
+            // STAR PLATINUM: Twin rapid ORA ORA Star Fists!
+            [0, 140].forEach((delayMs, idx) => {
+                this.time.delayedCall(delayMs, () => {
+                    if (this.isDead || !this.standFistsGroup) return;
+                    const fist = this.standFistsGroup.create(this.player.x + dir * 22, this.player.y + (idx === 0 ? -6 : 6), 'ora_fist');
+                    fist.setScale(2.5).setDepth(7).setFlipX(dir === -1);
+                    fist.body.setAllowGravity(false);
+                    fist.setVelocityX(dir * 440);
+                    this.time.delayedCall(650, () => { if (fist && fist.active) fist.destroy(); });
+                });
+            });
+            this.floatLabel(this.player.x + dir * 25, this.player.y - 36, '👊 ¡ORA ORA!', '#EA80FC');
+        }
 
         if (this.standEnergy <= 0) this.deactivateStandPower();
     }
@@ -1073,10 +1357,17 @@ class GameScene extends Phaser.Scene {
         // Stand Power HUD
         this.standHUD = this.add.container(16, 62).setScrollFactor(0).setVisible(false).setDepth(91);
         const stIcon = this.add.image(8, 8, 'stand_arrow').setScale(1.7);
-        const stLabel = this.add.text(24, 0, '⭐ STAND (B/F)', { fontSize: '11px', fill: '#EA80FC', fontFamily: 'Arial', fontStyle: 'bold' });
-        const stBg = this.add.rectangle(24, 16, 84, 8, 0x333333).setOrigin(0, 0.5);
-        this.standBarFill = this.add.rectangle(24, 16, 84, 8, 0xEA80FC).setOrigin(0, 0.5);
-        this.standHUD.add([stIcon, stLabel, stBg, this.standBarFill]);
+        this.standLabelText = this.add.text(24, 0, '⭐ STAND (B/F)', { fontSize: '11px', fill: '#EA80FC', fontFamily: 'Arial', fontStyle: 'bold' });
+        const stBg = this.add.rectangle(24, 16, 92, 8, 0x333333).setOrigin(0, 0.5);
+        this.standBarFill = this.add.rectangle(24, 16, 92, 8, 0xEA80FC).setOrigin(0, 0.5);
+        this.standHUD.add([stIcon, this.standLabelText, stBg, this.standBarFill]);
+
+        // World Transformation / Form Power HUD
+        this.formHUD = this.add.container(16, 62).setScrollFactor(0).setVisible(false).setDepth(91);
+        this.formHUDLabel = this.add.text(0, 0, '⚡ PODER', { fontSize: '11px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold' });
+        const fBg = this.add.rectangle(0, 16, 108, 8, 0x333333).setOrigin(0, 0.5);
+        this.formBarFill = this.add.rectangle(0, 16, 108, 8, 0x4FC3F7).setOrigin(0, 0.5);
+        this.formHUD.add([this.formHUDLabel, fBg, this.formBarFill]);
 
         // Camel Mount HUD
         this.camelHUD = this.add.text(16, 88, '🐪 MONTURA ACTIVA (↓ bajar)', {
@@ -1127,16 +1418,28 @@ class GameScene extends Phaser.Scene {
         }
         if (this.camelHintCooldown > 0) this.camelHintCooldown -= delta;
         if (this.standAttackCooldown > 0) this.standAttackCooldown -= delta;
+        if (this.formAttackCooldown > 0) this.formAttackCooldown -= delta;
+        if (this.dashTimer > 0) this.dashTimer -= delta;
+        if (this.timeStopTimer > 0) {
+            this.timeStopTimer -= delta;
+            if (this.timeStopTimer <= 0) {
+                this.cameras.main.flash(140, 255, 255, 200, true);
+            }
+        }
 
         const onGround = this.player.body.touching.down || this.player.body.blocked.down;
+        if (onGround && this.activeForm === 'poke_charizard') {
+            this.charizardJumpsLeft = 1;
+        }
 
         const left = this.cursors.left.isDown || this.wasd.left.isDown || (window.mobileControls && window.mobileControls.left);
         const right = this.cursors.right.isDown || this.wasd.right.isDown || (window.mobileControls && window.mobileControls.right);
         const mobAttack = window.mobileControls && window.mobileControls.attack;
-        // B button jumps when player doesn't have Stand Power; fires ORA ORA when Stand Power is active!
+        const hasAttackPower = !!(this.standPower || this.activeForm);
+        // B button jumps when player has no active power/Stand; triggers power/Stand attack when active!
         const jump = this.cursors.up.isDown || this.wasd.up.isDown || this.wasd.space.isDown ||
-            (window.mobileControls && window.mobileControls.up) || (!this.standPower && mobAttack);
-        const attackKey = this.wasd.attackF.isDown || this.wasd.attackX.isDown || this.wasd.shift.isDown || (this.standPower && mobAttack);
+            (window.mobileControls && window.mobileControls.up) || (!hasAttackPower && mobAttack);
+        const attackKey = this.wasd.attackF.isDown || this.wasd.attackX.isDown || this.wasd.shift.isDown || (hasAttackPower && mobAttack);
 
         const downJust = Phaser.Input.Keyboard.JustDown(this.cursors.down) || Phaser.Input.Keyboard.JustDown(this.wasd.down);
         const jumpJustPressed = jump && !this.prevJump;
@@ -1146,29 +1449,61 @@ class GameScene extends Phaser.Scene {
 
         if (this.ridingCamel && downJust) this.dismountCamel(true);
 
-        if (this.standPower && attackJustPressed) {
-            this.fireStandOra();
+        if (attackJustPressed) {
+            if (this.standPower) this.fireStandOra();
+            else if (this.activeForm) this.triggerFormAttack();
         }
 
-        const moveSpeed = this.ridingCamel ? 290 : (this.standPower ? 255 : 220);
+        const moveSpeed = this.ridingCamel ? 290
+            : (this.activeForm === 'poke_pikachu' ? 275
+            : (this.standPower ? 255 : 220));
         const jumpPower = this.ridingCamel ? -555 : -500;
+        const formTex = (!this.ridingCamel && this.activeForm) ? this.getFormTextures(this.activeForm) : null;
 
         if (!this.playerStunned) {
-            if (left) {
+            if (this.dashTimer > 0 && formTex) {
+                this.player.setTexture(formTex[2]);
+            } else if (left) {
                 this.player.setVelocityX(-moveSpeed);
                 this.player.setFlipX(true);
-                if (onGround) this.player.setTexture(this.ridingCamel ? 'player' : (this.squirrelPower ? 'player_squirrel' : 'player_walk'));
+                if (onGround) {
+                    if (this.ridingCamel) this.player.setTexture('player');
+                    else if (formTex) this.player.setTexture(Math.floor(time / 140) % 2 === 0 ? formTex[1] : formTex[0]);
+                    else this.player.setTexture(this.squirrelPower ? 'player_squirrel' : 'player_walk');
+                }
             } else if (right) {
                 this.player.setVelocityX(moveSpeed);
                 this.player.setFlipX(false);
-                if (onGround) this.player.setTexture(this.ridingCamel ? 'player' : (this.squirrelPower ? 'player_squirrel' : 'player_walk'));
+                if (onGround) {
+                    if (this.ridingCamel) this.player.setTexture('player');
+                    else if (formTex) this.player.setTexture(Math.floor(time / 140) % 2 === 0 ? formTex[1] : formTex[0]);
+                    else this.player.setTexture(this.squirrelPower ? 'player_squirrel' : 'player_walk');
+                }
             } else {
                 this.player.setVelocityX(0);
-                if (onGround) this.player.setTexture(this.squirrelPower && !this.ridingCamel ? 'player_squirrel' : 'player');
+                if (onGround) {
+                    if (this.ridingCamel) this.player.setTexture('player');
+                    else if (formTex) this.player.setTexture(formTex[0]);
+                    else this.player.setTexture(this.squirrelPower ? 'player_squirrel' : 'player');
+                }
             }
             if (jumpJustPressed && onGround) {
                 this.player.setVelocityY(jumpPower);
-                this.player.setTexture(this.squirrelPower && !this.ridingCamel ? 'player_squirrel_fly' : 'player_jump');
+                if (this.ridingCamel) this.player.setTexture('player_jump');
+                else if (formTex) {
+                    const airT = (this.activeForm === 'penguin' || this.activeForm === 'polarbear') ? formTex[1] : formTex[2];
+                    this.player.setTexture(airT);
+                } else {
+                    this.player.setTexture(this.squirrelPower ? 'player_squirrel_fly' : 'player_jump');
+                }
+            } else if (jumpJustPressed && !onGround && this.activeForm === 'poke_charizard' && this.charizardJumpsLeft > 0) {
+                this.charizardJumpsLeft--;
+                this.player.setVelocityY(jumpPower * 0.92);
+                if (formTex) this.player.setTexture(formTex[2]);
+                this.floatLabel(this.player.x, this.player.y + 18, '🔥', '#FF7043');
+            }
+            if (jump && !onGround && this.activeForm === 'poke_mewtwo' && this.player.body.velocity.y > 110) {
+                this.player.setVelocityY(110);
             }
         }
 
@@ -1201,20 +1536,36 @@ class GameScene extends Phaser.Scene {
 
         // Stand Power hover & energy drain
         if (this.standPower && this.playerStandSprite) {
+            const standKey = this.standType || 'stand_star';
             const standOffset = this.player.flipX ? 28 : -28;
             this.playerStandSprite.x += (this.player.x + standOffset - this.playerStandSprite.x) * 0.2;
             this.playerStandSprite.y += (this.player.y - 12 + Math.sin(time * 0.006) * 5 - this.playerStandSprite.y) * 0.2;
             this.playerStandSprite.setFlipX(this.player.flipX);
             if (this.standAttackCooldown <= 0) {
-                this.playerStandSprite.setTexture(Math.floor(time / 250) % 2 === 0 ? 'player_stand' : 'player_stand_walk');
+                this.playerStandSprite.setTexture(Math.floor(time / 250) % 2 === 0 ? `${standKey}_0` : `${standKey}_1`);
             }
             this.standEnergy = Math.max(0, this.standEnergy - 3.5 * (delta / 1000));
             this.updateStandBar();
             if (this.standEnergy <= 0) this.deactivateStandPower();
         }
 
+        // World transformation energy drain
+        if (this.activeForm) {
+            this.formEnergy = Math.max(0, this.formEnergy - 2.5 * (delta / 1000));
+            this.updateFormBar();
+            if (this.formEnergy <= 0) this.deactivateWorldForm();
+        }
+
         if (!onGround) {
-            this.player.setTexture(this.squirrelPower && !this.ridingCamel ? 'player_squirrel_fly' : 'player_jump');
+            if (this.ridingCamel) {
+                this.player.setTexture('player_jump');
+            } else if (formTex) {
+                const airT = this.dashTimer > 0 ? formTex[2]
+                    : ((this.activeForm === 'penguin' || this.activeForm === 'polarbear') ? formTex[1] : formTex[2]);
+                this.player.setTexture(airT);
+            } else {
+                this.player.setTexture(this.squirrelPower ? 'player_squirrel_fly' : 'player_jump');
+            }
         }
         this.player.clearTint();
 
@@ -1257,13 +1608,41 @@ class GameScene extends Phaser.Scene {
             }
         });
         [this.stingerBoltsGroup, this.piesGroup, this.pelletsGroup, this.alienRaysGroup, this.enemyDirectProjectiles, this.enemyArcProjectiles].forEach(grp => {
+            if (!grp) return;
             grp.children.iterate(p => {
                 if (p && p.active) {
-                    if (p.spinSpeed) p.angle += p.spinSpeed;
+                    if (this.timeStopTimer > 0) {
+                        if (!p.timeFrozen && p.body) {
+                            p.savedVx = p.body.velocity.x;
+                            p.savedVy = p.body.velocity.y;
+                            p.savedGravity = p.body.allowGravity;
+                            p.body.setVelocity(0, 0);
+                            p.body.allowGravity = false;
+                            p.timeFrozen = true;
+                            p.setTint(0x80DEEA);
+                        }
+                    } else {
+                        if (p.timeFrozen && p.body) {
+                            p.body.setVelocity(p.savedVx || 0, p.savedVy || 0);
+                            p.body.allowGravity = p.savedGravity !== undefined ? p.savedGravity : false;
+                            p.timeFrozen = false;
+                            p.clearTint();
+                        }
+                        if (p.spinSpeed) p.angle += p.spinSpeed;
+                    }
                     if (p.y > 620 || p.y < -40 || Math.abs(p.x - this.player.x) > 850) p.destroy();
                 }
             });
         });
+
+        if (this.playerPowerProjectiles) {
+            this.playerPowerProjectiles.children.iterate(p => {
+                if (p && p.active) {
+                    if (p.spinSpeed) p.angle += p.spinSpeed;
+                    if (p.y > 640 || p.y < -60 || Math.abs(p.x - this.player.x) > 900) p.destroy();
+                }
+            });
+        }
 
         if (this.player.y > 580) this.playerDie();
     }
@@ -1319,9 +1698,40 @@ class GameScene extends Phaser.Scene {
     }
 
     // ==================== UNIFIED ENEMY AI (ALL 7 WORLDS) ====================
+    getFormTextures(formId) {
+        const map = {
+            penguin: ['player_penguin', 'player_penguin_walk', 'player_penguin_slide'],
+            polarbear: ['player_polarbear', 'player_polarbear_walk', 'player_polarbear_charge'],
+            simpson: ['player_simpson', 'player_simpson_walk', 'player_simpson_jump'],
+            poke_pikachu: ['poke_pikachu', 'poke_pikachu_walk', 'poke_pikachu_jump'],
+            poke_charizard: ['poke_charizard', 'poke_charizard_walk', 'poke_charizard_jump'],
+            poke_blastoise: ['poke_blastoise', 'poke_blastoise_walk', 'poke_blastoise_jump'],
+            poke_mewtwo: ['poke_mewtwo', 'poke_mewtwo_walk', 'poke_mewtwo_jump']
+        };
+        return map[formId] || null;
+    }
+
     updateEnemies(time, delta) {
         this.enemiesGroup.children.iterate(enemy => {
             if (!enemy || !enemy.active) return;
+
+            if (this.timeStopTimer > 0) {
+                if (!enemy.isTimeFrozen) {
+                    enemy.savedVx = enemy.body ? enemy.body.velocity.x : 0;
+                    enemy.isTimeFrozen = true;
+                }
+                enemy.setVelocity(0, 0);
+                enemy.setTint(0x80DEEA);
+                return;
+            }
+            if (enemy.isTimeFrozen) {
+                enemy.isTimeFrozen = false;
+                enemy.clearTint();
+                if (enemy.body) {
+                    const restoreVx = enemy.savedVx !== undefined ? enemy.savedVx : ((enemy.direction || -1) * (enemy.baseSpeed || 80));
+                    enemy.setVelocityX(restoreVx);
+                }
+            }
 
             const type = enemy.enemyType;
             const dx = this.player.x - enemy.x;
@@ -1844,6 +2254,11 @@ class GameScene extends Phaser.Scene {
             this.damagePlayer();
             return;
         }
+        if (this.dashTimer > 0) {
+            player.setVelocityY(-220);
+            this.defeatEnemy(enemy, '+12 ❄️', 12, '#80DEEA');
+            return;
+        }
         if ((this.squirrelPower && !player.body.blocked.down) || (this.ridingCamel && player.body.velocity.y > -20)) {
             player.setVelocityY(-260);
             this.defeatEnemy(enemy, this.ridingCamel ? '+10 🐪' : '+10 ⚡', 10, '#FF8C00');
@@ -1894,6 +2309,14 @@ class GameScene extends Phaser.Scene {
             this.invulnerableTimer = 1500;
             this.player.setVelocityY(-300);
             this.cameras.main.flash(150, 255, 100, 0, true);
+            return;
+        }
+        if (this.activeForm) {
+            this.deactivateWorldForm();
+            this.invulnerableTimer = 1500;
+            this.player.setVelocityY(-300);
+            this.cameras.main.flash(160, 100, 220, 255, true);
+            this.floatLabel(this.player.x, this.player.y - 45, '🛡️ ¡PODER PROTEGIDO!', '#80DEEA');
             return;
         }
         this.playerDie();

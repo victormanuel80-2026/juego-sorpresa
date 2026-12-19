@@ -103,6 +103,9 @@ class BootScene extends Phaser.Scene {
         if (typeof World6And7Sprites !== 'undefined') {
             World6And7Sprites.generateAll(this);
         }
+        if (typeof PowerSprites !== 'undefined') {
+            PowerSprites.generateAll(this);
+        }
         if (typeof PetSprites !== 'undefined') {
             PetSprites.generateAll(this);
         }
