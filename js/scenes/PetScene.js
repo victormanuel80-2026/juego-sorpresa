@@ -10,7 +10,9 @@ class PetScene extends Phaser.Scene {
         } else {
             const eqId = this.registry.get('equippedPet');
             const eqPet = eqId ? PETS_DATA.find(p => p.id === eqId) : null;
-            this.page = (eqPet && eqPet.level > 20) ? 1 : 0;
+            if (!eqPet || eqPet.level <= 20) this.page = 0;
+            else if (eqPet.level <= 38) this.page = 1;
+            else this.page = 2;
         }
     }
 
@@ -26,22 +28,28 @@ class PetScene extends Phaser.Scene {
         const frame = this.add.rectangle(400, 300, 772, 572, 0x16162d, 0.88);
         frame.setStrokeStyle(3, 0xFF69B4, 0.8);
 
-        this.add.text(28, 22, `🐾 Mascotas (${unlocked.length}/${totalPets})`, {
-            fontSize: '20px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold'
+        this.add.text(24, 22, `🐾 (${unlocked.length}/${totalPets})`, {
+            fontSize: '18px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold'
         });
 
-        // Page tabs (Page 1: 1-20, Page 2: 21-40)
-        const tab1 = this.add.text(245, 23, '📄 Clásicas (1–20)', {
-            fontSize: '12px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
+        // Page tabs (Page 0: 1-20, Page 1: 21-38, Page 2: 39-46 Stands)
+        const tab1 = this.add.text(138, 23, '📄 Clásicas (1–20)', {
+            fontSize: '11px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
             backgroundColor: this.page === 0 ? '#ad1457' : '#2c2c4e', padding: { x: 8, y: 5 }
         }).setInteractive({ useHandCursor: true });
         tab1.on('pointerdown', () => this.scene.restart({ returnTo: this.returnTo, page: 0 }));
 
-        const tab2 = this.add.text(390, 23, '⚡ Simpson/Poké/JoJo (21–40)', {
-            fontSize: '12px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
+        const tab2 = this.add.text(274, 23, '🍩 Simp/Poké (21–38)', {
+            fontSize: '11px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
             backgroundColor: this.page === 1 ? '#ad1457' : '#2c2c4e', padding: { x: 8, y: 5 }
         }).setInteractive({ useHandCursor: true });
         tab2.on('pointerdown', () => this.scene.restart({ returnTo: this.returnTo, page: 1 }));
+
+        const tab3 = this.add.text(426, 23, '⭐ Stands (39–46)', {
+            fontSize: '11px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
+            backgroundColor: this.page === 2 ? '#ad1457' : '#2c2c4e', padding: { x: 8, y: 5 }
+        }).setInteractive({ useHandCursor: true });
+        tab3.on('pointerdown', () => this.scene.restart({ returnTo: this.returnTo, page: 2 }));
 
         const closeBtn = this.add.text(768, 22, '✖ Volver', {
             fontSize: '14px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
@@ -49,9 +57,10 @@ class PetScene extends Phaser.Scene {
         }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
         closeBtn.on('pointerdown', () => this.closeScene());
 
-        // Grid of 20 pets on current page (5 cols x 4 rows)
-        const startIdx = this.page * 20;
-        const pagePets = PETS_DATA.slice(startIdx, startIdx + 20);
+        // Grid of up to 20 pets on current page (5 cols x 4 rows)
+        const pageRanges = [[0, 20], [20, 38], [38, totalPets]];
+        const range = pageRanges[this.page] || [0, 20];
+        const pagePets = PETS_DATA.slice(range[0], range[1]);
         const startX = 76;
         const startY = 114;
         const cellW = 94;

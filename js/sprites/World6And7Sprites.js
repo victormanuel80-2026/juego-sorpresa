@@ -964,5 +964,162 @@ const World6And7Sprites = {
             this.r(ctx, 1, 7, 7, 2, '#FF1744');
             c.refresh();
         }
+
+        // 6. JEAN PIERRE POLNAREFF (16x18)
+        this.makeTripleEnemy(scene, 'polnareff', 16, 18, {
+            'W': '#ECEFF1', 'L': '#CFD8DC', 'S': '#FFDAB9', 'K': '#111111', 'B': '#1565C0', 'R': '#E53935'
+        }, [
+            '.....WWWWWW.....',
+            '.....WWWWWW.....',
+            '.....WWWWWW.....',
+            '....SSKWKWSS....',
+            '....SSSSSSSS....',
+            '....KKKKKKKK....',
+            '...KK.SSSS.KK...',
+            '..WW..KKKK..LL..',
+            '......KKKK..WW..',
+            '.....KK..KK.....',
+            '.....KK..KK.....',
+            '....BB....BB....'
+        ], [
+            '.....WWWWWW.....',
+            '.....WWWWWW.....',
+            '.....WWWWWW.....',
+            '....SSKWKWSS....',
+            '....SSSSSSSS....',
+            '....KKKKKKKK....',
+            '...KK.SSSS.KK...',
+            '.....KKKKKK.....',
+            '....KK....KK....',
+            '...BB......BB...',
+            '................',
+            '................'
+        ], [
+            '.....WWWWWW.....',
+            '.....WWWWWW.....',
+            '.....WWWWWW.....',
+            '....SSKWKWSS....',
+            '....SSSSSSSS....',
+            '....KKKKKKKKLLLL',
+            '...KK.SSSS.KWWWW',
+            '......KKKK......',
+            '.....KK..KK.....',
+            '....BB....BB....',
+            '................',
+            '................'
+        ]);
+        {
+            const c = scene.textures.createCanvas('silver_rapier', 14, 4);
+            const ctx = c.getContext();
+            this.r(ctx, 0, 1, 4, 2, '#FFD54F');
+            this.r(ctx, 4, 1, 8, 2, '#CFD8DC');
+            this.r(ctx, 11, 1, 3, 1, '#FFFFFF');
+            c.refresh();
+        }
+
+        // 7. BRUNO BUCCIARATI (16x18)
+        this.makeTripleEnemy(scene, 'bucciarati', 16, 18, {
+            'K': '#111111', 'S': '#FFDAB9', 'W': '#FFFFFF', 'G': '#FFD54F', 'B': '#1E88E5', 'L': '#B0BEC5'
+        }, [
+            '....KKKKKKKK....',
+            '...KKKKKKGGGG...',
+            '..KKSSKWKWSSKK..',
+            '..KKSSSSSSSSKK..',
+            '....WWWWWWWW....',
+            '...WWWKKKKWWW...',
+            '..WW..WWWW..WW..',
+            '..WW.WWGGWW.WW..',
+            '....WWWWWWWW....',
+            '....WW....WW....',
+            '....KK....KK....',
+            '...BB......BB...'
+        ], [
+            '....KKKKKKKK....',
+            '...KKKKKKGGGG...',
+            '..KKSSKWKWSSKK..',
+            '..KKSSSSSSSSKK..',
+            '....WWWWWWWW....',
+            '...WWWKKKKWWW...',
+            '....WWGGGGWW....',
+            '....WWWWWWWW....',
+            '...WW......WW...',
+            '..KK........KK..',
+            '................',
+            '................'
+        ], [
+            '....KKKKKKKK....',
+            '...KKKKKKGGGG...',
+            '..KKSSKWKWSSKK..',
+            '..KKSSSSSSSSKK..',
+            '....WWWWWWWW.BB.',
+            '...WWWKKKKWWBBBB',
+            '....WWWWWWWW.GG.',
+            '....WW....WW....',
+            '....KK....KK....',
+            '................',
+            '................',
+            '................'
+        ]);
+        {
+            const c = scene.textures.createCanvas('zipper_punch', 12, 8);
+            const ctx = c.getContext();
+            this.r(ctx, 0, 2, 6, 4, '#1E88E5');
+            this.r(ctx, 5, 1, 5, 6, '#FFD54F');
+            this.r(ctx, 9, 2, 3, 4, '#FFFFFF');
+            c.refresh();
+        }
+
+        // 8. ENRICO PUCCI (16x18)
+        this.makeTripleEnemy(scene, 'pucci', 16, 18, {
+            'W': '#FFFFFF', 'D': '#5D4037', 'K': '#111111', 'P': '#6A1B9A', 'G': '#FFD54F', 'C': '#4FC3F7'
+        }, [
+            '....WWWWWWWW....',
+            '...WWDDDDDDWW...',
+            '....DDKWKWDD....',
+            '....DDDDDDDD....',
+            '...PPPPPPPPPP...',
+            '..PPPGGGGGGPPP..',
+            '..PP.PPPPPP.PP..',
+            '....PPPPPPPP....',
+            '....PP.GG.PP....',
+            '....PP....PP....',
+            '....KK....KK....',
+            '................'
+        ], [
+            '....WWWWWWWW....',
+            '...WWDDDDDDWW...',
+            '....DDKWKWDD....',
+            '....DDDDDDDD....',
+            '...PPPPPPPPPP...',
+            '..PPPGGGGGGPPP..',
+            '....PPPPPPPP....',
+            '...PP..GG..PP...',
+            '..PP........PP..',
+            '..KK........KK..',
+            '................',
+            '................'
+        ], [
+            '....WWWWWWWW....',
+            '...WWDDDDDDWW...',
+            '....DDKWKWDD....',
+            '....DDDDDDDD....',
+            '...PPPPPPPPPPCC.',
+            '..PPPGGGGGGPPCCC',
+            '....PPPPPPPP.CC.',
+            '....PP....PP....',
+            '....KK....KK....',
+            '................',
+            '................',
+            '................'
+        ]);
+        {
+            const c = scene.textures.createCanvas('stand_disc', 10, 10);
+            const ctx = c.getContext();
+            this.r(ctx, 2, 0, 6, 10, '#CFD8DC');
+            this.r(ctx, 0, 2, 10, 6, '#B0BEC5');
+            this.r(ctx, 3, 3, 4, 4, '#6A1B9A');
+            this.r(ctx, 4, 4, 2, 2, '#FFFFFF');
+            c.refresh();
+        }
     }
 };

@@ -903,6 +903,62 @@ const WorldAndEnemySprites = {
             this.r(ctx, 16, 10, 2, 2, '#5D4037');
             c.refresh();
         }
+
+        // Springfield Tire Fire (16x16)
+        {
+            const c = scene.textures.createCanvas('springfield_tire_fire', 16, 16);
+            const ctx = c.getContext();
+            // Flames rising from stack
+            this.r(ctx, 6, 0, 4, 4, '#FFEB3B');
+            this.r(ctx, 4, 2, 8, 4, '#FF7043');
+            this.r(ctx, 5, 4, 6, 3, '#E53935');
+            // Stacked black tires
+            this.r(ctx, 2, 7, 12, 3, '#263238');
+            this.r(ctx, 4, 8, 8, 1, '#455A64');
+            this.r(ctx, 1, 10, 14, 3, '#1C2529');
+            this.r(ctx, 3, 11, 10, 1, '#37474F');
+            this.r(ctx, 1, 13, 14, 3, '#263238');
+            this.r(ctx, 4, 14, 8, 1, '#455A64');
+            c.refresh();
+        }
+
+        // Golden Jebediah Springfield Statue (14x24)
+        {
+            const c = scene.textures.createCanvas('jebediah_statue', 14, 24);
+            const ctx = c.getContext();
+            // Bronze/Gold explorer hat + head + body
+            this.r(ctx, 3, 1, 8, 2, '#FFB300');
+            this.r(ctx, 4, 0, 6, 2, '#FFD54F');
+            this.r(ctx, 4, 3, 6, 4, '#FFA000');
+            this.r(ctx, 5, 4, 1, 1, '#5D4037');
+            this.r(ctx, 8, 4, 1, 1, '#5D4037');
+            this.r(ctx, 3, 7, 8, 7, '#FFB300');
+            this.r(ctx, 2, 8, 2, 4, '#FFA000');
+            this.r(ctx, 10, 8, 2, 4, '#FFA000');
+            // Stone pedestal
+            this.r(ctx, 2, 14, 10, 10, '#78909C');
+            this.r(ctx, 3, 15, 8, 8, '#90A4AE');
+            this.r(ctx, 1, 22, 12, 2, '#546E7A');
+            this.r(ctx, 4, 17, 6, 3, '#FFD54F');
+            c.refresh();
+        }
+
+        // Springfield Monorail Train (36x14)
+        {
+            const c = scene.textures.createCanvas('monorail_car', 36, 14);
+            const ctx = c.getContext();
+            this.r(ctx, 2, 2, 32, 9, '#CFD8DC');
+            this.r(ctx, 4, 1, 28, 2, '#FFFFFF');
+            this.r(ctx, 0, 5, 36, 3, '#E53935');
+            this.r(ctx, 0, 8, 36, 3, '#B0BEC5');
+            this.r(ctx, 4, 3, 4, 3, '#4FC3F7');
+            this.r(ctx, 11, 3, 4, 3, '#4FC3F7');
+            this.r(ctx, 18, 3, 4, 3, '#4FC3F7');
+            this.r(ctx, 25, 3, 4, 3, '#4FC3F7');
+            this.r(ctx, 31, 3, 3, 4, '#FFEE58');
+            this.r(ctx, 2, 11, 32, 3, '#455A64');
+            c.refresh();
+        }
     },
 
     genSimpsonEnemies(scene) {
@@ -1288,6 +1344,218 @@ const WorldAndEnemySprites = {
             const ctx = c.getContext();
             this.r(ctx, 0, 1, 12, 4, '#76FF03');
             this.r(ctx, 2, 2, 8, 2, '#FFFFFF');
+            c.refresh();
+        }
+
+        // 6. CHIEF WIGGUM (Jefe Gorgory - 16x16)
+        const wigPal = {
+            'B': '#1E88E5', 'N': '#0D47A1', 'Y': '#FDD835', 'W': '#FFFFFF',
+            'K': '#111111', 'G': '#FFD54F', 'S': '#90A4AE', 'P': '#FF80AB'
+        };
+        {
+            const rows = [
+                '....NNNNNN......',
+                '...NNNGGNNN.....',
+                '..BBBBBBBBBB....',
+                '....YYYYYY......',
+                '....YWKYWK......',
+                '....YYPPYY......',
+                '...YYYYYYYY.....',
+                '..BBBBBBBBBB....',
+                '..BBBGBBBBBB....',
+                '..BB.BBBBBB.BB..',
+                '.....BBBBBB.....',
+                '.....NN..NN.....',
+                '....KK....KK....'
+            ];
+            const c = scene.textures.createCanvas('wiggum', 16, 13);
+            this.drawMap(c.getContext(), wigPal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                '....NNNNNN......',
+                '...NNNGGNNN.....',
+                '..BBBBBBBBBB....',
+                '....YYYYYY......',
+                '....YWKYWK......',
+                '....YYPPYY......',
+                '...YYYYYYYY.....',
+                '..BBBBBBBBBB....',
+                '...BBGBBBBB.....',
+                '.....BBBBBB.....',
+                '....NN....NN....',
+                '...KK......KK...',
+                '................'
+            ];
+            const c = scene.textures.createCanvas('wiggum_walk', 16, 13);
+            this.drawMap(c.getContext(), wigPal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                '....NNNNNN......',
+                '...NNNGGNNN.....',
+                '..BBBBBBBBBB....',
+                '....YYYYYY......',
+                '....YWKYWK......',
+                '....YYKKYY......',
+                '...YYYYYYYY.....',
+                '..BBBBBBBBBBBB..',
+                '...BBGBBBBBBSS..',
+                '.....BBBBBB.....',
+                '.....NN..NN.....',
+                '....KK....KK....',
+                '................'
+            ];
+            const c = scene.textures.createCanvas('wiggum_attack', 16, 13);
+            this.drawMap(c.getContext(), wigPal, rows);
+            c.refresh();
+        }
+        {
+            const c = scene.textures.createCanvas('siren_wave', 10, 10);
+            const ctx = c.getContext();
+            this.r(ctx, 2, 0, 6, 5, '#E53935');
+            this.r(ctx, 2, 5, 6, 5, '#1E88E5');
+            this.r(ctx, 0, 2, 10, 6, '#80DEEA');
+            this.r(ctx, 3, 3, 4, 4, '#FFFFFF');
+            c.refresh();
+        }
+
+        // 7. PROFESSOR FRINK (16x16)
+        const frinkPal = {
+            'B': '#6D4C41', 'Y': '#FDD835', 'W': '#FFFFFF', 'K': '#111111',
+            'C': '#4FC3F7', 'G': '#76FF03', 'P': '#FF80AB', 'L': '#ECEFF1'
+        };
+        {
+            const rows = [
+                '.....BBBB.......',
+                '...BBBBBBBB.....',
+                '....YYYYYY......',
+                '...CCKCCKCC.....',
+                '....YYYYYY......',
+                '....YYPPYY......',
+                '....LLLLLL......',
+                '...LLLLLLLL.....',
+                '..YYLLLLLLYY....',
+                '....LLLLLL......',
+                '....BB..BB......',
+                '....BB..BB......',
+                '....KK..KK......'
+            ];
+            const c = scene.textures.createCanvas('frink', 16, 13);
+            this.drawMap(c.getContext(), frinkPal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                '.....BBBB.......',
+                '...BBBBBBBB.....',
+                '....YYYYYY......',
+                '...CCKCCKCC.....',
+                '....YYYYYY......',
+                '....YYPPYY......',
+                '....LLLLLL......',
+                '...LLLLLLLL.....',
+                '...YLLLLLLY.....',
+                '....LLLLLL......',
+                '...BB....BB.....',
+                '..KK......KK....',
+                '................'
+            ];
+            const c = scene.textures.createCanvas('frink_walk', 16, 13);
+            this.drawMap(c.getContext(), frinkPal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                '.....BBBB.......',
+                '...BBBBBBBB.....',
+                '....YYYYYY......',
+                '...CCKCCKCC.....',
+                '....YYYYYY......',
+                '....YYKKYY......',
+                '....LLLLLL..GG..',
+                '...LLLLLLLLGGG..',
+                '....LLLLLL..GG..',
+                '....LLLLLL......',
+                '....BB..BB......',
+                '....KK..KK......',
+                '................'
+            ];
+            const c = scene.textures.createCanvas('frink_attack', 16, 13);
+            this.drawMap(c.getContext(), frinkPal, rows);
+            c.refresh();
+        }
+        {
+            const c = scene.textures.createCanvas('frink_coil', 10, 10);
+            const ctx = c.getContext();
+            this.r(ctx, 2, 0, 6, 10, '#00E5FF');
+            this.r(ctx, 0, 2, 10, 6, '#76FF03');
+            this.r(ctx, 3, 3, 4, 4, '#FFFFFF');
+            c.refresh();
+        }
+
+        // 8. GROUNDSKEEPER WILLIE (Conserje Willy con Cortadora Roja - 18x15)
+        const williePal = {
+            'O': '#FF7043', 'o': '#D84315', 'Y': '#FDD835', 'W': '#FFFFFF', 'K': '#111111',
+            'G': '#2E7D32', 'R': '#E53935', 'S': '#90A4AE'
+        };
+        {
+            const rows = [
+                '.....OOOOOO.......',
+                '....OOOOOOOO......',
+                '....YYWKYWKY......',
+                '....YYOOOOYY......',
+                '.....OOOOOO.......',
+                '....GGGGGGGG......',
+                '...GGG.GGGGGG.....',
+                '......GGGGGG......',
+                '...RRRRRRRRRR.SS..',
+                '..RRRRRRRRRRRRSS..',
+                '..KKK....KKK..KK..',
+                '..K.K....K.K......'
+            ];
+            const c = scene.textures.createCanvas('willie', 18, 12);
+            this.drawMap(c.getContext(), williePal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                '....OOOOOOO.......',
+                '...OOOOOOOOO......',
+                '....YYWKYWKY......',
+                '....YYOOOOYY......',
+                '.....OOOOOO.......',
+                '....GGGGGGGG......',
+                '...GGG.GGGGGG.....',
+                '......GGGGGG......',
+                '..RRRRRRRRRRRRSS..',
+                '...RRRRRRRRRRRSS..',
+                '..KKK....KKK..KK..',
+                '...KK.....KK......'
+            ];
+            const c = scene.textures.createCanvas('willie_walk', 18, 12);
+            this.drawMap(c.getContext(), williePal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                '....OOOOOOOO......',
+                '...OOOOOOOOOO.....',
+                '....YYKYYKYY......',
+                '....YYOOOOYY......',
+                '....GGGGGGGGGG....',
+                '...RRRRRRRRRRRRSS.',
+                '..RRRRRRRRRRRRRRSS',
+                '..KKK......KKK..KK',
+                '..K.K......K.K....',
+                '..................',
+                '..................',
+                '..................'
+            ];
+            const c = scene.textures.createCanvas('willie_attack', 18, 12);
+            this.drawMap(c.getContext(), williePal, rows);
             c.refresh();
         }
     }

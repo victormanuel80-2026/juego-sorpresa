@@ -221,6 +221,159 @@ const PowerSprites = {
                 '................'
             ]
         ]);
+
+        // Bart Skate Simpson Form (16x24)
+        this.drawFrames(scene, ['player_bart', 'player_bart_walk', 'player_bart_jump'], 16, 24, {
+            'Y': '#FDD835', 'W': '#FFFFFF', 'K': '#111111', 'R': '#FF5722', 'B': '#1E88E5', 'G': '#76FF03', 'D': '#455A64'
+        }, [
+            [
+                '..YY.YY.YY.YY...',
+                '..YYYYYYYYYYYY..',
+                '..YYYYYYYYYYYY..',
+                '..YYWWYWWYYYY...',
+                '..YYWKYWKYYYY...',
+                '...YYYYYYYYYY...',
+                '....RRRRRRRR....',
+                '...RRRRRRRRRR...',
+                '..YYRRRRRRRRYY..',
+                '...RRRRRRRRRR...',
+                '....BBBBBBBB....',
+                '....BB....BB....',
+                '..GGGGGGGGGGGG..',
+                '..D..D....D..D..'
+            ],
+            [
+                '..YY.YY.YY.YY...',
+                '..YYYYYYYYYYYY..',
+                '..YYYYYYYYYYYY..',
+                '..YYWWYWWYYYY...',
+                '..YYWKYWKYYYY...',
+                '...YYYYYYYYYY...',
+                '....RRRRRRRR....',
+                '...RRRRRRRRRR...',
+                '..YYRRRRRRRRYY..',
+                '....BBBBBBBB....',
+                '...BB......BB...',
+                '..GGGGGGGGGGGG..',
+                '..D..........D..',
+                '................'
+            ],
+            [
+                '.YY..YY..YY..YY.',
+                '..YYYYYYYYYYYY..',
+                '..YYWWYWWYYYY...',
+                '..YYWKYWKYYYY...',
+                '...YYYYYYYYYY...',
+                '.YY.RRRRRRRR.YY.',
+                '...RRRRRRRRRR...',
+                '....BBBBBBBB....',
+                '...BB......BB...',
+                '.GGGGGGGGGGGGGG.',
+                '.D............D.',
+                '................',
+                '................',
+                '................'
+            ]
+        ]);
+
+        // Lisa Saxophone Sonic Form (16x24)
+        this.drawFrames(scene, ['player_lisa', 'player_lisa_walk', 'player_lisa_jump'], 16, 24, {
+            'Y': '#FDD835', 'W': '#FFFFFF', 'K': '#111111', 'O': '#FF7043', 'G': '#FFD54F', 'R': '#E53935'
+        }, [
+            [
+                '..YY..YY..YY....',
+                '.YYYYYYYYYYYY...',
+                '.YYYYWWYWWYYY...',
+                '..YYYWKYWKYYY...',
+                '...YYYYYYYYYY...',
+                '.....WWWWWW.....',
+                '....OOOOOOOO....',
+                '...OOOOOOOOOO...',
+                '..YYOOOOOOOOYYG.',
+                '..OOOOOOOOOOOGG.',
+                '..OOOOOOOOOOOO..',
+                '....YY....YY....',
+                '....RR....RR....'
+            ],
+            [
+                '..YY..YY..YY....',
+                '.YYYYYYYYYYYY...',
+                '.YYYYWWYWWYYY...',
+                '..YYYWKYWKYYY...',
+                '...YYYYYYYYYY...',
+                '.....WWWWWW.....',
+                '....OOOOOOOO....',
+                '...OOOOOOOOOO...',
+                '...YOOOOOOOOYYG.',
+                '...OOOOOOOOOOGG.',
+                '....YY....YY....',
+                '...RR......RR...',
+                '................'
+            ],
+            [
+                '.YY..YY..YY..YY.',
+                '.YYYYYYYYYYYY...',
+                '.YYYYWWYWWYYY...',
+                '..YYYWKYWKYYY...',
+                '...YYYYYYYYYY...',
+                '....WWWWWWWW....',
+                '.YY.OOOOOOOO.YYG',
+                '..OOOOOOOOOOOOG.',
+                '...OOOOOOOOOO...',
+                '...YY......YY...',
+                '..RR........RR..',
+                '................',
+                '................'
+            ]
+        ]);
+
+        // Homer Radioactive Man Form (16x24)
+        this.drawFrames(scene, ['player_radio', 'player_radio_walk', 'player_radio_jump'], 16, 24, {
+            'Y': '#FDD835', 'G': '#76FF03', 'R': '#D50000', 'W': '#FFFFFF', 'K': '#111111', 'T': '#C68B59', 'C': '#4FC3F7'
+        }, [
+            [
+                '....GGGGGGGG....',
+                '...GYYYYYYYYG...',
+                '..GGYWKYWKYWGG..',
+                '...YYYYYYYYYY...',
+                '...GTTTTTTGGG...',
+                '..RRRRRRRRRRRR..',
+                '.RRRRGGGGGGGRRR.',
+                '.RR.RRRRRRRR.RR.',
+                '....RRRRRRRR....',
+                '....GG....GG....',
+                '...GG......GG...',
+                '...KK......KK...'
+            ],
+            [
+                '....GGGGGGGG....',
+                '...GYYYYYYYYG...',
+                '..GGYWKYWKYWGG..',
+                '...YYYYYYYYYY...',
+                '...GTTTTTTGGG...',
+                '..RRRRRRRRRRRR..',
+                '.RRR.GGGGGG.RRR.',
+                '....RRRRRRRR....',
+                '...GG......GG...',
+                '..KK........KK..',
+                '................',
+                '................'
+            ],
+            [
+                '..GGYYYYYYYYGG..',
+                '.GGYYWKYWKYWGG..',
+                '...YYYYYYYYYY...',
+                '.GGTTTTTTTTTTGG.',
+                'RRRRRRRRRRRRRRRR',
+                '.RRRRGGGGGGGRRR.',
+                '...RRRRRRRRRR...',
+                '..GG........GG..',
+                '.KK..........KK.',
+                '................',
+                '................',
+                '................'
+            ]
+        ]);
     },
 
     // ==================== 4. PLAYABLE POKEMON TRANSFORMATIONS (16x16) ====================
@@ -563,6 +716,174 @@ const PowerSprites = {
                 '................'
             ]
         ]);
+
+        // Crazy Diamond (stand_crazy)
+        this.drawFrames(scene, ['stand_crazy_0', 'stand_crazy_1', 'stand_crazy_2'], 16, 20, {
+            'P': '#F48FB1', 'C': '#4FC3F7', 'Y': '#FFEE58', 'W': '#FFFFFF', 'K': '#111111', 'D': '#EC407A'
+        }, [
+            [
+                '....CCCCCC......',
+                '...CCCCCCCC.....',
+                '...PPWKPWKP.....',
+                '....PPPPPP......',
+                '..CCPPPPPPCC....',
+                '.PP.PPDDPP.PP...',
+                '.PP.PPPPPP.PP...',
+                '....CCCCCC......',
+                '....PP..PP......',
+                '....CC..CC......'
+            ],
+            [
+                '....CCCCCC......',
+                '...CCCCCCCC.....',
+                '...PPWKPWKP.....',
+                '....PPPPPP......',
+                '..CCPPPPPPPPPP..',
+                '..PP.PPDDPP.PP..',
+                '....PPPPPP......',
+                '....CCCCCC......',
+                '...PP....PP.....',
+                '...CC....CC.....'
+            ],
+            [
+                '..YYCCCCCCYY....',
+                '..YCCCCCCCCY....',
+                '...PPWKPWKP.....',
+                '....PPPPPP......',
+                '.CCCPPPPPPPPDDW.',
+                '.PPP.PPDDPP.YY..',
+                '....PPPPPP......',
+                '....CCCCCC......',
+                '....PP..PP......',
+                '................'
+            ]
+        ]);
+
+        // Silver Chariot (stand_chariot)
+        this.drawFrames(scene, ['stand_chariot_0', 'stand_chariot_1', 'stand_chariot_2'], 16, 20, {
+            'S': '#CFD8DC', 'L': '#ECEFF1', 'D': '#78909C', 'C': '#00E5FF', 'K': '#111111', 'G': '#FFD54F'
+        }, [
+            [
+                '......LLLL......',
+                '.....SSSSSS.....',
+                '....SSCKCKSS....',
+                '.....SSSSSS.....',
+                '...DDSSSSSSDD...',
+                '..SS.SSSSSS.SS..',
+                '..SS.SSGGSS.SS..',
+                '.....DDDDDD.....',
+                '....SS....SS....',
+                '....DD....DD....'
+            ],
+            [
+                '......LLLL......',
+                '.....SSSSSS.....',
+                '....SSCKCKSS....',
+                '.....SSSSSS.....',
+                '..DDDSSSSSSSSLLL',
+                '.....SSSSSS.....',
+                '.....SSGGSS.....',
+                '.....DDDDDD.....',
+                '...SS......SS...',
+                '...DD......DD...'
+            ],
+            [
+                '......LLLL......',
+                '.....SSSSSS.....',
+                '....SSCKCKSS....',
+                '.....SSSSSS.....',
+                '..DDDSSSSSSSSGGG',
+                '.....SSSSSSLLLLL',
+                '.....SSGGSS.....',
+                '.....DDDDDD.....',
+                '....SS....SS....',
+                '................'
+            ]
+        ]);
+
+        // Sticky Fingers (stand_sticky)
+        this.drawFrames(scene, ['stand_sticky_0', 'stand_sticky_1', 'stand_sticky_2'], 16, 20, {
+            'B': '#1E88E5', 'W': '#FFFFFF', 'G': '#FFD54F', 'K': '#111111', 'C': '#4FC3F7'
+        }, [
+            [
+                '....WWWWWW......',
+                '...WWBBBBWW.....',
+                '...BBWKKWBB.....',
+                '....BBBBBB......',
+                '..GGBBBBBBGG....',
+                '.BB.BBGGBB.BB...',
+                '.BB.BBBBBB.BB...',
+                '....GGGGGG......',
+                '....BB..BB......',
+                '....WW..WW......'
+            ],
+            [
+                '....WWWWWW......',
+                '...WWBBBBWW.....',
+                '...BBWKKWBB.....',
+                '....BBBBBB......',
+                '.GGGBBBBBBBBCCC.',
+                '.BB..BBGGBB.GGG.',
+                '....BBBBBB......',
+                '....GGGGGG......',
+                '...BB....BB.....',
+                '...WW....WW.....'
+            ],
+            [
+                '...CWWWWWWC.....',
+                '..CWWBBBBWWC....',
+                '...BBWKKWBB.....',
+                '....BBBBBB......',
+                '.GGGBBBBBBBBGWW.',
+                '.BB..BBGGBB.CCC.',
+                '....BBBBBB......',
+                '....GGGGGG......',
+                '....BB..BB......',
+                '................'
+            ]
+        ]);
+
+        // King Crimson (stand_crimson)
+        this.drawFrames(scene, ['stand_crimson_0', 'stand_crimson_1', 'stand_crimson_2'], 16, 20, {
+            'R': '#E53935', 'D': '#B71C1C', 'W': '#FFFFFF', 'K': '#111111', 'G': '#76FF03', 'P': '#FF80AB'
+        }, [
+            [
+                '.....RRRRR......',
+                '....RRWGWRR.....',
+                '...RRRRRRRRR....',
+                '...RRWKRWKRR....',
+                '....RRRRRRR.....',
+                '..RRWRWRWRWRR...',
+                '.RR.RWRWRWR.RR..',
+                '....RRRRRRR.....',
+                '....WW...WW.....',
+                '....RR...RR.....'
+            ],
+            [
+                '....PRRRRRP.....',
+                '...PRRWGWRRP....',
+                '...RRRRRRRRR....',
+                '...RRWKRWKRR....',
+                '....RRRRRRR.....',
+                '..RRWRWRWRWRRR..',
+                '.RR.RWRWRWR..RR.',
+                '....RRRRRRR.....',
+                '...WW.....WW....',
+                '...RR.....RR....'
+            ],
+            [
+                '..PP.RRRRR.PP...',
+                '.P..RRWGWRR..P..',
+                '...RRRRRRRRR....',
+                '...RRWKRWKRR....',
+                '....RRRRRRR.....',
+                '.RRRWRWRWRWRRRR.',
+                '....RWRWRWR.....',
+                '....RRRRRRR.....',
+                '....WW...WW.....',
+                '................'
+            ]
+        ]);
     },
 
     // ==================== 6. PLAYER POWER PROJECTILES ====================
@@ -650,6 +971,69 @@ const PowerSprites = {
             this.r(ctx, 4, 2, 2, 5, '#FF80AB');
             this.r(ctx, 2, 2, 1, 2, '#FFFFFF');
             this.r(ctx, 7, 2, 1, 2, '#FFFFFF');
+            c.refresh();
+        }
+        // New Simpson Form Projectiles
+        {
+            const c = scene.textures.createCanvas('player_slingshot', 8, 8);
+            const ctx = c.getContext();
+            this.r(ctx, 1, 0, 6, 8, '#FF5722');
+            this.r(ctx, 0, 1, 8, 6, '#FFA726');
+            this.r(ctx, 2, 2, 4, 4, '#FFEE58');
+            this.r(ctx, 3, 3, 2, 2, '#FFFFFF');
+            c.refresh();
+        }
+        {
+            const c = scene.textures.createCanvas('player_sax_note', 10, 10);
+            const ctx = c.getContext();
+            this.r(ctx, 5, 0, 4, 2, '#FFD54F');
+            this.r(ctx, 5, 2, 2, 6, '#FFEE58');
+            this.r(ctx, 1, 6, 5, 4, '#FF80AB');
+            this.r(ctx, 2, 7, 3, 2, '#FFFFFF');
+            c.refresh();
+        }
+        {
+            const c = scene.textures.createCanvas('player_nuke_beam', 12, 10);
+            const ctx = c.getContext();
+            this.r(ctx, 2, 0, 8, 10, '#64DD17');
+            this.r(ctx, 0, 2, 12, 6, '#76FF03');
+            this.r(ctx, 3, 3, 6, 4, '#B2FF59');
+            this.r(ctx, 5, 4, 2, 2, '#FFFFFF');
+            c.refresh();
+        }
+        // New Stand Attack Projectiles
+        {
+            const c = scene.textures.createCanvas('dora_fist', 10, 8);
+            const ctx = c.getContext();
+            this.r(ctx, 0, 2, 4, 4, '#4FC3F7');
+            this.r(ctx, 3, 1, 5, 6, '#F48FB1');
+            this.r(ctx, 7, 1, 3, 6, '#FFEE58');
+            this.r(ctx, 8, 2, 2, 2, '#FFFFFF');
+            c.refresh();
+        }
+        {
+            const c = scene.textures.createCanvas('chariot_slash', 14, 6);
+            const ctx = c.getContext();
+            this.r(ctx, 0, 2, 5, 2, '#00E5FF');
+            this.r(ctx, 4, 1, 7, 4, '#ECEFF1');
+            this.r(ctx, 10, 2, 4, 2, '#FFFFFF');
+            c.refresh();
+        }
+        {
+            const c = scene.textures.createCanvas('zipper_fist', 12, 8);
+            const ctx = c.getContext();
+            this.r(ctx, 0, 2, 5, 4, '#1E88E5');
+            this.r(ctx, 4, 1, 6, 6, '#FFD54F');
+            this.r(ctx, 9, 2, 3, 4, '#FFFFFF');
+            c.refresh();
+        }
+        {
+            const c = scene.textures.createCanvas('crimson_wave', 12, 10);
+            const ctx = c.getContext();
+            this.r(ctx, 1, 1, 8, 2, '#FF1744');
+            this.r(ctx, 3, 3, 7, 4, '#D50000');
+            this.r(ctx, 6, 4, 5, 2, '#FFFFFF');
+            this.r(ctx, 1, 7, 8, 2, '#FF1744');
             c.refresh();
         }
     }

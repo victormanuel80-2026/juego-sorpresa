@@ -16,7 +16,7 @@ class GameScene extends Phaser.Scene {
                 this.registry.set('infiniteLastWorld', infData.world);
             }
             this.levelData = infData;
-            this.levelIdx = Math.min(this.infiniteStage - 1, 39);
+            this.levelIdx = Math.min(this.infiniteStage - 1, 45);
             this.levelKey = 'inf_' + this.infiniteStage;
         } else {
             this.levelIdx = Phaser.Math.Clamp((this.registry.get('currentLevel') || 1) - 1, 0, LEVEL_DATA.length - 1);
@@ -49,7 +49,7 @@ class GameScene extends Phaser.Scene {
         this.playerStandSprite = null;
 
         // World-specific transformations & abilities
-        this.activeForm = null; // 'penguin' | 'polarbear' | 'simpson' | 'poke_pikachu' | 'poke_charizard' | 'poke_blastoise' | 'poke_mewtwo'
+        this.activeForm = null; // 'penguin' | 'polarbear' | 'simpson' | 'simpson_bart' | 'simpson_lisa' | 'simpson_radioactive' | 'poke_*'
         this.formEnergy = 0;
         this.maxFormEnergy = 100;
         this.formAttackCooldown = 0;
@@ -215,7 +215,7 @@ class GameScene extends Phaser.Scene {
         // Stand ORA Fists & Player Power Projectiles vs Enemies & Enemy Projectiles!
         this.physics.add.overlap(this.standFistsGroup, this.enemiesGroup, this.standPunchEnemy, null, this);
         this.physics.add.overlap(this.playerPowerProjectiles, this.enemiesGroup, this.playerProjHitEnemy, null, this);
-        this.physics.add.collider(this.playerPowerProjectiles, this.platforms, this.hitPlayerProjPlatform, null, this);
+        this.physics.add.collider(this.playerPowerProjectiles, this.platforms, this.hitPlayerProjPlatform, (p) => !p.ignorePlatform, this);
 
         const enemyProjGroups = [
             this.balloonsGroup, this.cupcakesGroup, this.snowballsGroup, this.venomDropsGroup,
@@ -497,18 +497,26 @@ class GameScene extends Phaser.Scene {
             }
         });
 
-        // Detailed Springfield landmarks (742 Evergreen Terrace, Kwik-E-Mart, Moe's Tavern)
+        // Elevated Springfield Monorail Track & animated train
+        const railG = this.add.graphics().setScrollFactor(0.24).setDepth(-7);
+        railG.fillStyle(0x78909C, 0.85).fillRect(0, 224, levelW * 0.4 + 900, 6);
+        for (let px = 40; px < levelW * 0.4 + 800; px += 190) {
+            railG.fillStyle(0x546E7A, 0.85).fillRect(px, 230, 12, 320);
+        }
+        this.simpsonMonorail = this.add.image(-120, 212, 'monorail_car').setScale(2.7).setScrollFactor(0).setDepth(-6);
+
+        // Detailed Springfield landmarks (742 Evergreen Terrace, Kwik-E-Mart, Moe's, Krusty Burger, Elementary School)
         const townG = this.add.graphics().setScrollFactor(0.35).setDepth(-6);
-        for (let x = 20; x < levelW * 0.55 + 400; x += 210) {
-            const idx = Math.floor(x / 210) % 3;
+        for (let x = 20; x < levelW * 0.55 + 500; x += 205) {
+            const idx = Math.floor(x / 205) % 5;
             if (idx === 0) {
                 // 742 Evergreen Terrace (Simpson pink house + attached garage)
                 townG.fillStyle(0xF8BBD0, 0.92).fillRect(x, 425, 110, 123);
                 townG.fillStyle(0x8D6E63, 0.95).fillTriangle(x - 8, 425, x + 55, 378, x + 118, 425);
                 townG.fillStyle(0xF48FB1, 0.92).fillRect(x + 110, 465, 55, 83);
-                townG.fillStyle(0xCFD8DC, 0.95).fillRect(x + 118, 488, 38, 60); // garage door
+                townG.fillStyle(0xCFD8DC, 0.95).fillRect(x + 118, 488, 38, 60);
                 townG.fillStyle(0xFFEE58, 0.9).fillRect(x + 16, 445, 22, 24).fillRect(x + 70, 445, 22, 24);
-                townG.fillStyle(0xE53935, 0.9).fillRect(x + 45, 500, 18, 48); // door
+                townG.fillStyle(0xE53935, 0.9).fillRect(x + 45, 500, 18, 48);
             } else if (idx === 1) {
                 // Kwik-E-Mart storefront
                 townG.fillStyle(0xFFF3E0, 0.92).fillRect(x, 445, 145, 103);
@@ -516,12 +524,29 @@ class GameScene extends Phaser.Scene {
                 townG.fillStyle(0xEF5350, 0.95).fillRect(x + 14, 434, 116, 13);
                 townG.fillStyle(0x4FC3F7, 0.85).fillRect(x + 14, 468, 48, 44).fillRect(x + 84, 468, 48, 44);
                 townG.fillStyle(0xFF9800, 0.9).fillRect(x + 64, 485, 18, 63);
-            } else {
+            } else if (idx === 2) {
                 // Moe's Tavern brick building + purple awning
                 townG.fillStyle(0x8D4E3B, 0.92).fillRect(x, 438, 128, 110);
                 townG.fillStyle(0x7B1FA2, 0.95).fillRect(x + 12, 472, 104, 16);
-                townG.fillStyle(0xFFEE58, 0.9).fillRect(x + 28, 446, 72, 18); // MOE'S neon sign
+                townG.fillStyle(0xFFEE58, 0.9).fillRect(x + 28, 446, 72, 18);
                 townG.fillStyle(0x5D4037, 0.95).fillRect(x + 50, 494, 24, 54);
+            } else if (idx === 3) {
+                // Krusty Burger fast-food + giant roof burger sign!
+                townG.fillStyle(0xFFECB3, 0.94).fillRect(x, 442, 140, 106);
+                townG.fillStyle(0xE53935, 0.95).fillRect(x - 6, 428, 152, 18);
+                townG.fillStyle(0xFDD835, 0.95).fillEllipse(x + 70, 405, 58, 22); // top bun
+                townG.fillStyle(0x6D4C41, 0.95).fillRect(x + 42, 412, 56, 8); // patty
+                townG.fillStyle(0x76FF03, 0.95).fillRect(x + 44, 409, 52, 4); // lettuce
+                townG.fillStyle(0x4FC3F7, 0.85).fillRect(x + 16, 468, 44, 40).fillRect(x + 80, 468, 44, 40);
+                townG.fillStyle(0xE53935, 0.95).fillRect(x + 62, 488, 16, 60);
+            } else {
+                // Springfield Elementary red brick + white clock tower
+                townG.fillStyle(0xB71C1C, 0.92).fillRect(x, 430, 155, 118);
+                townG.fillStyle(0xECEFF1, 0.95).fillRect(x + 52, 376, 50, 56);
+                townG.fillStyle(0x455A64, 0.95).fillTriangle(x + 48, 376, x + 77, 342, x + 106, 376);
+                townG.fillStyle(0xFFD54F, 0.95).fillCircle(x + 77, 398, 12); // clock face
+                townG.fillStyle(0x4FC3F7, 0.85).fillRect(x + 16, 456, 26, 28).fillRect(x + 112, 456, 26, 28);
+                townG.fillStyle(0x5D4037, 0.95).fillRect(x + 64, 492, 26, 56);
             }
         }
         this.createClouds();
@@ -639,12 +664,13 @@ class GameScene extends Phaser.Scene {
                 this.add.image(dx, 548, key).setScale(key === 'palm_tree' ? 2.8 : Phaser.Math.FloatBetween(2.0, 2.8)).setOrigin(0.5, 1).setDepth(-1);
             }
         } else if (this.world === 5) {
-            const simpsonProps = ['nuclear_barrel', 'lard_donut', 'lard_lad_statue', 'simpson_couch'];
-            for (let i = 0; i < 24; i++) {
+            const simpsonProps = ['nuclear_barrel', 'lard_donut', 'lard_lad_statue', 'simpson_couch', 'springfield_tire_fire', 'jebediah_statue'];
+            const count = Math.max(26, Math.floor(levelW / 125));
+            for (let i = 0; i < count; i++) {
                 const sx = Phaser.Math.Between(90, levelW - 90);
                 if (!isSafeDecor(sx)) continue;
                 const key = simpsonProps[i % simpsonProps.length];
-                const sc = key === 'lard_lad_statue' ? 2.6 : (key === 'simpson_couch' ? 2.5 : 2.3);
+                const sc = (key === 'lard_lad_statue' || key === 'jebediah_statue') ? 2.6 : (key === 'simpson_couch' ? 2.5 : 2.3);
                 this.add.image(sx, 548, key).setScale(sc).setOrigin(0.5, 1).setDepth(-1);
             }
         } else if (this.world === 6) {
@@ -658,7 +684,8 @@ class GameScene extends Phaser.Scene {
             }
         } else {
             const jojoProps = ['jojo_pillar', 'stand_arrow_pedestal', 'menacing_kanji'];
-            for (let i = 0; i < 22; i++) {
+            const count = Math.max(24, Math.floor(levelW / 135));
+            for (let i = 0; i < count; i++) {
                 const jx = Phaser.Math.Between(90, levelW - 90);
                 if (!isSafeDecor(jx)) continue;
                 const key = jojoProps[i % jojoProps.length];
@@ -746,6 +773,11 @@ class GameScene extends Phaser.Scene {
             }
         }
         if (this.world === 5) {
+            if (this.simpsonMonorail) {
+                this.simpsonMonorail.x += 1.65 * (delta / 16);
+                this.simpsonMonorail.y = 212 + Math.sin(time * 0.008) * 1.2;
+                if (this.simpsonMonorail.x > 920) this.simpsonMonorail.x = -120;
+            }
             if (this.simpsonSteam) {
                 this.simpsonSteam.forEach(puff => {
                     puff.life += delta * 0.0004;
@@ -1009,20 +1041,20 @@ class GameScene extends Phaser.Scene {
         }
 
         const idx = this.qblockCounter++;
+        const stands = ['stand_star', 'stand_world', 'stand_kira', 'stand_giorno', 'stand_crazy', 'stand_chariot', 'stand_sticky', 'stand_crimson'];
         if (this.world === 3) {
             const snowForms = ['penguin', 'polarbear'];
             this.activateWorldForm(snowForms[idx % 2]);
         } else if (this.world === 5) {
-            this.activateWorldForm('simpson');
+            const simpsonForms = ['simpson', 'simpson_bart', 'simpson_lisa', 'simpson_radioactive'];
+            this.activateWorldForm(simpsonForms[idx % simpsonForms.length]);
         } else if (this.world === 6) {
             const pokeForms = ['poke_pikachu', 'poke_charizard', 'poke_blastoise', 'poke_mewtwo'];
             this.activateWorldForm(pokeForms[idx % pokeForms.length]);
         } else if (this.world === 7) {
-            const stands = ['stand_star', 'stand_world', 'stand_kira', 'stand_giorno'];
             this.activateStandPower(stands[idx % stands.length]);
         } else if (this.isInfinite && Math.random() < 0.35) {
-            const bonusStands = ['stand_star', 'stand_world', 'stand_kira', 'stand_giorno'];
-            this.activateStandPower(bonusStands[idx % bonusStands.length]);
+            this.activateStandPower(stands[idx % stands.length]);
         } else {
             this.activateSquirrelPower();
         }
@@ -1050,13 +1082,16 @@ class GameScene extends Phaser.Scene {
         this.charizardJumpsLeft = formId === 'poke_charizard' ? 3 : 0;
 
         const meta = {
-            penguin:        { label: '🐧 PINGÜINO (B/F Deslizar)', color: 0x4FC3F7, txt: '🐧 ¡PODER PINGÜINO!', is16: false },
-            polarbear:      { label: '🐻‍❄️ OSO POLAR (B/F Embestir)', color: 0xE1F5FE, txt: '🐻‍❄️ ¡PODER OSO POLAR!', is16: false },
-            simpson:        { label: '🍩 SIMPSON (B/F Rosquilla)', color: 0xFDD835, txt: '🍩 ¡MODO SIMPSON! ¡D’OH!', is16: false },
-            poke_pikachu:   { label: '⚡ PIKACHU (B/F Trueno)', color: 0xFFEE58, txt: '⚡ ¡TRANSFORMACIÓN: PIKACHU!', is16: true },
-            poke_charizard: { label: '🔥 CHARIZARD (B/F Llama)', color: 0xFF7043, txt: '🔥 ¡TRANSFORMACIÓN: CHARIZARD!', is16: true },
-            poke_blastoise: { label: '💧 BLASTOISE (B/F Hidro)', color: 0x29B6F6, txt: '💧 ¡TRANSFORMACIÓN: BLASTOISE!', is16: true },
-            poke_mewtwo:    { label: '🔮 MEWTWO (B/F Psíquico)', color: 0xE040FB, txt: '🔮 ¡TRANSFORMACIÓN: MEWTWO!', is16: true }
+            penguin:             { label: '🐧 PINGÜINO (B/F Deslizar)', color: 0x4FC3F7, txt: '🐧 ¡PODER PINGÜINO!', is16: false },
+            polarbear:           { label: '🐻‍❄️ OSO POLAR (B/F Embestir)', color: 0xE1F5FE, txt: '🐻‍❄️ ¡PODER OSO POLAR!', is16: false },
+            simpson:             { label: '🍩 HOMERO (B/F Rosquilla)', color: 0xFDD835, txt: '🍩 ¡MODO HOMERO! ¡D’OH!', is16: false },
+            simpson_bart:        { label: '🛹 BART (B/F Resortera)', color: 0xFF7043, txt: '🛹 ¡MODO BART! ¡AY CARAMBA!', is16: false },
+            simpson_lisa:        { label: '🎷 LISA (B/F Saxo Sónico)', color: 0xFFD54F, txt: '🎷 ¡MODO LISA! ¡JAZZ SÓNICO!', is16: false },
+            simpson_radioactive: { label: '☢️ RADIACTIVO (B/F Rayo)', color: 0x76FF03, txt: '☢️ ¡HOMERO RADIACTIVO!', is16: false },
+            poke_pikachu:        { label: '⚡ PIKACHU (B/F Trueno)', color: 0xFFEE58, txt: '⚡ ¡TRANSFORMACIÓN: PIKACHU!', is16: true },
+            poke_charizard:      { label: '🔥 CHARIZARD (B/F Llama)', color: 0xFF7043, txt: '🔥 ¡TRANSFORMACIÓN: CHARIZARD!', is16: true },
+            poke_blastoise:      { label: '💧 BLASTOISE (B/F Hidro)', color: 0x29B6F6, txt: '💧 ¡TRANSFORMACIÓN: BLASTOISE!', is16: true },
+            poke_mewtwo:         { label: '🔮 MEWTWO (B/F Psíquico)', color: 0xE040FB, txt: '🔮 ¡TRANSFORMACIÓN: MEWTWO!', is16: true }
         }[formId];
 
         if (meta.is16) {
@@ -1118,6 +1153,15 @@ class GameScene extends Phaser.Scene {
         } else if (this.activeForm === 'simpson') {
             this.spawnPlayerProj('player_donut', dir * 310, -160, 12, true, 'donut');
             this.floatLabel(this.player.x, this.player.y - 34, '🍩 ¡Rosquilla!', '#FF69B4');
+        } else if (this.activeForm === 'simpson_bart') {
+            [-48, 0, 48].forEach(vy => this.spawnPlayerProj('player_slingshot', dir * 390, vy, 10, false, 'slingshot'));
+            this.floatLabel(this.player.x, this.player.y - 34, '🛹 ¡Resortera!', '#FF7043');
+        } else if (this.activeForm === 'simpson_lisa') {
+            [-24, 18].forEach(vy => this.spawnPlayerProj('player_sax_note', dir * 350, vy, 0, false, 'lisa_sax', true));
+            this.floatLabel(this.player.x, this.player.y - 34, '🎷 ¡Jazz Sónico!', '#FFD54F');
+        } else if (this.activeForm === 'simpson_radioactive') {
+            this.spawnPlayerProj('player_nuke_beam', dir * 370, -25, 0, false, 'nuke_orb');
+            this.floatLabel(this.player.x, this.player.y - 34, '☢️ ¡Plutonio!', '#76FF03');
         } else if (this.activeForm === 'poke_pikachu') {
             this.spawnPlayerProj('player_thunder', dir * 420, 0, 0, false, 'thunder');
             this.floatLabel(this.player.x, this.player.y - 34, '⚡ ¡Impactrueno!', '#FFEE58');
@@ -1135,32 +1179,58 @@ class GameScene extends Phaser.Scene {
         if (this.formEnergy <= 0) this.deactivateWorldForm();
     }
 
-    spawnPlayerProj(texKey, vx, vy, spinSpeed, allowGravity, kind) {
+    spawnPlayerProj(texKey, vx, vy, spinSpeed, allowGravity, kind, ignorePlatform) {
         const dir = this.player.flipX ? -1 : 1;
         const p = this.playerPowerProjectiles.create(this.player.x + dir * 20, this.player.y - 2, texKey)
             .setScale(2.4).setDepth(7).setFlipX(dir === -1);
         p.body.setAllowGravity(!!allowGravity);
         p.spinSpeed = spinSpeed || 0;
         p.projKind = kind || 'normal';
+        p.ignorePlatform = !!ignorePlatform;
+        if (ignorePlatform) {
+            p.piercing = true;
+            p.hitSet = new Set();
+        }
         p.setVelocity(vx, vy);
+        return p;
     }
 
     playerProjHitEnemy(proj, enemy) {
         if (!enemy || !enemy.active) return;
         const kind = proj ? proj.projKind : 'normal';
+        if (proj && proj.piercing) {
+            if (proj.hitSet.has(enemy)) return;
+            proj.hitSet.add(enemy);
+        }
         if (kind === 'kira_bomb') {
-            this.detonatePlayerBomb(proj.x, proj.y);
+            this.detonatePlayerBomb(proj.x, proj.y, 0xF48FB1, 0xFFD54F, '💥 ¡KILLER QUEEN!', '#F48FB1');
             proj.destroy();
             return;
         }
-        if (proj && proj.active) proj.destroy();
-        const tag = kind === 'donut' ? '+12 🍩' : (kind === 'knife' ? '+12 ⏱️' : '+12 ⚡');
-        this.defeatEnemy(enemy, tag, 12, '#FFD700');
+        if (kind === 'nuke_orb') {
+            this.detonatePlayerBomb(proj.x, proj.y, 0x76FF03, 0xB2FF59, '☢️ ¡FUSIÓN NUCLEAR!', '#76FF03');
+            proj.destroy();
+            return;
+        }
+        if (proj && proj.active && !proj.piercing) proj.destroy();
+        if (kind === 'dora' && this.standPower) {
+            this.standEnergy = Math.min(this.maxStandEnergy, this.standEnergy + 12);
+            this.updateStandBar();
+        }
+        const tags = {
+            donut: '+12 🍩', slingshot: '+12 🛹', lisa_sax: '+12 🎷',
+            knife: '+12 ⏱️', dora: '+12 💎', chariot: '+12 ⚔️', zipper: '+12 🤐', crimson: '+14 👁️'
+        };
+        this.defeatEnemy(enemy, tags[kind] || '+12 ⚡', 12, '#FFD700');
     }
 
     hitPlayerProjPlatform(proj) {
+        if (proj.ignorePlatform) return;
         if (proj.projKind === 'kira_bomb') {
-            this.detonatePlayerBomb(proj.x, proj.y);
+            this.detonatePlayerBomb(proj.x, proj.y, 0xF48FB1, 0xFFD54F, '💥 ¡KILLER QUEEN!', '#F48FB1');
+            proj.destroy();
+        } else if (proj.projKind === 'nuke_orb') {
+            this.detonatePlayerBomb(proj.x, proj.y, 0x76FF03, 0xB2FF59, '☢️ ¡FUSIÓN NUCLEAR!', '#76FF03');
             proj.destroy();
         } else {
             PetAnimator.spawnSpark(this, proj.x, proj.y, 0xFFD54F, 0, -12, 220);
@@ -1168,13 +1238,13 @@ class GameScene extends Phaser.Scene {
         }
     }
 
-    detonatePlayerBomb(bx, by) {
-        const ring = this.add.circle(bx, by, 14, 0xF48FB1, 0.35).setStrokeStyle(3, 0xFFD54F, 0.95).setDepth(50);
+    detonatePlayerBomb(bx, by, fillCol, strokeCol, label, textCol) {
+        const ring = this.add.circle(bx, by, 14, fillCol || 0xF48FB1, 0.35).setStrokeStyle(3, strokeCol || 0xFFD54F, 0.95).setDepth(50);
         this.tweens.add({ targets: ring, scale: 6.5, alpha: 0, duration: 380, onComplete: () => ring.destroy() });
-        this.floatLabel(bx, by - 28, '💥 ¡KILLER QUEEN!', '#F48FB1');
+        this.floatLabel(bx, by - 28, label || '💥 ¡EXPLOSIÓN!', textCol || '#F48FB1');
         this.enemiesGroup.children.iterate(e => {
             if (e && e.active && Phaser.Math.Distance.Between(bx, by, e.x, e.y) < 120) {
-                this.defeatEnemy(e, '+15 💥', 15, '#F48FB1');
+                this.defeatEnemy(e, '+15 💥', 15, textCol || '#F48FB1');
             }
         });
     }
@@ -1185,10 +1255,14 @@ class GameScene extends Phaser.Scene {
         this.standEnergy = this.maxStandEnergy;
 
         const standMeta = {
-            stand_star:   { name: '💜 STAR PLATINUM (B/F)', color: 0xAB47BC, title: '💜 ¡STAND: STAR PLATINUM!' },
-            stand_world:  { name: '💛 THE WORLD (B/F Tiempo)', color: 0xFFD54F, title: '💛 ¡STAND: THE WORLD!' },
-            stand_kira:   { name: '🩷 KILLER QUEEN (B/F Bomba)', color: 0xF48FB1, title: '🩷 ¡STAND: KILLER QUEEN!' },
-            stand_giorno: { name: '✨ GOLD EXPERIENCE (B/F Vida)', color: 0xFFEE58, title: '✨ ¡STAND: GOLD EXPERIENCE!' }
+            stand_star:    { name: '💜 STAR PLATINUM (B/F)', color: 0xAB47BC, title: '💜 ¡STAND: STAR PLATINUM!' },
+            stand_world:   { name: '💛 THE WORLD (B/F Tiempo)', color: 0xFFD54F, title: '💛 ¡STAND: THE WORLD!' },
+            stand_kira:    { name: '🩷 KILLER QUEEN (B/F Bomba)', color: 0xF48FB1, title: '🩷 ¡STAND: KILLER QUEEN!' },
+            stand_giorno:  { name: '✨ GOLD EXPERIENCE (B/F Vida)', color: 0xFFEE58, title: '✨ ¡STAND: GOLD EXPERIENCE!' },
+            stand_crazy:   { name: '💎 CRAZY DIAMOND (B/F Dora)', color: 0x4FC3F7, title: '💎 ¡STAND: CRAZY DIAMOND!' },
+            stand_chariot: { name: '⚔️ SILVER CHARIOT (B/F Veloz)', color: 0xCFD8DC, title: '⚔️ ¡STAND: SILVER CHARIOT!' },
+            stand_sticky:  { name: '🤐 STICKY FINGERS (B/F Cierre)', color: 0x1E88E5, title: '🤐 ¡STAND: STICKY FINGERS!' },
+            stand_crimson: { name: '👁️ KING CRIMSON (B/F Salto)', color: 0xEF5350, title: '👁️ ¡STAND: KING CRIMSON!' }
         }[this.standType] || { name: '⭐ STAND', color: 0xEA80FC, title: '⭐ ¡PODER STAND!' };
 
         if (this.playerStandSprite) {
@@ -1198,15 +1272,16 @@ class GameScene extends Phaser.Scene {
                 .setScale(2.4).setAlpha(0.9).setDepth(4);
         }
 
-        // Gold Experience grants +1 Heart Life on awakening!
-        if (this.standType === 'stand_giorno' && this.lives < 5) {
+        // Gold Experience & Crazy Diamond heal +1 Heart on awakening!
+        if ((this.standType === 'stand_giorno' || this.standType === 'stand_crazy') && this.lives < 5) {
             this.lives += 1;
             this.registry.set('lives', this.lives);
             if (this.lifeIcons) {
                 const icon = this.add.image(778 - (this.lives - 1) * 22, 22, 'heart').setScale(2.2).setScrollFactor(0).setDepth(91);
                 this.lifeIcons.push(icon);
             }
-            this.floatLabel(this.player.x, this.player.y - 92, '💚 +1 VIDA DORADA!', '#76FF03');
+            const healTxt = this.standType === 'stand_crazy' ? '💎 +1 VIDA RESTAURADA!' : '💚 +1 VIDA DORADA!';
+            this.floatLabel(this.player.x, this.player.y - 92, healTxt, '#76FF03');
         }
 
         this.standLabelText.setText(standMeta.name);
@@ -1229,8 +1304,9 @@ class GameScene extends Phaser.Scene {
 
     fireStandOra() {
         if (!this.standPower || this.standAttackCooldown > 0 || this.isDead) return;
-        this.standAttackCooldown = 380;
-        this.standEnergy = Math.max(0, this.standEnergy - 9);
+        this.standAttackCooldown = this.standType === 'stand_chariot' ? 280 : 380;
+        const cost = this.standType === 'stand_crazy' ? 5 : 9;
+        this.standEnergy = Math.max(0, this.standEnergy - cost);
         this.updateStandBar();
 
         if (this.playerStandSprite) {
@@ -1243,20 +1319,42 @@ class GameScene extends Phaser.Scene {
         const dir = this.player.flipX ? -1 : 1;
 
         if (this.standType === 'stand_world') {
-            // THE WORLD: Freezes enemies & projectiles for 2.2s + throws golden knives!
             this.timeStopTimer = 2200;
             const ring = this.add.circle(this.player.x, this.player.y, 16, 0xFFD54F, 0.2).setStrokeStyle(4, 0xFFD54F, 0.95).setDepth(60);
             this.tweens.add({ targets: ring, scale: 16, alpha: 0, duration: 500, onComplete: () => ring.destroy() });
             this.floatLabel(this.player.x, this.player.y - 42, '⏱️ ¡ZA WARUDO!', '#FFEE58');
             [-35, 0, 35].forEach(vy => this.spawnPlayerProj('player_knife', dir * 420, vy, 0, false, 'knife'));
         } else if (this.standType === 'stand_kira') {
-            // KILLER QUEEN: Explosive air bomb!
             this.spawnPlayerProj('player_bomb', dir * 320, -110, 10, true, 'kira_bomb');
             this.floatLabel(this.player.x, this.player.y - 38, '💥 ¡BOMBA!', '#F48FB1');
         } else if (this.standType === 'stand_giorno') {
-            // GOLD EXPERIENCE: Twin golden life butterflies!
             [-45, 25].forEach(vy => this.spawnPlayerProj('player_butterfly', dir * 360, vy, 0, false, 'butterfly'));
             this.floatLabel(this.player.x, this.player.y - 38, '🦋 ¡MUDA MUDA!', '#FFEE58');
+        } else if (this.standType === 'stand_crazy') {
+            [-40, 0, 40].forEach(vy => this.spawnPlayerProj('dora_fist', dir * 420, vy, 0, false, 'dora'));
+            this.floatLabel(this.player.x + dir * 25, this.player.y - 38, '💎 ¡DORARARA!', '#4FC3F7');
+        } else if (this.standType === 'stand_chariot') {
+            [-35, 0, 35].forEach((vy, i) => {
+                this.time.delayedCall(i * 60, () => {
+                    if (!this.isDead && this.playerPowerProjectiles) {
+                        this.spawnPlayerProj('chariot_slash', dir * 480, vy, 0, false, 'chariot', true);
+                    }
+                });
+            });
+            this.floatLabel(this.player.x + dir * 25, this.player.y - 38, '⚔️ ¡HORA HORA!', '#CFD8DC');
+        } else if (this.standType === 'stand_sticky') {
+            this.dashTimer = 320;
+            this.player.setVelocityX(dir * 410);
+            this.spawnPlayerProj('zipper_fist', dir * 400, 0, 0, false, 'zipper');
+            PetAnimator.spawnSpark(this, this.player.x, this.player.y, 0x4FC3F7, -dir * 24, -12, 320);
+            this.floatLabel(this.player.x + dir * 25, this.player.y - 38, '🤐 ¡ARI ARI ARI!', '#4FC3F7');
+        } else if (this.standType === 'stand_crimson') {
+            this.invulnerableTimer = Math.max(this.invulnerableTimer, 650);
+            const skipRing = this.add.circle(this.player.x, this.player.y, 14, 0xFF1744, 0.35).setStrokeStyle(3, 0xFFFFFF, 0.9).setDepth(55);
+            this.tweens.add({ targets: skipRing, scale: 4.5, alpha: 0, duration: 350, onComplete: () => skipRing.destroy() });
+            this.player.x = Phaser.Math.Clamp(this.player.x + dir * 75, 40, this.physics.world.bounds.width - 40);
+            this.spawnPlayerProj('crimson_wave', dir * 450, 0, 0, false, 'crimson', true);
+            this.floatLabel(this.player.x, this.player.y - 40, '👁️ ¡KING CRIMSON!', '#FF1744');
         } else {
             // STAR PLATINUM: Twin rapid ORA ORA Star Fists!
             [0, 140].forEach((delayMs, idx) => {
@@ -1297,7 +1395,7 @@ class GameScene extends Phaser.Scene {
     // ==================== UI ====================
     createUI() {
         const wInfo = WORLD_INFO[this.world] || WORLD_INFO[1];
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 40;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 46;
         const unlockedCount = (this.registry.get('unlockedPets') || []).length;
 
         this.add.rectangle(400, 27, 800, 54, 0x000000, 0.48).setScrollFactor(0).setDepth(90);
@@ -1378,7 +1476,7 @@ class GameScene extends Phaser.Scene {
 
     updatePetHudText() {
         if (!this.petBtn) return;
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 40;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 46;
         const unlockedCount = (this.registry.get('unlockedPets') || []).length;
         this.petBtn.setText(`🐾 ${unlockedCount}/${totalPets}`);
     }
@@ -1455,14 +1553,17 @@ class GameScene extends Phaser.Scene {
         }
 
         const moveSpeed = this.ridingCamel ? 290
+            : (this.activeForm === 'simpson_bart' ? 295
             : (this.activeForm === 'poke_pikachu' ? 275
-            : (this.standPower ? 255 : 220));
+            : (this.standPower && this.standType === 'stand_chariot' ? 300
+            : (this.standPower ? 255 : 220))));
         const jumpPower = this.ridingCamel ? -555 : -500;
         const formTex = (!this.ridingCamel && this.activeForm) ? this.getFormTextures(this.activeForm) : null;
 
         if (!this.playerStunned) {
-            if (this.dashTimer > 0 && formTex) {
-                this.player.setTexture(formTex[2]);
+            if (this.dashTimer > 0) {
+                if (formTex) this.player.setTexture(formTex[2]);
+                else this.player.setTexture('player_jump');
             } else if (left) {
                 this.player.setVelocityX(-moveSpeed);
                 this.player.setFlipX(true);
@@ -1703,6 +1804,9 @@ class GameScene extends Phaser.Scene {
             penguin: ['player_penguin', 'player_penguin_walk', 'player_penguin_slide'],
             polarbear: ['player_polarbear', 'player_polarbear_walk', 'player_polarbear_charge'],
             simpson: ['player_simpson', 'player_simpson_walk', 'player_simpson_jump'],
+            simpson_bart: ['player_bart', 'player_bart_walk', 'player_bart_jump'],
+            simpson_lisa: ['player_lisa', 'player_lisa_walk', 'player_lisa_jump'],
+            simpson_radioactive: ['player_radio', 'player_radio_walk', 'player_radio_jump'],
             poke_pikachu: ['poke_pikachu', 'poke_pikachu_walk', 'poke_pikachu_jump'],
             poke_charizard: ['poke_charizard', 'poke_charizard_walk', 'poke_charizard_jump'],
             poke_blastoise: ['poke_blastoise', 'poke_blastoise_walk', 'poke_blastoise_jump'],
@@ -1925,6 +2029,44 @@ class GameScene extends Phaser.Scene {
                         return;
                     }
                 }
+            } else if (type === 'wiggum' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 450) {
+                    enemy.attackTimer = Phaser.Math.Between(2400, 3600);
+                    this.floatLabel(enemy.x, enemy.y - 32, '🚓 ¡Alto ahí!', '#4FC3F7');
+                    this.performTimedAttack(enemy, 'wiggum_attack', 240, 580, () => {
+                        this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'siren_wave', 255, 0, 8);
+                    });
+                    return;
+                }
+            } else if (type === 'frink' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 460) {
+                    enemy.attackTimer = Phaser.Math.Between(2500, 3700);
+                    this.floatLabel(enemy.x, enemy.y - 32, '🧪 ¡Glavin!', '#00E5FF');
+                    this.performTimedAttack(enemy, 'frink_attack', 250, 600, () => {
+                        this.spawnArcProjGroup(enemy, this.enemyArcProjectiles, 'frink_coil', 195, -290, 12, 0.85, 2);
+                    });
+                    return;
+                }
+            } else if (type === 'willie') {
+                const charge = !this.isDead && distH < 300 && distV < 110;
+                if (charge) {
+                    const dir = dx < 0 ? -1 : 1;
+                    const tileIdx = Math.floor((enemy.x + dir * 26) / 32);
+                    const gapAhead = enemy.y > 490 && (this.gaps.includes(tileIdx) || this.gaps.includes(tileIdx - 1));
+                    enemy.direction = dir;
+                    enemy.setFlipX(dir === -1);
+                    enemy.setVelocityX(gapAhead ? 0 : dir * 195);
+                    enemy.setTexture('willie_attack');
+                    if (!enemy.roared) {
+                        enemy.roared = true;
+                        this.floatLabel(enemy.x, enemy.y - 34, '🚜 ¡FUERA!', '#FF7043');
+                    }
+                    return;
+                } else {
+                    enemy.roared = false;
+                }
             }
 
             // ---- WORLD 6 (10 DIFFERENT POKEMON WITH 10 DIFFERENT ATTACKS!) ----
@@ -2121,6 +2263,36 @@ class GameScene extends Phaser.Scene {
                     });
                     return;
                 }
+            } else if (type === 'polnareff' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 460) {
+                    enemy.attackTimer = Phaser.Math.Between(2100, 3100);
+                    this.floatLabel(enemy.x, enemy.y - 34, '⚔️ ¡Hora hora!', '#CFD8DC');
+                    this.performTimedAttack(enemy, 'polnareff_attack', 210, 520, () => {
+                        [-25, 15].forEach(vy => this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'silver_rapier', 320, vy, 0));
+                    });
+                    return;
+                }
+            } else if (type === 'bucciarati' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 450) {
+                    enemy.attackTimer = Phaser.Math.Between(2300, 3400);
+                    this.floatLabel(enemy.x, enemy.y - 34, '🤐 ¡Ari ari ari!', '#4FC3F7');
+                    this.performTimedAttack(enemy, 'bucciarati_attack', 230, 560, () => {
+                        this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'zipper_punch', 270, 0, 0);
+                    });
+                    return;
+                }
+            } else if (type === 'pucci' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 490) {
+                    enemy.attackTimer = Phaser.Math.Between(2000, 3000);
+                    this.floatLabel(enemy.x, enemy.y - 34, '💿 ¡Made in Heaven!', '#B39DDB');
+                    this.performTimedAttack(enemy, 'pucci_attack', 200, 520, () => {
+                        this.shootAimedProj(enemy, this.enemyDirectProjectiles, 'stand_disc', 285, false);
+                    });
+                    return;
+                }
             }
 
             // ---- STANDARD PATROL + EDGE DETECTION + WALK FRAMES ----
@@ -2256,7 +2428,13 @@ class GameScene extends Phaser.Scene {
         }
         if (this.dashTimer > 0) {
             player.setVelocityY(-220);
-            this.defeatEnemy(enemy, '+12 ❄️', 12, '#80DEEA');
+            const dashTag = this.standPower ? '+14 🤐' : '+12 ❄️';
+            this.defeatEnemy(enemy, dashTag, 12, '#80DEEA');
+            return;
+        }
+        if (this.activeForm === 'simpson_bart' && player.body.velocity.y > 0 && player.y < enemy.y + 4) {
+            player.setVelocityY(-340);
+            this.defeatEnemy(enemy, '+10 🛹', 10, '#FF7043');
             return;
         }
         if ((this.squirrelPower && !player.body.blocked.down) || (this.ridingCamel && player.body.velocity.y > -20)) {

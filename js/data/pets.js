@@ -1,4 +1,4 @@
-// ==================== PETS DATA & PERSISTENCE (20 MASCOTAS) ====================
+// ==================== PETS DATA & PERSISTENCE (46 MASCOTAS) ====================
 const PETS_DATA = [
     // WORLD 1: PRIMAVERA (Niveles 1-5)
     {
@@ -228,7 +228,7 @@ const PETS_DATA = [
         emote: '⚡ ¡Pika!'
     },
 
-    // WORLD 5: LOS SIMPSON / SPRINGFIELD (Niveles 21-25)
+    // WORLD 5: LOS SIMPSON / SPRINGFIELD (Niveles 21-28 - 8 Mascotas)
     {
         id: 'santashlittlehelper',
         level: 21,
@@ -284,11 +284,44 @@ const PETS_DATA = [
         color: '#FDD835',
         emote: '🍩 ¡D’oh!'
     },
+    {
+        id: 'ralph_pet',
+        level: 26,
+        name: 'Mini Ralph Wiggum',
+        world: 'Springfield',
+        animType: 'ralph_crayon_dance',
+        animLabel: 'Baile distraído con crayón mágico',
+        desc: 'Mini Ralph salta alegre agitando su crayón rojo y soltando chispas.',
+        color: '#4FC3F7',
+        emote: '🖍️ ¡Soy un unicornio!'
+    },
+    {
+        id: 'itchy_pet',
+        level: 27,
+        name: 'Itchy (Tomy)',
+        world: 'Springfield',
+        animType: 'itchy_mallet_dance',
+        animLabel: 'Rebote caricatura con mazo de madera',
+        desc: 'El ratón travieso de Springfield gira en el aire jugando con su martillo gigante.',
+        color: '#29B6F6',
+        emote: '🔨 ¡Jejeje!'
+    },
+    {
+        id: 'bart_pet',
+        level: 28,
+        name: 'Mini Bart Skate',
+        world: 'Springfield',
+        animType: 'bart_kickflip',
+        animLabel: 'Kickflip 360° en patineta verde',
+        desc: 'Mini Bart patina veloz haciendo trucos en el aire: ¡Ay caramba!',
+        color: '#FF7043',
+        emote: '🛹 ¡Ay caramba!'
+    },
 
-    // WORLD 6: POKÉMON (Niveles 26-35 - 10 Mascotas Pokémon)
+    // WORLD 6: POKÉMON (Niveles 29-38 - 10 Mascotas Pokémon)
     {
         id: 'bulbasaur_pet',
-        level: 26,
+        level: 29,
         name: 'Bulbasaur',
         world: 'Pokémon',
         animType: 'vine_whip_bloom',
@@ -299,7 +332,7 @@ const PETS_DATA = [
     },
     {
         id: 'squirtle_pet',
-        level: 27,
+        level: 30,
         name: 'Squirtle',
         world: 'Pokémon',
         animType: 'shell_spin_splash',
@@ -310,7 +343,7 @@ const PETS_DATA = [
     },
     {
         id: 'rattata_pet',
-        level: 28,
+        level: 31,
         name: 'Rattata',
         world: 'Pokémon',
         animType: 'hyper_fang_dash',
@@ -321,7 +354,7 @@ const PETS_DATA = [
     },
     {
         id: 'koffing_pet',
-        level: 29,
+        level: 32,
         name: 'Koffing',
         world: 'Pokémon',
         animType: 'toxic_puff_float',
@@ -332,7 +365,7 @@ const PETS_DATA = [
     },
     {
         id: 'geodude_pet',
-        level: 30,
+        level: 33,
         name: 'Geodude',
         world: 'Pokémon',
         animType: 'boulder_flex_hover',
@@ -343,7 +376,7 @@ const PETS_DATA = [
     },
     {
         id: 'voltorb_pet',
-        level: 31,
+        level: 34,
         name: 'Voltorb',
         world: 'Pokémon',
         animType: 'pokeball_roll_zap',
@@ -354,7 +387,7 @@ const PETS_DATA = [
     },
     {
         id: 'gastly_pet',
-        level: 32,
+        level: 35,
         name: 'Gastly',
         world: 'Pokémon',
         animType: 'ghost_phase_orbit',
@@ -365,7 +398,7 @@ const PETS_DATA = [
     },
     {
         id: 'machop_pet',
-        level: 33,
+        level: 36,
         name: 'Machop',
         world: 'Pokémon',
         animType: 'karate_chop_train',
@@ -376,7 +409,7 @@ const PETS_DATA = [
     },
     {
         id: 'magmar_pet',
-        level: 34,
+        level: 37,
         name: 'Magmar',
         world: 'Pokémon',
         animType: 'ember_flare_dance',
@@ -387,7 +420,7 @@ const PETS_DATA = [
     },
     {
         id: 'mewtwo_pet',
-        level: 35,
+        level: 38,
         name: 'Mewtwo',
         world: 'Pokémon',
         animType: 'telekinetic_aura',
@@ -397,10 +430,10 @@ const PETS_DATA = [
         emote: '🔮 ¡Psi!'
     },
 
-    // WORLD 7: JOJO'S BIZARRE ADVENTURE (Niveles 36-40 - 5 Mascotas Stand)
+    // WORLD 7: JOJO'S BIZARRE ADVENTURE (Niveles 39-46 - 8 Mascotas Stand!)
     {
         id: 'the_world_pet',
-        level: 36,
+        level: 39,
         name: 'Stand: The World',
         world: "JoJo's",
         animType: 'time_stop_aura',
@@ -411,7 +444,7 @@ const PETS_DATA = [
     },
     {
         id: 'star_platinum_pet',
-        level: 37,
+        level: 40,
         name: 'Stand: Star Platinum',
         world: "JoJo's",
         animType: 'ora_punch_flurry',
@@ -422,7 +455,7 @@ const PETS_DATA = [
     },
     {
         id: 'killer_queen_pet',
-        level: 38,
+        level: 41,
         name: 'Stand: Killer Queen',
         world: "JoJo's",
         animType: 'bomb_click_detonate',
@@ -433,7 +466,7 @@ const PETS_DATA = [
     },
     {
         id: 'gold_experience_pet',
-        level: 39,
+        level: 42,
         name: 'Stand: Gold Experience',
         world: "JoJo's",
         animType: 'life_bloom_float',
@@ -444,7 +477,7 @@ const PETS_DATA = [
     },
     {
         id: 'king_crimson_pet',
-        level: 40,
+        level: 43,
         name: 'Stand: King Crimson',
         world: "JoJo's",
         animType: 'time_erase_glitch',
@@ -452,6 +485,39 @@ const PETS_DATA = [
         desc: 'Parpadea saltando en el tiempo con destellos carmesíes de Epitaph.',
         color: '#EF5350',
         emote: '👁️ ¡Skip!'
+    },
+    {
+        id: 'silver_chariot_pet',
+        level: 44,
+        name: 'Stand: Silver Chariot',
+        world: "JoJo's",
+        animType: 'chariot_rapier_dash',
+        animLabel: 'Estocadas veloces con estoque plateado',
+        desc: 'Lanza esgrimas relámpago dejando estelas brillantes en el aire.',
+        color: '#CFD8DC',
+        emote: '⚔️ ¡Hora hora!'
+    },
+    {
+        id: 'crazy_diamond_pet',
+        level: 45,
+        name: 'Stand: Crazy Diamond',
+        world: "JoJo's",
+        animType: 'crazy_dora_heal',
+        animLabel: 'Puños DORARARA y corazones curativos',
+        desc: 'Brilla en rosa y celeste lanzando ráfagas con corazones restauradores.',
+        color: '#F48FB1',
+        emote: '💎 ¡Dorarara!'
+    },
+    {
+        id: 'sticky_fingers_pet',
+        level: 46,
+        name: 'Stand: Sticky Fingers',
+        world: "JoJo's",
+        animType: 'sticky_zipper_portal',
+        animLabel: 'Portal de cremallera y saludo Ari!',
+        desc: 'Abre cremalleras azules en el aire y reaparece con un destello dorado.',
+        color: '#42A5F5',
+        emote: '🤐 ¡Arrivederci!'
     }
 ];
 

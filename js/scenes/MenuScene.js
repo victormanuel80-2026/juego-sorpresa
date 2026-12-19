@@ -6,7 +6,7 @@ class MenuScene extends Phaser.Scene {
     create() {
         this.petUpdater = null;
         const unlocked = this.registry.get('unlockedPets') || [];
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 40;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 46;
         const infBest = this.registry.get('infiniteBest') || 0;
 
         this.cameras.main.setBackgroundColor('#0b0c1e');
@@ -32,7 +32,7 @@ class MenuScene extends Phaser.Scene {
             stroke: '#000', strokeThickness: 4
         }).setOrigin(0.5);
 
-        this.add.text(400, 102, '7 Mundos • 40 Niveles • 40 Mascotas Únicas • Modo Infinito', {
+        this.add.text(400, 102, '7 Mundos • 46 Niveles • 46 Mascotas Únicas • Modo Infinito', {
             fontSize: '12px', fill: '#81D4FA', fontFamily: 'Arial', fontStyle: 'bold'
         }).setOrigin(0.5);
 
@@ -49,7 +49,7 @@ class MenuScene extends Phaser.Scene {
 
         // 1. STORY MODE BUTTON
         this.makeMenuButton(400, 250, 420, 54, 0xAD1457, 0xFF69B4,
-            '▶ MODO HISTORIA (40 Niveles)',
+            '▶ MODO HISTORIA (46 Niveles)',
             'Primavera • Parque • Nieve • Desierto • Simpson • Pokémon • JoJo',
             () => {
                 this.registry.set('gameMode', 'story');
@@ -94,7 +94,7 @@ class MenuScene extends Phaser.Scene {
             });
 
         // Footer controls
-        this.add.text(400, 536, 'Controles: ◀ ▶ Mover  |  ▲ / Espacio / A Saltar  |  F / Shift / B Poder Stand  |  M Mascotas', {
+        this.add.text(400, 536, 'Controles: ◀ ▶ Mover  |  ▲ / Espacio / A Saltar  |  F / Shift / B Poder y Stand  |  M Mascotas', {
             fontSize: '11px', fill: '#B0BEC5', fontFamily: 'Arial'
         }).setOrigin(0.5);
     }
@@ -134,7 +134,7 @@ class MenuScene extends Phaser.Scene {
     refreshMenuCounts() {
         this.renderMenuPet();
         const unlocked = this.registry.get('unlockedPets') || [];
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 40;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 46;
         const infBest = this.registry.get('infiniteBest') || 0;
         if (this.infSubText) {
             this.infSubText.setText(`Juega fases aleatorias sin fin en los 7 mundos  •  🏆 Récord: ${infBest}`);

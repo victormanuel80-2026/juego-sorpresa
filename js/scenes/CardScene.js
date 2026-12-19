@@ -12,7 +12,7 @@ class CardScene extends Phaser.Scene {
             ? PetStorage.unlockForLevel(this.registry, level)
             : null;
         const unlockedCount = (this.registry.get('unlockedPets') || []).length;
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 40;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 46;
 
         this.cameras.main.setBackgroundColor('#0d0d1a');
 
@@ -62,7 +62,7 @@ class CardScene extends Phaser.Scene {
             this.add.text(545, 314, `Colección: ${unlockedCount}/${totalPets}`, { fontSize: '11px', fill: '#81D4FA', fontFamily: 'Arial', fontStyle: 'bold' }).setOrigin(0.5);
         }
 
-        // ==================== POEMS (40 NIVELES) ====================
+        // ==================== POEMS (46 NIVELES) ====================
         const poems = [
             // Primavera (1-5)
             '"Cada paso que doy en este camino\nes un paso más cerca de ti.\nEres mi destino, mi primavera eterna."',
@@ -88,13 +88,16 @@ class CardScene extends Phaser.Scene {
             '"Ningún obstáculo del desierto\npuede frenar las ganas que tengo\nde estar siempre contigo."',
             '"Como antiguas pirámides firmes,\nasí de eterno es lo que siento\npor ti cada día."',
             '"En cada grano del desierto\nhay un te amo guardado\npara dártelo hoy y siempre."',
-            // Springfield / Los Simpson (21-25)
+            // Springfield / Los Simpson (21-28)
             '"Hasta en Avenida Evergreen\ncualquier día contigo es mejor\nque una rosquilla gigante."',
             '"Ni el Kwik-E-Mart ni Taberna de Moe\ntienen algo tan valioso\ncomo un solo abrazo tuyo."',
             '"¡Ay caramba! Qué suerte tengo\nde caminar contigo en cada nivel\ny reír juntos sin parar."',
             '"Brillas más fuerte que toda\nla Planta Nuclear de Springfield\ncuando sonríes para mí."',
-            '"¡Mmm... amor eterno!\nContigo todo es más dulce\nque las donas rosas de Homero."',
-            // Pokémon (26-35)
+            '"En la Escuela Primaria aprendí\nuna sola lección verdadera:\nque mi corazón siempre es tuyo."',
+            '"Ni el mejor invento del Prof. Frink\npodría medir cuánto crece\nmi amor por ti cada día."',
+            '"En el Estadio de Isótopos grito\nque eres mi campeona favorita\ny la alegría de toda mi vida."',
+            '"¡Mmm... amor eterno!\nHasta en el Monorriel de Springfield\nmi destino siempre llega a ti."',
+            // Pokémon (29-38)
             '"Como un primer Pokémon elegido,\ntú eres mi compañera favorita\npara toda la aventura."',
             '"Junto al Lago Celeste descubrí\nque mi felicidad tiene un nombre,\ny ese nombre eres tú."',
             '"Ni un Ataque Rápido alcanza\nla velocidad con que late\nmi corazón cuando te veo."',
@@ -105,11 +108,14 @@ class CardScene extends Phaser.Scene {
             '"Cada reto superado contigo\nnos vuelve más fuertes,\nmás unidos y más felices."',
             '"Arde en mi pecho una llama\nque nunca se apaga:\nes mi amor sincero por ti."',
             '"Hasta frente a un Pokémon legendario,\nnuestro cariño es la fuerza\nmás invencible de todas."',
-            // JoJo's Bizarre Adventure (36-40)
+            // JoJo's Bizarre Adventure (39-46)
             '"Si tuviera el poder de detener el tiempo,\nlo pausaría justo en el instante\nen que te abrazo fuerte."',
             '"¡ORA ORA ORA! Así defiendo\ncada sueño nuestro para verte\nsiempre feliz a mi lado."',
             '"Eres mi destino dorado,\nuna aventura extraordinaria\nque volvería a elegir mil veces."',
             '"Como Viento Dorado florece\ncada momento que comparto contigo,\nlleno de vida y de magia."',
+            '"Con Sticky Fingers abro paso\nhasta tu sonrisa luminosa,\nsin importar los obstáculos."',
+            '"¡Hora, hora, hora! Ni el acero\nmás rápido supera la fuerza\nde este amor tan sincero."',
+            '"Con Crazy Diamond restauraría\ncualquier tristeza para dejar\nsolo paz en tu corazón."',
             '"Al final de todos los mundos,\nel verdadero tesoro eres tú.\nTe amo hoy, mañana y siempre. 💕"'
         ];
 
@@ -197,7 +203,7 @@ class EndScene extends Phaser.Scene {
 
         const score = this.registry.get('score') || 0;
         const unlockedCount = (this.registry.get('unlockedPets') || []).length;
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 40;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 46;
         this.add.text(400, 498, `❤️ Corazones: ${score}   •   🐾 Mascotas: ${unlockedCount}/${totalPets}`, {
             fontSize: '18px', fill: '#FF69B4', fontFamily: 'Arial', fontStyle: 'bold'
         }).setOrigin(0.5);

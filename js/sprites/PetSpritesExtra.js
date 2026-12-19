@@ -1,12 +1,141 @@
-// ==================== EXTRA PETS SPRITES & UNIQUE ANIMATIONS (26-40: POKEMON + JOJO STANDS) ====================
+// ==================== EXTRA PETS SPRITES & UNIQUE ANIMATIONS (SIMPSON 26-28, POKEMON 29-38, JOJO STANDS 39-46) ====================
 const PetSpritesExtra = {
     generateAll(scene) {
+        this.genExtraSimpsonPets(scene);
         this.genPokemonPets(scene);
         this.genJoJoStandPets(scene);
     },
 
     drawFrames(scene, baseKey, pal, frames) {
         PetSprites.drawFrames(scene, baseKey, 16, 16, pal, frames);
+    },
+
+    genExtraSimpsonPets(scene) {
+        // 26. Mini Ralph Wiggum
+        this.drawFrames(scene, 'ralph_pet', {
+            'Y': '#FDD835', 'B': '#1E88E5', 'L': '#4FC3F7', 'W': '#FFFFFF', 'K': '#111111', 'R': '#E53935'
+        }, [
+            [
+                '.....KKKK.......',
+                '....YYYYYY......',
+                '....YWKYWK......',
+                '....YYYYYY......',
+                '...LLLLLLLL.....',
+                '..YYLLLLLLYY....',
+                '....BBBBBB......',
+                '....BB..BB......',
+                '....KK..KK......',
+                '................'
+            ],
+            [
+                '.....KKKK.......',
+                '....YYYYYY...R..',
+                '....YWKYWK..RR..',
+                '....YYYYYY.YY...',
+                '...LLLLLLLLY....',
+                '..YYLLLLLL......',
+                '....BBBBBB......',
+                '...BB....BB.....',
+                '...KK....KK.....',
+                '................'
+            ],
+            [
+                '.....KKKK.......',
+                '....YYYYYY..W...',
+                '....YWKYWK.WWW..',
+                '....YYYYYY.YY...',
+                '...LLLLLLLLR....',
+                '..YYLLLLLLRR....',
+                '....BBBBBB......',
+                '....BB..BB......',
+                '....KK..KK......',
+                '................'
+            ]
+        ]);
+
+        // 27. Itchy (Tomy)
+        this.drawFrames(scene, 'itchy_pet', {
+            'B': '#29B6F6', 'L': '#81D4FA', 'W': '#FFFFFF', 'K': '#111111', 'M': '#FF9800', 'H': '#8D6E63', 'P': '#FF80AB'
+        }, [
+            [
+                '..BB......BB....',
+                '..BLB....BLB....',
+                '...BBBBBBBB.....',
+                '...BBWKBWKB.....',
+                '...BBBBPBBB.....',
+                '....BBBBBB......',
+                '...BB.BB.BB.....',
+                '....MM..MM......',
+                '....MM..MM......',
+                '................'
+            ],
+            [
+                '..BB......BB....',
+                '..BLB....BLB.HH.',
+                '...BBBBBBBB.HHH.',
+                '...BBWKBWKB..H..',
+                '...BBBBPBBB.BB..',
+                '....BBBBBB..B...',
+                '....MM..MM......',
+                '...MM....MM.....',
+                '................',
+                '................'
+            ],
+            [
+                '..BB......BB....',
+                '..BLB....BLB....',
+                '...BBBBBBBB.....',
+                '...BBWKBWKB..HH.',
+                '...BBBBPBBB..HHH',
+                '....BBBBBB...HH.',
+                '...BB....BB.....',
+                '..MM......MM....',
+                '................',
+                '................'
+            ]
+        ]);
+
+        // 28. Mini Bart Skate
+        this.drawFrames(scene, 'bart_pet', {
+            'Y': '#FDD835', 'W': '#FFFFFF', 'K': '#111111', 'R': '#FF5722', 'B': '#1E88E5', 'G': '#76FF03', 'D': '#455A64'
+        }, [
+            [
+                '..YY.YY.YY.YY...',
+                '..YYYYYYYYYYYY..',
+                '..YYWWYWWYYYY...',
+                '..YYWKYWKYYYY...',
+                '...YYYYYYYYYY...',
+                '...RRRRRRRRRR...',
+                '..YYRRRRRRRRYY..',
+                '....BBBBBBBB....',
+                '..GGGGGGGGGGGG..',
+                '..D..D....D..D..'
+            ],
+            [
+                '..YY.YY.YY.YY...',
+                '..YYYYYYYYYYYY..',
+                '..YYWWYWWYYYY...',
+                '..YYWKYWKYYYY...',
+                '...YYYYYYYYYY...',
+                '.YY.RRRRRRRR.YY.',
+                '....BBBBBBBB....',
+                '...BB......BB...',
+                '..GGGGGGGGGGGG..',
+                '...D........D...'
+            ],
+            [
+                '.YY..YY..YY..YY.',
+                '..YYYYYYYYYYYY..',
+                '..YYWWYWWYYYY...',
+                '..YYWKYWKYYYY...',
+                '...RRRRRRRRRR...',
+                '..YYRRRRRRRRYY..',
+                '....BBBBBBBB....',
+                '.GGGGGGGGGGGGGG.',
+                '.D............D.',
+                '................'
+            ]
+        ]);
     },
 
     genPokemonPets(scene) {
@@ -634,6 +763,132 @@ const PetSpritesExtra = {
                 '................'
             ]
         ]);
+
+        // 44. Stand: Silver Chariot
+        this.drawFrames(scene, 'silver_chariot_pet', {
+            'S': '#CFD8DC', 'L': '#ECEFF1', 'D': '#78909C', 'C': '#00E5FF', 'K': '#111111', 'G': '#FFD54F'
+        }, [
+            [
+                '......LLLL......',
+                '.....SSSSSS.....',
+                '....SSCKCKSS....',
+                '.....SSSSSS.....',
+                '...DDSSSSSSDD...',
+                '..SS.SSSSSS.SS..',
+                '.....SSGGSS.....',
+                '.....DDDDDD.....',
+                '....SS....SS....',
+                '....DD....DD....'
+            ],
+            [
+                '......LLLL......',
+                '.....SSSSSS.....',
+                '....SSCKCKSS....',
+                '.....SSSSSS.....',
+                '..DDDSSSSSSSSLLL',
+                '.....SSSSSS.....',
+                '.....SSGGSS.....',
+                '...SS......SS...',
+                '...DD......DD...',
+                '................'
+            ],
+            [
+                '......LLLL......',
+                '.....SSSSSS.....',
+                '....SSCKCKSS....',
+                '.....SSSSSS.....',
+                '..DDDSSSSSSSSGGG',
+                '.....SSSSSSLLLLL',
+                '.....SSGGSS.....',
+                '....SS....SS....',
+                '................',
+                '................'
+            ]
+        ]);
+
+        // 45. Stand: Crazy Diamond
+        this.drawFrames(scene, 'crazy_diamond_pet', {
+            'P': '#F48FB1', 'C': '#4FC3F7', 'Y': '#FFEE58', 'W': '#FFFFFF', 'K': '#111111', 'D': '#EC407A'
+        }, [
+            [
+                '....CCCCCC......',
+                '...CCCCCCCC.....',
+                '...PPWKPWKP.....',
+                '....PPPPPP......',
+                '..CCPPPPPPCC....',
+                '.PP.PPDDPP.PP...',
+                '....CCCCCC......',
+                '....PP..PP......',
+                '....CC..CC......',
+                '................'
+            ],
+            [
+                '....CCCCCC......',
+                '...CCCCCCCC.....',
+                '...PPWKPWKP.....',
+                '....PPPPPP......',
+                '..CCPPPPPPPPPP..',
+                '..PP.PPDDPP.PP..',
+                '....CCCCCC......',
+                '...PP....PP.....',
+                '...CC....CC.....',
+                '................'
+            ],
+            [
+                '..YYCCCCCCYY....',
+                '..YCCCCCCCCY....',
+                '...PPWKPWKP.....',
+                '....PPPPPP......',
+                '.CCCPPPPPPPPDDW.',
+                '.PPP.PPDDPP.YY..',
+                '....CCCCCC......',
+                '....PP..PP......',
+                '................',
+                '................'
+            ]
+        ]);
+
+        // 46. Stand: Sticky Fingers
+        this.drawFrames(scene, 'sticky_fingers_pet', {
+            'B': '#1E88E5', 'W': '#FFFFFF', 'G': '#FFD54F', 'K': '#111111', 'C': '#4FC3F7'
+        }, [
+            [
+                '....WWWWWW......',
+                '...WWBBBBWW.....',
+                '...BBWKKWBB.....',
+                '....BBBBBB......',
+                '..GGBBBBBBGG....',
+                '.BB.BBGGBB.BB...',
+                '....GGGGGG......',
+                '....BB..BB......',
+                '....WW..WW......',
+                '................'
+            ],
+            [
+                '....WWWWWW......',
+                '...WWBBBBWW.....',
+                '...BBWKKWBB.....',
+                '....BBBBBB......',
+                '.GGGBBBBBBBBCCC.',
+                '.BB..BBGGBB.GGG.',
+                '....GGGGGG......',
+                '...BB....BB.....',
+                '...WW....WW.....',
+                '................'
+            ],
+            [
+                '...CWWWWWWC.....',
+                '..CWWBBBBWWC....',
+                '...BBWKKWBB.....',
+                '....BBBBBB......',
+                '.GGGBBBBBBBBGWW.',
+                '.BB..BBGGBB.CCC.',
+                '....GGGGGG......',
+                '....BB..BB......',
+                '................',
+                '................'
+            ]
+        ]);
     },
 
     stepExtraBehavior(scene, sprite, pet, state, delta, anchorX, anchorY, isPreview) {
@@ -851,6 +1106,112 @@ const PetSpritesExtra = {
                     }
                 } else {
                     sprite.setTexture(`king_crimson_pet_${Math.floor(t * 4) % 2}`);
+                    sprite.setAlpha(1);
+                    sprite.x = anchorX;
+                    sprite.y = anchorY - 12 + Math.sin(t * 4) * 6;
+                }
+                sprite.setScale(s);
+                return true;
+            }
+            case 'ralph_crayon_dance': { // 26. Mini Ralph Wiggum
+                const f = Math.floor(t * 5) % 3;
+                sprite.setTexture(`ralph_pet_${f}`);
+                sprite.y = anchorY - Math.abs(Math.sin(t * 4.5)) * 7;
+                sprite.x = anchorX + Math.sin(t * 2) * (isPreview ? 10 : 5);
+                sprite.setAngle(Math.sin(t * 6) * 10);
+                sprite.setScale(s);
+                if (state.particleTimer > 280) {
+                    state.particleTimer = 0;
+                    const cols = [0xFF5252, 0xFFEB3B, 0x4FC3F7];
+                    PetAnimator.spawnSpark(scene, sprite.x + 12, sprite.y - 10, cols[Math.floor(t * 5) % 3], Phaser.Math.Between(-12, 12), -20, 380);
+                }
+                return true;
+            }
+            case 'itchy_mallet_dance': { // 27. Itchy
+                const cycle = t % 2.4;
+                if (cycle > 1.5) {
+                    sprite.setTexture('itchy_pet_2');
+                    sprite.y = anchorY - 10;
+                    sprite.setAngle(Math.sin(t * 16) * 18);
+                    if (state.particleTimer > 260) {
+                        state.particleTimer = 0;
+                        PetAnimator.spawnSpark(scene, sprite.x + 14, sprite.y - 6, 0xFFD54F, 14, -14, 300);
+                    }
+                } else {
+                    sprite.setTexture(`itchy_pet_${Math.floor(t * 8) % 2}`);
+                    sprite.y = anchorY - Math.abs(Math.sin(t * 8)) * 6;
+                    sprite.setAngle(0);
+                }
+                sprite.x = anchorX + (isPreview ? Math.sin(t * 3) * 12 : 0);
+                sprite.setScale(s);
+                return true;
+            }
+            case 'bart_kickflip': { // 28. Mini Bart Skate
+                const cycle = t % 2.8;
+                if (cycle > 1.7) {
+                    const p = (cycle - 1.7) / 1.1;
+                    sprite.setTexture('bart_pet_2');
+                    sprite.y = anchorY - Math.sin(p * Math.PI) * 24;
+                    sprite.setAngle(p * 360);
+                    if (state.particleTimer > 220) {
+                        state.particleTimer = 0;
+                        PetAnimator.spawnSpark(scene, sprite.x, sprite.y + 12, 0x76FF03, -16, -6, 320);
+                    }
+                } else {
+                    sprite.setTexture(`bart_pet_${Math.floor(t * 8) % 2}`);
+                    sprite.y = anchorY - Math.abs(Math.sin(t * 7)) * 3;
+                    sprite.setAngle(0);
+                }
+                sprite.x = anchorX + Math.sin(t * 3.5) * (isPreview ? 18 : 10);
+                sprite.setScale(s);
+                return true;
+            }
+            case 'chariot_rapier_dash': { // 44. Stand: Silver Chariot
+                const cycle = t % 2.2;
+                if (cycle > 1.3) {
+                    sprite.setTexture('silver_chariot_pet_2');
+                    sprite.x = anchorX + Math.sin(t * 28) * (isPreview ? 16 : 10);
+                    sprite.y = anchorY - 12;
+                    if (state.particleTimer > 150) {
+                        state.particleTimer = 0;
+                        PetAnimator.spawnSpark(scene, sprite.x + 16, sprite.y, 0x00E5FF, 28, Phaser.Math.Between(-8, 8), 240);
+                    }
+                } else {
+                    sprite.setTexture(`silver_chariot_pet_${Math.floor(t * 6) % 2}`);
+                    sprite.x = anchorX;
+                    sprite.y = anchorY - 12 + Math.sin(t * 4) * 6;
+                }
+                sprite.setScale(s);
+                sprite.setAngle(0);
+                return true;
+            }
+            case 'crazy_dora_heal': { // 45. Stand: Crazy Diamond
+                const f = Math.floor(t * 10) % 3;
+                sprite.setTexture(`crazy_diamond_pet_${f}`);
+                sprite.x = anchorX + (f > 0 ? Math.sin(t * 26) * 5 : 0);
+                sprite.y = anchorY - 12 + Math.sin(t * 3.8) * 6;
+                sprite.setScale(s);
+                if (state.particleTimer > 240) {
+                    state.particleTimer = 0;
+                    const heart = scene.add.text(sprite.x + Phaser.Math.Between(-10, 14), sprite.y - 8, '💎', { fontSize: '12px' }).setOrigin(0.5).setDepth(sprite.depth + 2);
+                    scene.tweens.add({ targets: heart, y: heart.y - 24, alpha: 0, duration: 550, onComplete: () => heart.destroy() });
+                }
+                return true;
+            }
+            case 'sticky_zipper_portal': { // 46. Stand: Sticky Fingers
+                const cycle = t % 2.8;
+                if (cycle > 1.8) {
+                    sprite.setTexture('sticky_fingers_pet_2');
+                    sprite.setAlpha(0.45 + Math.abs(Math.sin(t * 12)) * 0.5);
+                    sprite.x = anchorX + (isPreview ? 18 : 14);
+                    sprite.y = anchorY - 14;
+                    if (state.particleTimer > 240) {
+                        state.particleTimer = 0;
+                        PetAnimator.spawnSpark(scene, sprite.x - 14, sprite.y, 0x4FC3F7, -18, 0, 320);
+                        PetAnimator.spawnSpark(scene, sprite.x - 14, sprite.y, 0xFFD54F, -10, -10, 320);
+                    }
+                } else {
+                    sprite.setTexture(`sticky_fingers_pet_${Math.floor(t * 5) % 2}`);
                     sprite.setAlpha(1);
                     sprite.x = anchorX;
                     sprite.y = anchorY - 12 + Math.sin(t * 4) * 6;
