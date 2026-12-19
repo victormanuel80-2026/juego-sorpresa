@@ -6,6 +6,8 @@ const WorldAndEnemySprites = {
         this.genSnowEnemies(scene);
         this.genDesertWorld(scene);
         this.genDesertCreatures(scene);
+        this.genSimpsonWorld(scene);
+        this.genSimpsonEnemies(scene);
     },
 
     r(ctx, x, y, w, h, col) {
@@ -789,6 +791,466 @@ const WorldAndEnemySprites = {
             this.r(ctx, 0, 2, 5, 2, '#E040FB');
             this.r(ctx, 4, 1, 4, 4, '#FFD54F');
             this.r(ctx, 8, 2, 2, 2, '#FFFFFF');
+            c.refresh();
+        }
+    },
+
+    // ==================== WORLD 5: LOS SIMPSON / SPRINGFIELD ====================
+    genSimpsonWorld(scene) {
+        // Springfield sidewalk + green lawn ground
+        {
+            const c = scene.textures.createCanvas('ground_simpson', 16, 16);
+            const ctx = c.getContext();
+            this.r(ctx, 0, 0, 16, 3, '#7CB342');
+            this.r(ctx, 0, 0, 16, 1, '#9CCC65');
+            this.r(ctx, 0, 3, 16, 2, '#CFD8DC'); // concrete sidewalk edge
+            this.r(ctx, 7, 3, 1, 2, '#90A4AE');
+            this.r(ctx, 0, 5, 16, 11, '#8D6E63');
+            this.r(ctx, 2, 7, 3, 2, '#6D4C41');
+            this.r(ctx, 10, 10, 4, 2, '#6D4C41');
+            this.r(ctx, 5, 13, 2, 2, '#A1887F');
+            c.refresh();
+        }
+
+        // Giant Pink Frosted Donut floating platform!
+        {
+            const c = scene.textures.createCanvas('plat_simpson', 16, 8);
+            const ctx = c.getContext();
+            // Golden baked dough bottom
+            this.r(ctx, 0, 4, 16, 4, '#E6A14A');
+            this.r(ctx, 1, 6, 14, 2, '#C68B3A');
+            // Pink strawberry icing top
+            this.r(ctx, 0, 0, 16, 4, '#FF69B4');
+            this.r(ctx, 2, 4, 3, 1, '#FF69B4');
+            this.r(ctx, 9, 4, 4, 1, '#FF69B4');
+            this.r(ctx, 1, 0, 14, 1, '#FF85C1');
+            // Colorful sprinkles
+            this.r(ctx, 2, 1, 2, 1, '#FFFFFF');
+            this.r(ctx, 6, 2, 2, 1, '#FFEE58');
+            this.r(ctx, 10, 1, 2, 1, '#4FC3F7');
+            this.r(ctx, 13, 2, 2, 1, '#76FF03');
+            c.refresh();
+        }
+
+        // Nuclear waste barrel with green glowing plutonium
+        {
+            const c = scene.textures.createCanvas('nuclear_barrel', 12, 16);
+            const ctx = c.getContext();
+            this.r(ctx, 2, 0, 8, 2, '#76FF03'); // glowing slime top
+            this.r(ctx, 4, 2, 2, 3, '#76FF03'); // drip
+            this.r(ctx, 1, 2, 10, 14, '#FDD835');
+            this.r(ctx, 1, 2, 10, 1, '#546E7A');
+            this.r(ctx, 1, 7, 10, 2, '#212121');
+            this.r(ctx, 1, 14, 10, 2, '#546E7A');
+            // Radiation trefoil mark
+            this.r(ctx, 5, 10, 2, 2, '#212121');
+            this.r(ctx, 4, 11, 1, 1, '#212121');
+            this.r(ctx, 7, 11, 1, 1, '#212121');
+            c.refresh();
+        }
+
+        // Giant Lard Lad Donut prop
+        {
+            const c = scene.textures.createCanvas('lard_donut', 14, 14);
+            const ctx = c.getContext();
+            this.r(ctx, 3, 1, 8, 12, '#E6A14A');
+            this.r(ctx, 1, 3, 12, 8, '#E6A14A');
+            this.r(ctx, 3, 1, 8, 7, '#FF69B4');
+            this.r(ctx, 1, 3, 12, 5, '#FF69B4');
+            // Donut hole
+            this.r(ctx, 5, 5, 4, 4, '#5AC8FA');
+            // Sprinkles
+            this.r(ctx, 4, 2, 2, 1, '#FFEE58');
+            this.r(ctx, 8, 3, 2, 1, '#FFFFFF');
+            this.r(ctx, 2, 5, 2, 1, '#4FC3F7');
+            this.r(ctx, 10, 6, 2, 1, '#76FF03');
+            c.refresh();
+        }
+    },
+
+    genSimpsonEnemies(scene) {
+        // 1. SIDESHOW BOB (Bob Patino - 16x24)
+        const bobPal = {
+            'R': '#D32F2F', 'r': '#B71C1C', 'Y': '#FDD835', 'W': '#FFFFFF',
+            'K': '#111111', 'G': '#2E7D32', 'B': '#1565C0'
+        };
+        {
+            const rows = [
+                'R..R..RR..R..R..',
+                '.R.RR.RR.RR.R...',
+                'RRRRRRRRRRRRRR..',
+                '.rRRRRRRRRRRr...',
+                '..RRRRRRRRRR....',
+                '....YYYYYY......',
+                '....YWKYWK......',
+                '....YYYYYY......',
+                '.....YKKY.......',
+                '....GGGGGG......',
+                '...GGGGGGGG.....',
+                '..YYGGGGGGYY....',
+                '....BBBBBB......',
+                '....BB..BB......',
+                '....BB..BB......',
+                '...RRRRRRRR.....',
+                '..RRRR..RRRR....'
+            ];
+            const c = scene.textures.createCanvas('sideshowbob', 16, 17);
+            this.drawMap(c.getContext(), bobPal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                '.R..R.RR.R..R...',
+                'RR.RR.RR.RR.RR..',
+                '.RRRRRRRRRRRR...',
+                '..rRRRRRRRRr....',
+                '..RRRRRRRRRR....',
+                '....YYYYYY......',
+                '....YWKYWK......',
+                '....YYYYYY......',
+                '.....YKKY.......',
+                '....GGGGGG......',
+                '...GGGGGGGG.....',
+                '...YGGGGGGY.....',
+                '....BBBBBB......',
+                '...BB....BB.....',
+                '..BB......BB....',
+                '.RRRR....RRRR...',
+                '.RRRR....RRRR...'
+            ];
+            const c = scene.textures.createCanvas('sideshowbob_walk', 16, 17);
+            this.drawMap(c.getContext(), bobPal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                'R..R..RR..R..R..',
+                '.R.RR.RR.RR.R...',
+                'RRRRRRRRRRRRRR..',
+                '.rRRRRRRRRRRr...',
+                '..RRRRRRRRRR....',
+                '....YYYYYY......',
+                '....YWKYWK......',
+                '....YYKKYY......',
+                '....GGGGGGGGYY..',
+                '...GGGGGGGGG....',
+                '...GGGGGG.......',
+                '....BBBBBB......',
+                '....BB..BB......',
+                '....BB..BB......',
+                '...RRRRRRRR.....',
+                '..RRRR..RRRR....',
+                '................'
+            ];
+            const c = scene.textures.createCanvas('sideshowbob_throw', 16, 17);
+            this.drawMap(c.getContext(), bobPal, rows);
+            c.refresh();
+        }
+        // Rake projectile
+        {
+            const c = scene.textures.createCanvas('rake_proj', 14, 8);
+            const ctx = c.getContext();
+            this.r(ctx, 0, 3, 10, 2, '#8D6E63');
+            this.r(ctx, 10, 0, 2, 8, '#607D8B');
+            this.r(ctx, 12, 0, 2, 1, '#CFD8DC');
+            this.r(ctx, 12, 3, 2, 2, '#CFD8DC');
+            this.r(ctx, 12, 7, 2, 1, '#CFD8DC');
+            c.refresh();
+        }
+
+        // 2. MR BURNS (Sr. Burns Radiactivo - 16x18)
+        const burnsPal = {
+            'G': '#76FF03', 'Y': '#FDD835', 'W': '#FFFFFF', 'K': '#111111',
+            'S': '#78909C', 'B': '#1565C0', 'T': '#00838F', 'P': '#FF80AB'
+        };
+        {
+            const rows = [
+                '....GGGGGG......',
+                '..GGSSSSSSGG....',
+                '.G..YYYYYY..G...',
+                '....YWKYWK......',
+                '....YYYYYYYY....',
+                '.....YYKKY......',
+                '...TTTTTTTT.....',
+                '..TTTPPPTTT.....',
+                '..TTTTTTTTYY....',
+                '...TTTTTTTT.....',
+                '....TTTTTT......',
+                '....TT..TT......',
+                '....TT..TT......',
+                '....KK..KK......'
+            ];
+            const c = scene.textures.createCanvas('mrburns', 16, 14);
+            this.drawMap(c.getContext(), burnsPal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                '....GGGGGG......',
+                '..GGSSSSSSGG....',
+                '.G..YYYYYY..G...',
+                '....YWKYWK......',
+                '....YYYYYYYY....',
+                '.....YYKKY......',
+                '...TTTTTTTT.....',
+                '..TTTPPPTTT.....',
+                '...TTTTTTTYY....',
+                '...TTTTTTTT.....',
+                '....TTTTTT......',
+                '...TT....TT.....',
+                '...KK....KK.....',
+                '................'
+            ];
+            const c = scene.textures.createCanvas('mrburns_walk', 16, 14);
+            this.drawMap(c.getContext(), burnsPal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                '..GGGGGGGGGG....',
+                '.G..SSSSSS..G...',
+                '....YYYYYY......',
+                '....YWKYWK......',
+                '....YYYYYYYY....',
+                '.....YYKKY......',
+                '...TTTTTTTT..GG.',
+                '..TTTPPPTTTYYGG.',
+                '..TTTTTTTTT.....',
+                '....TTTTTT......',
+                '....TT..TT......',
+                '....KK..KK......',
+                '................',
+                '................'
+            ];
+            const c = scene.textures.createCanvas('mrburns_attack', 16, 14);
+            this.drawMap(c.getContext(), burnsPal, rows);
+            c.refresh();
+        }
+        // Nuclear orb projectile
+        {
+            const c = scene.textures.createCanvas('nuclear_orb', 10, 10);
+            const ctx = c.getContext();
+            this.r(ctx, 2, 0, 6, 10, '#64DD17');
+            this.r(ctx, 0, 2, 10, 6, '#64DD17');
+            this.r(ctx, 2, 2, 6, 6, '#B2FF59');
+            this.r(ctx, 4, 4, 2, 2, '#FFFFFF');
+            c.refresh();
+        }
+
+        // 3. KRUSTY (16x18)
+        const krustyPal = {
+            'C': '#00ACC1', 'W': '#FFFFFF', 'Y': '#FDD835', 'R': '#E53935',
+            'K': '#111111', 'P': '#8E24AA', 'G': '#43A047'
+        };
+        {
+            const rows = [
+                '.CCC..YY..CCC...',
+                'CCCCCYYYYCCCCC..',
+                '.CC.WWWWWW.CC...',
+                '....WKWWKW......',
+                '....WWRRWW......',
+                '....YYYYYY......',
+                '...GGGGGGGG.....',
+                '..PPPPPPPPPP....',
+                '..WWPPPPPPWW....',
+                '...PPPPPPPP.....',
+                '....PP..PP......',
+                '....PP..PP......',
+                '...RRR..RRR.....'
+            ];
+            const c = scene.textures.createCanvas('krusty', 16, 13);
+            this.drawMap(c.getContext(), krustyPal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                'CCCCC.YY.CCCCC..',
+                '.CCC.YYYY.CCC...',
+                '....WWWWWW......',
+                '....WKWWKW......',
+                '....WWRRWW......',
+                '....YYYYYY......',
+                '...GGGGGGGG.....',
+                '..WWPPPPPPWW....',
+                '...PPPPPPPP.....',
+                '....PP..PP......',
+                '...PP....PP.....',
+                '..RRR....RRR....',
+                '................'
+            ];
+            const c = scene.textures.createCanvas('krusty_walk', 16, 13);
+            this.drawMap(c.getContext(), krustyPal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                '.CCC..YY..CCC...',
+                'CCCCCYYYYCCCCC..',
+                '.CC.WWWWWW.CC...',
+                '....WKWWKW......',
+                '....WWRRWW......',
+                '....YYKKYY......',
+                '...GGGGGGGG..WW.',
+                '..PPPPPPPPPPWWW.',
+                '...PPPPPPPP.....',
+                '....PP..PP......',
+                '....PP..PP......',
+                '...RRR..RRR.....',
+                '................'
+            ];
+            const c = scene.textures.createCanvas('krusty_throw', 16, 13);
+            this.drawMap(c.getContext(), krustyPal, rows);
+            c.refresh();
+        }
+        // Krusty cream pie
+        {
+            const c = scene.textures.createCanvas('krusty_pie', 10, 8);
+            const ctx = c.getContext();
+            this.r(ctx, 2, 0, 6, 4, '#FFFFFF');
+            this.r(ctx, 4, 0, 2, 1, '#E53935'); // cherry on top
+            this.r(ctx, 0, 4, 10, 3, '#CFD8DC'); // pie tin
+            this.r(ctx, 1, 7, 8, 1, '#90A4AE');
+            c.refresh();
+        }
+
+        // 4. NELSON MUNTZ (16x16)
+        const nelsonPal = {
+            'B': '#6D4C41', 'Y': '#FDD835', 'W': '#FFFFFF', 'K': '#111111',
+            'P': '#FF80AB', 'V': '#42A5F5', 'N': '#1E88E5'
+        };
+        {
+            const rows = [
+                '....BBBBBB......',
+                '...BBBBBBBB.....',
+                '....YYYYYY......',
+                '....YWKYWK......',
+                '....YYYYYY......',
+                '...VVPPPPVV.....',
+                '..VVVPPPPVVV....',
+                '..YYVPPPPVVY....',
+                '....NNNNNN......',
+                '....NN..NN......',
+                '....YY..YY......',
+                '....KK..KK......'
+            ];
+            const c = scene.textures.createCanvas('nelson', 16, 12);
+            this.drawMap(c.getContext(), nelsonPal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                '....BBBBBB......',
+                '...BBBBBBBB.....',
+                '....YYYYYY......',
+                '....YWKYWK......',
+                '....YYYYYY......',
+                '...VVPPPPVV.....',
+                '..VVVPPPPVVV....',
+                '...YVPPPPVY.....',
+                '....NNNNNN......',
+                '...NN....NN.....',
+                '..YY......YY....',
+                '..KK......KK....'
+            ];
+            const c = scene.textures.createCanvas('nelson_walk', 16, 12);
+            this.drawMap(c.getContext(), nelsonPal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                '....BBBBBB......',
+                '...BBBBBBBB.....',
+                '....YYYYYY......',
+                '....YWKYWK......',
+                '....YYKKYY......',
+                '...VVPPPPVV.BB..',
+                '..VVVPPPPVVYBY..',
+                '....NNNNNN......',
+                '....NN..NN......',
+                '....YY..YY......',
+                '....KK..KK......',
+                '................'
+            ];
+            const c = scene.textures.createCanvas('nelson_shoot', 16, 12);
+            this.drawMap(c.getContext(), nelsonPal, rows);
+            c.refresh();
+        }
+        {
+            const c = scene.textures.createCanvas('slingshot_pellet', 6, 6);
+            const ctx = c.getContext();
+            this.r(ctx, 1, 0, 4, 6, '#9E9E9E');
+            this.r(ctx, 0, 1, 6, 4, '#757575');
+            this.r(ctx, 1, 1, 2, 2, '#E0E0E0');
+            c.refresh();
+        }
+
+        // 5. KANG THE ALIEN (18x18)
+        const kangPal = {
+            'C': '#80DEEA', 'c': '#E0F7FA', 'G': '#43A047', 'L': '#76FF03',
+            'Y': '#FFEE58', 'R': '#E53935', 'W': '#FFFFFF', 'K': '#111111', 'P': '#8E24AA'
+        };
+        {
+            const rows = [
+                '.....CCCCCC.......',
+                '...CCcGGGGcCC.....',
+                '..CCGGGGGGGGCC....',
+                '..CGGGYYYYGGGC....',
+                '..CGGGYKRYGGGC....',
+                '..CGGGGGGGGGGC....',
+                '...GGGGWWGGGG.....',
+                '....PPPPPPPP......',
+                '...GGGGGGGGGG.....',
+                '..GG.GG..GG.GG....',
+                '.GG..GG..GG..GG...',
+                '.LL..........LL...'
+            ];
+            const c = scene.textures.createCanvas('kang', 18, 12);
+            this.drawMap(c.getContext(), kangPal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                '.....CCCCCC.......',
+                '...CCcGGGGcCC.....',
+                '..CCGGGGGGGGCC....',
+                '..CGGGYYYYGGGC....',
+                '..CGGGYKRYGGGC....',
+                '..CGGGGGGGGGGC....',
+                '...GGGGWWGGGG.....',
+                '....PPPPPPPP......',
+                '...GGGGGGGGGG.....',
+                '...GG.GG.GG.GG....',
+                '..LL..GG.GG..LL...',
+                '......LL.LL.......'
+            ];
+            const c = scene.textures.createCanvas('kang_walk', 18, 12);
+            this.drawMap(c.getContext(), kangPal, rows);
+            c.refresh();
+        }
+        {
+            const rows = [
+                '.....CCCCCC.......',
+                '...CCcGGGGcCC.....',
+                '..CCGGGGGGGGCC....',
+                '..CGGGYYYYGGGC....',
+                '..CGGGYRRYGGGC....',
+                '..CGGGGGGGGGGC....',
+                '...GGGGWWGGGG.....',
+                '....PPPPPPPP......',
+                '...GGGGGGGGGGGGLL.',
+                '..GG.GG..GG.......',
+                '.LL..GG..GG.......',
+                '..................',
+            ];
+            const c = scene.textures.createCanvas('kang_attack', 18, 12);
+            this.drawMap(c.getContext(), kangPal, rows);
+            c.refresh();
+        }
+        {
+            const c = scene.textures.createCanvas('alien_ray', 12, 6);
+            const ctx = c.getContext();
+            this.r(ctx, 0, 1, 12, 4, '#76FF03');
+            this.r(ctx, 2, 2, 8, 2, '#FFFFFF');
             c.refresh();
         }
     }

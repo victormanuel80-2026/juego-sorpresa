@@ -21,6 +21,11 @@ const PetSprites = {
         this.genCharmander(scene);
         this.genTralalero(scene);
         this.genPikachu(scene);
+        this.genSantasLittleHelper(scene);
+        this.genSnowball2(scene);
+        this.genSpiderPig(scene);
+        this.genBlinky(scene);
+        this.genHomerPet(scene);
     },
 
     drawFrames(scene, baseKey, w, h, pal, frames) {
@@ -1313,6 +1318,324 @@ const PetSprites = {
                 '................'
             ]
         ]);
+    },
+
+    // 21. Ayudante de Santa (16x16)
+    genSantasLittleHelper(scene) {
+        const pal = {
+            'B': '#A16E44', 'L': '#C68B59', 'D': '#5D4037', 'W': '#FFFFFF',
+            'K': '#111111', 'R': '#E53935'
+        };
+        this.drawFrames(scene, 'santashlittlehelper', 16, 16, pal, [
+            [
+                '.........BB.....',
+                '........BBBB....',
+                '........BWKBBB..',
+                '........BBBBBK..',
+                '.B......RRRR....',
+                '..BB...BBBBBB...',
+                '...BBBBBBBBBB...',
+                '...BLLLLLLLLB...',
+                '....BB....BB....',
+                '....BB....BB....',
+                '....DD....DD....',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................'
+            ],
+            [
+                '..........BB....',
+                '.........BBBB...',
+                '.........BWKBBB.',
+                '.B.......BBBBBK.',
+                '..BB....RRRR....',
+                '...BBBBBBBBBB...',
+                '....BLLLLLLB....',
+                '...BB......BB...',
+                '..BB........BB..',
+                '.DD..........DD.',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................'
+            ],
+            [
+                '.........BB..WW.',
+                '........BBBB.WW.',
+                '........BWKBBB..',
+                '..B.....BBBBBK..',
+                '...B....RRRR....',
+                '...BBBBBBBBBB...',
+                '....BLLLLLLB....',
+                '..BB........BB..',
+                '.DD..........DD.',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................'
+            ]
+        ]);
+    },
+
+    // 22. Bola de Nieve II (16x16)
+    genSnowball2(scene) {
+        const pal = {
+            'B': '#212121', 'G': '#424242', 'Y': '#FFEE58', 'P': '#FF4081', 'W': '#FFFFFF'
+        };
+        this.drawFrames(scene, 'snowball2', 16, 16, pal, [
+            [
+                '........BB..BB..',
+                '........BPBBPB..',
+                '.......BBBBBBBB.',
+                '.......BBYBBYBB.',
+                '.BB.....BBBBBB..',
+                '.BB.....PPPPPP..',
+                '..BB...BBBBBBB..',
+                '...BBBBGGGGGGGB.',
+                '...BBBBBBBBBBB..',
+                '....BB....BB....',
+                '....BB....BB....',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................'
+            ],
+            [
+                '..BB............',
+                '.BB.....BB..BB..',
+                '.BB.....BPBBPB..',
+                '..BB...BBBBBBBB.',
+                '...BB..BBYBBYBB.',
+                '...BBBB..PPPP...',
+                '..BBBBBBBBBB....',
+                '..BBGGGGGGGG....',
+                '..BB......BB....',
+                '..BB......BB....',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................'
+            ],
+            [
+                '.....BB..BB.....',
+                '.....BPBBPB.....',
+                '....BBBBBBBB....',
+                '....BBYBBYBB..WW',
+                '.....PPPPPP..BBB',
+                '....BBBBBBB..BB.',
+                '...BBBBGGGGBBB..',
+                '...BBBBBBBBBB...',
+                '....BB....BB....',
+                '....BB....BB....',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................'
+            ]
+        ]);
+    },
+
+    // 23. Puerco Araña / Spider-Pig (16x16)
+    genSpiderPig(scene) {
+        const pal = {
+            'P': '#FF80AB', 'L': '#FFB6C1', 'R': '#E53935', 'B': '#1E88E5',
+            'W': '#FFFFFF', 'K': '#111111'
+        };
+        this.drawFrames(scene, 'spiderpig', 16, 16, pal, [
+            [
+                '........PP..PP..',
+                '........RRRRRR..',
+                '.......RRWKWRR..',
+                '.......PPPLLLL..',
+                '..PP...PPPPPPP..',
+                '...PP.RRRRBBBB..',
+                '....PPPPBBBBBB..',
+                '....PPPPPPPPPP..',
+                '.....PP....PP...',
+                '.....KK....KK...',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................'
+            ],
+            [
+                '........PP..PP..',
+                '........RRRRRR..',
+                '.......RRWKWRR..',
+                '...RRRRPPPLLLL..',
+                '..RRRRPPPPPPPP..',
+                '....PPPPBBBBBB..',
+                '....PPPPPPPPPP..',
+                '....PP......PP..',
+                '...KK........KK.',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................'
+            ],
+            [
+                '......W.........',
+                '......W.PP..PP..',
+                '......W.RRRRRR..',
+                '.......RRWKWRR..',
+                '.......PPPLLLL..',
+                '..PP..RRRRBBBB..',
+                '...PPPPPPPPPPP..',
+                '....PPPPPPPPPP..',
+                '.....PP....PP...',
+                '.....KK....KK...',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................'
+            ]
+        ]);
+    },
+
+    // 24. Blinky el Pez de 3 Ojos (16x16)
+    genBlinky(scene) {
+        const pal = {
+            'O': '#FF7043', 'Y': '#FFB74D', 'W': '#FFFFFF', 'K': '#111111', 'G': '#76FF03'
+        };
+        this.drawFrames(scene, 'blinky', 16, 16, pal, [
+            [
+                '.......WW.......',
+                '......WKW.......',
+                '.....OOOOO......',
+                '..O.OOOWKWO.....',
+                '.OO.OOWKWOYOO...',
+                '.OOOOOOYYOOOOO..',
+                '.OO.OOOOOYYOOO..',
+                '..O..OOOOOOO....',
+                '.......OO.......',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................'
+            ],
+            [
+                '.......OO.......',
+                '......OOOO......',
+                '..OO.OOOOO......',
+                '.OO.OOOWKWO.....',
+                'OO..OOWKWOYOO...',
+                '.OOOOOOYYOOOOO..',
+                '..OO.OOOOYYOOO..',
+                '.....OOOOOOO....',
+                '.......OO.......',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................'
+            ],
+            [
+                '.......WW.......',
+                '......WKW.......',
+                '.....OOOOO......',
+                '.OO.OOOOKOO.....',
+                'OO..OOOKOOYOO...',
+                'OOOOOOOYYOOOOO..',
+                '.OO.OOOOOYYOOO..',
+                '.....OOOOOOO....',
+                '.......OO.......',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................'
+            ]
+        ]);
+    },
+
+    // 25. Mini Homero con Dona (16x16)
+    genHomerPet(scene) {
+        const pal = {
+            'Y': '#FDD835', 'W': '#FFFFFF', 'K': '#111111', 'B': '#1E88E5',
+            'T': '#C68B59', 'P': '#FF69B4', 'D': '#E6A14A'
+        };
+        this.drawFrames(scene, 'homer_pet', 16, 16, pal, [
+            [
+                '.....YYYY.......',
+                '....YYYYYY......',
+                '....YWKYWK......',
+                '....YYYYYY......',
+                '....TTTTTT..PP..',
+                '....TTKKTT.PDDP.',
+                '...WWWWWWWW.PP..',
+                '...WWWWWYY......',
+                '....BBBBBB......',
+                '....BB..BB......',
+                '....KK..KK......',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................'
+            ],
+            [
+                '.....YYYY...PP..',
+                '....YYYYYY.PDDP.',
+                '....YWKYWK..PP..',
+                '....YYYYYY......',
+                '....TTTTTT.YY...',
+                '....TTKKTTYY....',
+                '...WWWWWWWW.....',
+                '....BBBBBB......',
+                '...BB....BB.....',
+                '..KK......KK....',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................'
+            ],
+            [
+                '.....YYYY.......',
+                '....YYYYYY......',
+                '....YWKYWK......',
+                '....YYYYYY......',
+                '....TTTTPP......',
+                '....TTKPPDP.....',
+                '...WWWWWWWW.....',
+                '...WWWWWYY......',
+                '....BBBBBB......',
+                '....BB..BB......',
+                '....KK..KK......',
+                '................',
+                '................',
+                '................',
+                '................',
+                '................'
+            ]
+        ]);
     }
 };
 
@@ -1342,6 +1665,7 @@ const PetAnimator = {
         state.particleTimer += delta;
         const t = state.timer * 0.001;
         const s = state.baseScale;
+        sprite.setFlipY(false);
 
         switch (pet.animType) {
             case 'tail_wag_hop': { // 1. Golden: rapid tail wag + cheerful double hop
@@ -1710,7 +2034,120 @@ const PetAnimator = {
                 sprite.setAngle(0);
                 break;
             }
+            case 'greyhound_zoom': { // 21. Ayudante de Santa: ultra-fast greyhound gallop + bone leap
+                const cycle = t % 2.4;
+                if (cycle > 1.6) {
+                    sprite.setTexture('santashlittlehelper_2');
+                    const p = (cycle - 1.6) / 0.8;
+                    sprite.y = anchorY - Math.sin(p * Math.PI) * 20;
+                    sprite.x = anchorX + (isPreview ? 12 : 6);
+                    sprite.setAngle(-10);
+                    if (state.particleTimer > 350) {
+                        state.particleTimer = 0;
+                        this.spawnSpark(scene, sprite.x + 12, sprite.y - 14, 0xFFFFFF, 8, -16, 350);
+                    }
+                } else {
+                    sprite.setTexture(`santashlittlehelper_${Math.floor(t * 10) % 2}`);
+                    sprite.x = anchorX + Math.sin(t * 7) * (isPreview ? 18 : 10);
+                    sprite.y = anchorY - Math.abs(Math.sin(t * 10)) * 5;
+                    sprite.setAngle(0);
+                }
+                sprite.setScale(s);
+                break;
+            }
+            case 'blackcat_pounce_arch': { // 22. Bola de Nieve II: Halloween back-arch + cat swipe
+                const cycle = t % 3.0;
+                if (cycle < 1.3) {
+                    sprite.setTexture('snowball2_0');
+                    sprite.y = anchorY;
+                    sprite.x = anchorX + (isPreview ? Math.sin(t * 2) * 12 : 0);
+                    sprite.setScale(s);
+                } else if (cycle < 2.2) {
+                    sprite.setTexture('snowball2_1');
+                    sprite.y = anchorY - 4;
+                    sprite.x = anchorX;
+                    sprite.setScale(s * 0.94, s * 1.12);
+                } else {
+                    sprite.setTexture('snowball2_2');
+                    sprite.y = anchorY - 8;
+                    sprite.x = anchorX + (isPreview ? 10 : 0);
+                    sprite.setScale(s);
+                    if (state.particleTimer > 350) {
+                        state.particleTimer = 0;
+                        this.spawnSpark(scene, sprite.x + 14, sprite.y - 6, 0xFFEE58, 12, -12, 350);
+                    }
+                }
+                sprite.setAngle(0);
+                break;
+            }
+            case 'spiderpig_ceiling_walk': { // 23. Puerco Araña: shoots web and walks upside down!
+                const cycle = t % 3.6;
+                if (cycle > 1.3 && cycle < 2.8) {
+                    sprite.setTexture('spiderpig_1');
+                    sprite.setFlipY(true);
+                    sprite.y = anchorY - 26;
+                    sprite.x = anchorX + Math.sin(t * 4) * (isPreview ? 18 : 10);
+                    if (state.particleTimer > 250) {
+                        state.particleTimer = 0;
+                        this.spawnSpark(scene, sprite.x, sprite.y - 16, 0xFFFFFF, 0, -18, 300);
+                    }
+                } else if (cycle >= 2.8) {
+                    sprite.setTexture('spiderpig_2');
+                    sprite.setFlipY(false);
+                    const p = (cycle - 2.8) / 0.8;
+                    sprite.y = anchorY - (1 - p) * 24;
+                    sprite.x = anchorX;
+                } else {
+                    sprite.setTexture('spiderpig_0');
+                    sprite.setFlipY(false);
+                    sprite.y = anchorY - Math.abs(Math.sin(t * 6)) * 4;
+                    sprite.x = anchorX + (isPreview ? Math.sin(t * 2) * 10 : 0);
+                }
+                sprite.setScale(s);
+                sprite.setAngle(0);
+                break;
+            }
+            case 'three_eye_swim': { // 24. Blinky: radioactive wave swim + 3-eye blink + green bubbles
+                const f = Math.floor(t * 5) % 3;
+                sprite.setTexture(`blinky_${f}`);
+                sprite.y = anchorY - 10 + Math.sin(t * 4) * 9;
+                sprite.x = anchorX + Math.cos(t * 2.5) * (isPreview ? 14 : 8);
+                sprite.setAngle(Math.sin(t * 4) * 10);
+                sprite.setScale(s);
+                if (state.particleTimer > 220) {
+                    state.particleTimer = 0;
+                    this.spawnSpark(scene, sprite.x - 10, sprite.y - 6, 0x76FF03, -8, -20, 480);
+                }
+                break;
+            }
+            case 'homer_donut_chase': { // 25. Mini Homero: chases hovering pink donut then big CHOMP!
+                const cycle = t % 2.6;
+                if (cycle < 1.0) {
+                    sprite.setTexture('homer_pet_0');
+                    sprite.y = anchorY - Math.abs(Math.sin(t * 7)) * 4;
+                } else if (cycle < 1.9) {
+                    sprite.setTexture('homer_pet_1');
+                    sprite.y = anchorY - 10;
+                    sprite.setScale(s * 0.96, s * 1.08);
+                } else {
+                    sprite.setTexture('homer_pet_2');
+                    sprite.y = anchorY - 3;
+                    sprite.setScale(s * 1.12, s * 0.94);
+                    if (state.particleTimer > 260) {
+                        state.particleTimer = 0;
+                        const sprinkleCols = [0xFF69B4, 0xFFEE58, 0x4FC3F7];
+                        this.spawnSpark(scene, sprite.x + 12, sprite.y - 10, sprinkleCols[Math.floor(t * 10) % 3], Phaser.Math.Between(-10, 14), -22, 420);
+                    }
+                }
+                sprite.x = anchorX + (isPreview ? Math.sin(t * 2.2) * 10 : 0);
+                sprite.setAngle(0);
+                break;
+            }
             default: {
+                if (typeof PetSpritesExtra !== 'undefined' &&
+                    PetSpritesExtra.stepExtraBehavior(scene, sprite, pet, state, delta, anchorX, anchorY, isPreview)) {
+                    return;
+                }
                 sprite.setTexture(`${pet.id}_0`);
                 sprite.y = anchorY;
             }

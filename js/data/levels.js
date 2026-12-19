@@ -3,7 +3,10 @@ const WORLD_INFO = {
     1: { name: 'Primavera', icon: '🌸', themeColor: '#FF69B4' },
     2: { name: 'Parque', icon: '🌳', themeColor: '#FFB703' },
     3: { name: 'Nieve', icon: '❄️', themeColor: '#4FC3F7' },
-    4: { name: 'Desierto', icon: '🏜️', themeColor: '#FFA726' }
+    4: { name: 'Desierto', icon: '🏜️', themeColor: '#FFA726' },
+    5: { name: 'Springfield', icon: '🍩', themeColor: '#FDD835' },
+    6: { name: 'Pokémon', icon: '🔴', themeColor: '#EF5350' },
+    7: { name: "JoJo's Bizarre", icon: '⭐', themeColor: '#AB47BC' }
 };
 
 const LEVEL_DATA = [
@@ -253,5 +256,372 @@ const LEVEL_DATA = [
       qblocks: [[640, 150], [1860, 120], [2800, 190], [760, 440], [2200, 440]],
       checkpoints: [1200, 2280],
       goalX: 3250
+    },
+
+    // ==================== WORLD 5 - LOS SIMPSON / SPRINGFIELD (Levels 21-25) ====================
+    { world: 5, name: 'Springfield - Avenida Evergreen',
+      platforms: [[220,420,3],[440,340,2],[680,260,2],[920,390,3],[1200,410,2],[1440,300,3],[1720,390,2],[1960,290,2],[2260,370,3],[2540,410,2]],
+      enemies: [
+          {type:'nelson',x:520,patrol:120},
+          {type:'krusty',x:980,patrol:120},
+          {type:'sideshowbob',x:1500,patrol:130},
+          {type:'nelson',x:2040,patrol:120},
+          {type:'mrburns',x:2460,patrol:120}
+      ],
+      hearts: [[260,380],[480,300],[720,220],[980,350],[1240,370],[1500,260],[1760,350],[2000,250],[2320,330],[2580,370]],
+      qblocks: [[700, 180], [1460, 220], [1860, 440]],
+      checkpoints: [1080, 2120],
+      goalX: 3000
+    },
+    { world: 5, name: 'Springfield - Kwik-E-Mart y Taberna',
+      platforms: [[200,400,2],[420,310,3],[700,410,2],[940,280,2],[1220,390,3],[1480,270,2],[1760,390,2],[2000,280,3],[2300,380,2],[2540,270,2],[2780,380,2]],
+      enemies: [
+          {type:'krusty',x:480,patrol:120},
+          {type:'sideshowbob',x:840,patrol:130},
+          {type:'nelson',x:1280,patrol:120},
+          {type:'mrburns',x:1640,patrol:120},
+          {type:'kang',x:2040,patrol:130},
+          {type:'krusty',x:2460,patrol:120}
+      ],
+      hearts: [[240,360],[460,270],[740,370],[980,240],[1280,350],[1520,230],[1800,350],[2060,240],[2340,340],[2580,230],[2820,340]],
+      qblocks: [[960, 200], [2020, 200], [600, 440], [1880, 440]],
+      checkpoints: [1100, 2180],
+      goalX: 3050
+    },
+    { world: 5, name: 'Springfield - Krustylandia',
+      platforms: [[180,410,2],[400,310,2],[620,420,3],[860,270,2],[1120,380,2],[1360,260,3],[1640,400,2],[1880,300,2],[2140,230,2],[2400,380,3],[2660,280,2]],
+      enemies: [
+          {type:'krusty',x:520,patrol:120},
+          {type:'sideshowbob',x:920,patrol:130},
+          {type:'kang',x:1420,patrol:130},
+          {type:'nelson',x:1760,patrol:120},
+          {type:'krusty',x:2180,patrol:110},
+          {type:'sideshowbob',x:2500,patrol:130},
+          {type:'mrburns',x:2760,patrol:120}
+      ],
+      hearts: [[220,370],[440,270],[670,380],[900,230],[1160,340],[1420,220],[1680,360],[1920,260],[2180,190],[2460,340],[2700,240]],
+      qblocks: [[880, 190], [2160, 150], [720, 440], [1980, 440]],
+      checkpoints: [1160, 2240],
+      goalX: 3100
+    },
+    { world: 5, name: 'Springfield - Planta Nuclear',
+      platforms: [[200,400,2],[400,300,2],[620,410,3],[860,260,2],[1120,380,2],[1360,270,2],[1620,400,3],[1860,280,2],[2140,210,2],[2380,370,2],[2620,260,3],[2860,360,2]],
+      enemies: [
+          {type:'mrburns',x:480,patrol:120},
+          {type:'kang',x:880,patrol:130},
+          {type:'nelson',x:1260,patrol:120},
+          {type:'mrburns',x:1660,patrol:120},
+          {type:'sideshowbob',x:2000,patrol:130},
+          {type:'kang',x:2340,patrol:130},
+          {type:'krusty',x:2680,patrol:120},
+          {type:'mrburns',x:2920,patrol:110}
+      ],
+      hearts: [[240,360],[440,260],[670,370],[900,220],[1160,340],[1400,230],[1670,360],[1900,240],[2180,170],[2420,330],[2680,220],[2900,320]],
+      qblocks: [[880, 180], [2160, 130], [540, 440], [2020, 440]],
+      checkpoints: [1120, 2220],
+      goalX: 3150
+    },
+    { world: 5, name: 'Springfield - Gran Final de Rosquillas',
+      platforms: [[200,420,3],[420,320,2],[620,230,2],[840,390,3],[1080,270,2],[1340,400,2],[1580,280,3],[1840,200,2],[2080,380,2],[2320,270,2],[2560,390,3],[2780,270,2],[2980,190,2]],
+      enemies: [
+          {type:'nelson',x:380,patrol:120},
+          {type:'sideshowbob',x:700,patrol:130},
+          {type:'krusty',x:980,patrol:120},
+          {type:'mrburns',x:1320,patrol:120},
+          {type:'kang',x:1660,patrol:130},
+          {type:'sideshowbob',x:2040,patrol:130},
+          {type:'nelson',x:2380,patrol:120},
+          {type:'mrburns',x:2680,patrol:120},
+          {type:'kang',x:2960,patrol:120}
+      ],
+      hearts: [[250,380],[460,280],[660,190],[900,350],[1120,230],[1380,360],[1640,240],[1880,160],[2120,340],[2360,230],[2620,350],[2820,230],[3020,150]],
+      qblocks: [[640, 150], [1860, 120], [2800, 190], [740, 440], [2200, 440]],
+      checkpoints: [1200, 2280],
+      goalX: 3250
+    },
+
+    // ==================== WORLD 6 - POKÉMON (Levels 26-35, 10 Different Pokemon Enemies!) ====================
+    { world: 6, name: 'Pokémon - Bosque Verde (Bulbasaur)',
+      platforms: [[220,420,3],[440,340,2],[680,260,2],[920,390,3],[1200,410,2],[1440,300,3],[1720,390,2],[1960,290,2],[2260,370,3],[2540,410,2]],
+      enemies: [
+          {type:'bulbasaur',x:520,patrol:120},
+          {type:'rattata',x:980,patrol:130},
+          {type:'bulbasaur',x:1520,patrol:120},
+          {type:'bulbasaur',x:2360,patrol:120}
+      ],
+      hearts: [[260,380],[480,300],[720,220],[980,350],[1240,370],[1500,260],[1760,350],[2000,250],[2320,330],[2580,370]],
+      qblocks: [[700, 180], [1460, 220], [1860, 440]],
+      checkpoints: [1080, 2120],
+      goalX: 3000
+    },
+    { world: 6, name: 'Pokémon - Lago Celeste (Squirtle)',
+      platforms: [[200,400,2],[420,310,3],[700,410,2],[940,280,2],[1220,390,3],[1480,270,2],[1760,390,2],[2000,280,3],[2300,380,2],[2540,270,2]],
+      enemies: [
+          {type:'squirtle',x:480,patrol:120},
+          {type:'bulbasaur',x:920,patrol:120},
+          {type:'squirtle',x:1480,patrol:120},
+          {type:'rattata',x:2000,patrol:130},
+          {type:'squirtle',x:2460,patrol:120}
+      ],
+      hearts: [[240,360],[460,270],[740,370],[980,240],[1280,350],[1520,230],[1800,350],[2060,240],[2340,340],[2580,230]],
+      qblocks: [[960, 200], [2020, 200], [600, 440]],
+      checkpoints: [1060, 2140],
+      goalX: 3000
+    },
+    { world: 6, name: 'Pokémon - Ruta Veloz (Rattata)',
+      platforms: [[180,410,2],[400,310,2],[620,420,3],[860,270,2],[1120,380,2],[1360,260,3],[1640,400,2],[1880,300,2],[2140,230,2],[2400,380,3]],
+      enemies: [
+          {type:'rattata',x:520,patrol:140},
+          {type:'squirtle',x:920,patrol:120},
+          {type:'rattata',x:1420,patrol:140},
+          {type:'bulbasaur',x:1780,patrol:120},
+          {type:'rattata',x:2460,patrol:140}
+      ],
+      hearts: [[220,370],[440,270],[670,380],[900,230],[1160,340],[1420,220],[1680,360],[1920,260],[2180,190],[2460,340]],
+      qblocks: [[880, 190], [2160, 150], [720, 440]],
+      checkpoints: [1040, 2080],
+      goalX: 3000
+    },
+    { world: 6, name: 'Pokémon - Cueva Humo (Koffing)',
+      platforms: [[200,400,2],[420,300,2],[640,410,3],[880,260,2],[1140,380,2],[1380,270,2],[1640,400,3],[1880,280,2],[2140,210,2],[2400,370,2],[2640,270,2]],
+      enemies: [
+          {type:'koffing',x:480,patrol:120},
+          {type:'rattata',x:880,patrol:130},
+          {type:'koffing',x:1380,patrol:120},
+          {type:'squirtle',x:1820,patrol:120},
+          {type:'koffing',x:2440,patrol:120}
+      ],
+      hearts: [[240,360],[460,260],[690,370],[920,220],[1180,340],[1420,230],[1690,360],[1920,240],[2180,170],[2440,330],[2680,230]],
+      qblocks: [[900, 180], [2160, 130], [560, 440], [1980, 440]],
+      checkpoints: [1100, 2180],
+      goalX: 3050
+    },
+    { world: 6, name: 'Pokémon - Túnel Roca (Geodude)',
+      platforms: [[200,410,3],[440,320,2],[660,240,2],[900,390,3],[1180,280,2],[1420,400,2],[1660,290,3],[1920,210,2],[2160,380,2],[2400,280,2],[2640,390,2]],
+      enemies: [
+          {type:'geodude',x:520,patrol:120},
+          {type:'koffing',x:920,patrol:120},
+          {type:'geodude',x:1440,patrol:120},
+          {type:'bulbasaur',x:1860,patrol:120},
+          {type:'geodude',x:2440,patrol:120}
+      ],
+      hearts: [[250,370],[480,280],[700,200],[960,350],[1220,240],[1460,360],[1720,250],[1960,170],[2200,340],[2440,240],[2680,350]],
+      qblocks: [[680, 160], [1940, 130], [740, 440], [2020, 440]],
+      checkpoints: [1120, 2180],
+      goalX: 3050
+    },
+    { world: 6, name: 'Pokémon - Central Energía (Voltorb)',
+      platforms: [[200,400,2],[420,310,3],[700,410,2],[940,270,2],[1220,380,3],[1480,270,2],[1760,390,2],[2000,280,3],[2300,380,2],[2540,270,2],[2760,380,2]],
+      enemies: [
+          {type:'voltorb',x:500,patrol:140},
+          {type:'geodude',x:960,patrol:120},
+          {type:'voltorb',x:1480,patrol:140},
+          {type:'koffing',x:1920,patrol:120},
+          {type:'voltorb',x:2460,patrol:140}
+      ],
+      hearts: [[240,360],[460,270],[740,370],[980,230],[1280,340],[1520,230],[1800,350],[2060,240],[2340,340],[2580,230],[2800,340]],
+      qblocks: [[960, 190], [2020, 200], [600, 440], [2180, 440]],
+      checkpoints: [1140, 2220],
+      goalX: 3100
+    },
+    { world: 6, name: 'Pokémon - Torre Lavanda (Gastly)',
+      platforms: [[180,410,2],[400,310,2],[620,420,3],[860,260,2],[1120,380,2],[1360,260,3],[1640,400,2],[1880,300,2],[2140,220,2],[2400,380,3],[2660,280,2]],
+      enemies: [
+          {type:'gastly',x:480,patrol:130},
+          {type:'voltorb',x:920,patrol:130},
+          {type:'gastly',x:1420,patrol:130},
+          {type:'koffing',x:1820,patrol:120},
+          {type:'gastly',x:2360,patrol:130},
+          {type:'rattata',x:2740,patrol:120}
+      ],
+      hearts: [[220,370],[440,270],[670,380],[900,220],[1160,340],[1420,220],[1680,360],[1920,260],[2180,180],[2460,340],[2700,240]],
+      qblocks: [[880, 180], [2160, 140], [720, 440], [1980, 440]],
+      checkpoints: [1160, 2240],
+      goalX: 3100
+    },
+    { world: 6, name: 'Pokémon - Dojo Azafrán (Machop)',
+      platforms: [[200,400,2],[420,300,2],[640,410,3],[880,260,2],[1140,380,2],[1380,270,2],[1640,400,3],[1880,280,2],[2140,210,2],[2400,370,2],[2640,260,3],[2860,360,2]],
+      enemies: [
+          {type:'machop',x:520,patrol:120},
+          {type:'gastly',x:900,patrol:130},
+          {type:'machop',x:1380,patrol:120},
+          {type:'geodude',x:1780,patrol:120},
+          {type:'machop',x:2360,patrol:120},
+          {type:'squirtle',x:2760,patrol:120}
+      ],
+      hearts: [[240,360],[460,260],[690,370],[920,220],[1180,340],[1420,230],[1690,360],[1920,240],[2180,170],[2440,330],[2700,220],[2900,320]],
+      qblocks: [[900, 180], [2160, 130], [600, 440], [2020, 440]],
+      checkpoints: [1120, 2220],
+      goalX: 3150
+    },
+    { world: 6, name: 'Pokémon - Volcán Canela (Magmar)',
+      platforms: [[200,420,3],[440,320,2],[660,240,2],[900,390,3],[1160,270,2],[1420,400,2],[1660,280,3],[1920,200,2],[2160,380,2],[2400,270,2],[2640,390,3],[2860,270,2]],
+      enemies: [
+          {type:'magmar',x:500,patrol:120},
+          {type:'machop',x:940,patrol:120},
+          {type:'magmar',x:1440,patrol:120},
+          {type:'voltorb',x:1840,patrol:130},
+          {type:'magmar',x:2360,patrol:120},
+          {type:'gastly',x:2760,patrol:130}
+      ],
+      hearts: [[250,380],[480,280],[700,200],[960,350],[1200,230],[1460,360],[1720,240],[1960,160],[2200,340],[2440,230],[2700,350],[2900,230]],
+      qblocks: [[680, 160], [1940, 120], [740, 440], [2200, 440]],
+      checkpoints: [1180, 2260],
+      goalX: 3200
+    },
+    { world: 6, name: 'Pokémon - Liga Campeón (Mewtwo)',
+      platforms: [[200,420,3],[420,320,2],[620,230,2],[840,390,3],[1080,270,2],[1340,400,2],[1580,280,3],[1840,200,2],[2080,380,2],[2320,270,2],[2560,390,3],[2780,270,2],[2980,190,2]],
+      enemies: [
+          {type:'bulbasaur',x:380,patrol:110},
+          {type:'squirtle',x:700,patrol:110},
+          {type:'magmar',x:1020,patrol:120},
+          {type:'mewtwo',x:1440,patrol:130},
+          {type:'machop',x:1840,patrol:120},
+          {type:'gastly',x:2180,patrol:130},
+          {type:'voltorb',x:2520,patrol:130},
+          {type:'mewtwo',x:2940,patrol:130}
+      ],
+      hearts: [[250,380],[460,280],[660,190],[900,350],[1120,230],[1380,360],[1640,240],[1880,160],[2120,340],[2360,230],[2620,350],[2820,230],[3020,150]],
+      qblocks: [[640, 150], [1860, 120], [2800, 190], [740, 440], [2200, 440]],
+      checkpoints: [1200, 2280],
+      goalX: 3250
+    },
+
+    // ==================== WORLD 7 - JOJO'S BIZARRE ADVENTURE (Levels 36-40) ====================
+    { world: 7, name: "JoJo's - Calles de El Cairo (DIO)",
+      platforms: [[220,420,3],[440,340,2],[680,260,2],[920,390,3],[1200,410,2],[1440,300,3],[1720,390,2],[1960,290,2],[2260,370,3],[2540,410,2]],
+      enemies: [
+          {type:'dio',x:520,patrol:120},
+          {type:'jotaro',x:980,patrol:120},
+          {type:'dio',x:1500,patrol:120},
+          {type:'dio',x:2420,patrol:120}
+      ],
+      hearts: [[260,380],[480,300],[720,220],[980,350],[1240,370],[1500,260],[1760,350],[2000,250],[2320,330],[2580,370]],
+      qblocks: [[460, 260], [1460, 220], [820, 440], [1880, 440]],
+      checkpoints: [1080, 2120],
+      goalX: 3000
+    },
+    { world: 7, name: "JoJo's - Morioh Duelo Estelar (Jotaro)",
+      platforms: [[200,400,2],[420,310,3],[700,410,2],[940,280,2],[1220,390,3],[1480,270,2],[1760,390,2],[2000,280,3],[2300,380,2],[2540,270,2],[2780,380,2]],
+      enemies: [
+          {type:'jotaro',x:480,patrol:120},
+          {type:'dio',x:920,patrol:120},
+          {type:'jotaro',x:1480,patrol:120},
+          {type:'kira',x:2000,patrol:120},
+          {type:'jotaro',x:2480,patrol:120}
+      ],
+      hearts: [[240,360],[460,270],[740,370],[980,240],[1280,350],[1520,230],[1800,350],[2060,240],[2340,340],[2580,230],[2820,340]],
+      qblocks: [[960, 200], [2020, 200], [600, 440], [1880, 440]],
+      checkpoints: [1100, 2180],
+      goalX: 3050
+    },
+    { world: 7, name: "JoJo's - Explosión Silenciosa (Kira)",
+      platforms: [[180,410,2],[400,310,2],[620,420,3],[860,270,2],[1120,380,2],[1360,260,3],[1640,400,2],[1880,300,2],[2140,230,2],[2400,380,3],[2660,280,2]],
+      enemies: [
+          {type:'kira',x:520,patrol:120},
+          {type:'jotaro',x:920,patrol:120},
+          {type:'kira',x:1420,patrol:120},
+          {type:'giorno',x:1840,patrol:120},
+          {type:'kira',x:2460,patrol:120},
+          {type:'dio',x:2740,patrol:120}
+      ],
+      hearts: [[220,370],[440,270],[670,380],[900,230],[1160,340],[1420,220],[1680,360],[1920,260],[2180,190],[2460,340],[2700,240]],
+      qblocks: [[880, 190], [2160, 150], [720, 440], [1980, 440]],
+      checkpoints: [1160, 2240],
+      goalX: 3100
+    },
+    { world: 7, name: "JoJo's - Viento Dorado (Giorno)",
+      platforms: [[200,400,2],[400,300,2],[620,410,3],[860,260,2],[1120,380,2],[1360,270,2],[1620,400,3],[1860,280,2],[2140,210,2],[2380,370,2],[2620,260,3],[2860,360,2]],
+      enemies: [
+          {type:'giorno',x:480,patrol:120},
+          {type:'kira',x:900,patrol:120},
+          {type:'giorno',x:1420,patrol:120},
+          {type:'diavolo',x:1920,patrol:130},
+          {type:'jotaro',x:2360,patrol:120},
+          {type:'giorno',x:2740,patrol:120}
+      ],
+      hearts: [[240,360],[440,260],[670,370],[900,220],[1160,340],[1400,230],[1670,360],[1900,240],[2180,170],[2420,330],[2680,220],[2900,320]],
+      qblocks: [[880, 180], [2160, 130], [540, 440], [2020, 440]],
+      checkpoints: [1120, 2220],
+      goalX: 3150
+    },
+    { world: 7, name: "JoJo's - Coliseo del Tiempo (Diavolo)",
+      platforms: [[200,420,3],[420,320,2],[620,230,2],[840,390,3],[1080,270,2],[1340,400,2],[1580,280,3],[1840,200,2],[2080,380,2],[2320,270,2],[2560,390,3],[2780,270,2],[2980,190,2]],
+      enemies: [
+          {type:'dio',x:400,patrol:120},
+          {type:'jotaro',x:740,patrol:120},
+          {type:'kira',x:1080,patrol:120},
+          {type:'giorno',x:1480,patrol:120},
+          {type:'diavolo',x:1880,patrol:130},
+          {type:'dio',x:2340,patrol:120},
+          {type:'diavolo',x:2880,patrol:130}
+      ],
+      hearts: [[250,380],[460,280],[660,190],[900,350],[1120,230],[1380,360],[1640,240],[1880,160],[2120,340],[2360,230],[2620,350],[2820,230],[3020,150]],
+      qblocks: [[640, 150], [1860, 120], [2800, 190], [480, 440], [1420, 440], [2200, 440]],
+      checkpoints: [1200, 2280],
+      goalX: 3250
     }
 ];
+
+// ==================== INFINITE MODE PROCEDURAL LEVEL GENERATOR ====================
+function generateInfiniteLevel(stageNum, prevWorld) {
+    const worlds = [1, 2, 3, 4, 5, 6, 7];
+    const candidates = prevWorld ? worlds.filter(w => w !== prevWorld) : worlds;
+    const world = candidates[Math.floor(Math.random() * candidates.length)];
+    const wInfo = WORLD_INFO[world];
+
+    const goalX = 2850 + Math.min(stageNum * 40, 500);
+    const platforms = [];
+    const hearts = [];
+    const qblocks = [];
+    const enemies = [];
+
+    // Generate reachable stepped platforms across the level
+    let px = 220;
+    let prevY = 410;
+    while (px < goalX - 350) {
+        const nextY = Phaser.Math.Clamp(prevY + Phaser.Math.Between(-90, 90), 210, 420);
+        const widthTiles = Phaser.Math.Between(2, 3);
+        platforms.push([px, nextY, widthTiles]);
+        hearts.push([px + 32, nextY - 40]);
+        if (Math.random() < 0.32 && qblocks.length < 4) {
+            qblocks.push([px + 20, nextY - 82]);
+        }
+        prevY = nextY;
+        px += Phaser.Math.Between(215, 255);
+    }
+    // Always add at least 2 ground qblocks so Power-ups (Ardilla / Stand) are accessible!
+    qblocks.push([560, 440], [1760, 440]);
+
+    const enemyPools = {
+        1: ['balloonboy', 'chica', 'bonnie', 'freddy'],
+        2: ['foxy', 'freddy', 'bonnie', 'chica', 'balloonboy'],
+        3: ['penguin', 'polarbear'],
+        4: ['camel', 'snake', 'scorpion'],
+        5: ['sideshowbob', 'mrburns', 'krusty', 'nelson', 'kang'],
+        6: ['bulbasaur', 'squirtle', 'rattata', 'koffing', 'geodude', 'voltorb', 'gastly', 'machop', 'magmar', 'mewtwo'],
+        7: ['dio', 'jotaro', 'kira', 'giorno', 'diavolo']
+    };
+    const pool = enemyPools[world];
+    const numEnemies = Math.min(4 + Math.floor(stageNum / 2), 10);
+
+    for (let i = 0; i < numEnemies; i++) {
+        const ex = Math.round(360 + (i * (goalX - 560) / numEnemies));
+        let etype = pool[Math.floor(Math.random() * pool.length)];
+        if (world === 4 && (i === 0 || i === Math.floor(numEnemies / 2))) {
+            etype = 'camel'; // Guarantee mountable camels in Desert stages
+        }
+        enemies.push({ type: etype, x: ex, patrol: 120 });
+    }
+
+    return {
+        world,
+        name: `Infinito Fase ${stageNum} (${wInfo.name})`,
+        platforms,
+        enemies,
+        hearts,
+        qblocks,
+        checkpoints: [Math.round(goalX * 0.34), Math.round(goalX * 0.68)],
+        goalX
+    };
+}

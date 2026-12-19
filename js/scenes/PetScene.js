@@ -3,31 +3,55 @@ class PetScene extends Phaser.Scene {
         super('PetScene');
     }
 
+    init(data) {
+        this.returnTo = (data && data.returnTo) ? data.returnTo : 'GameScene';
+        if (data && typeof data.page === 'number') {
+            this.page = data.page;
+        } else {
+            const eqId = this.registry.get('equippedPet');
+            const eqPet = eqId ? PETS_DATA.find(p => p.id === eqId) : null;
+            this.page = (eqPet && eqPet.level > 20) ? 1 : 0;
+        }
+    }
+
     create() {
         this.animUpdaters = [];
         this.spotlightUpdater = null;
 
         const unlocked = this.registry.get('unlockedPets') || [];
-        let equippedId = this.registry.get('equippedPet') || null;
+        const equippedId = this.registry.get('equippedPet') || null;
+        const totalPets = PETS_DATA.length;
 
-        // Backdrop
         this.add.rectangle(400, 300, 800, 600, 0x0b0b18, 0.94).setDepth(0);
-        const frame = this.add.rectangle(400, 300, 772, 572, 0x16162d, 0.85);
+        const frame = this.add.rectangle(400, 300, 772, 572, 0x16162d, 0.88);
         frame.setStrokeStyle(3, 0xFF69B4, 0.8);
 
-        // Header
-        this.add.text(30, 24, `🐾 Colección de Mascotas (${unlocked.length}/20)`, {
-            fontSize: '22px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold'
+        this.add.text(28, 22, `🐾 Mascotas (${unlocked.length}/${totalPets})`, {
+            fontSize: '20px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold'
         });
 
-        // Close button
-        const closeBtn = this.add.text(765, 24, '✖ Volver', {
-            fontSize: '15px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
-            backgroundColor: '#d90429', padding: { x: 10, y: 6 }
+        // Page tabs (Page 1: 1-20, Page 2: 21-40)
+        const tab1 = this.add.text(245, 23, '📄 Clásicas (1–20)', {
+            fontSize: '12px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
+            backgroundColor: this.page === 0 ? '#ad1457' : '#2c2c4e', padding: { x: 8, y: 5 }
+        }).setInteractive({ useHandCursor: true });
+        tab1.on('pointerdown', () => this.scene.restart({ returnTo: this.returnTo, page: 0 }));
+
+        const tab2 = this.add.text(390, 23, '⚡ Simpson/Poké/JoJo (21–40)', {
+            fontSize: '12px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
+            backgroundColor: this.page === 1 ? '#ad1457' : '#2c2c4e', padding: { x: 8, y: 5 }
+        }).setInteractive({ useHandCursor: true });
+        tab2.on('pointerdown', () => this.scene.restart({ returnTo: this.returnTo, page: 1 }));
+
+        const closeBtn = this.add.text(768, 22, '✖ Volver', {
+            fontSize: '14px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
+            backgroundColor: '#d90429', padding: { x: 10, y: 5 }
         }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
         closeBtn.on('pointerdown', () => this.closeScene());
 
-        // Grid of 20 pets (5 cols x 4 rows)
+        // Grid of 20 pets on current page (5 cols x 4 rows)
+        const startIdx = this.page * 20;
+        const pagePets = PETS_DATA.slice(startIdx, startIdx + 20);
         const startX = 76;
         const startY = 114;
         const cellW = 94;
@@ -35,7 +59,7 @@ class PetScene extends Phaser.Scene {
 
         this.cellBorders = {};
 
-        PETS_DATA.forEach((pet, idx) => {
+        pagePets.forEach((pet, idx) => {
             const col = idx % 5;
             const row = Math.floor(idx / 5);
             const cx = startX + col * cellW;
@@ -48,26 +72,22 @@ class PetScene extends Phaser.Scene {
             bg.setStrokeStyle(2, isEquipped ? 0xFFD700 : (isUnlocked ? 0xFF69B4 : 0x3A3A55));
             this.cellBorders[pet.id] = bg;
 
-            // Level badge
             this.add.text(cx - 38, cy - 47, `Nv.${pet.level}`, {
                 fontSize: '10px', fill: isUnlocked ? '#81D4FA' : '#666677', fontFamily: 'Arial', fontStyle: 'bold'
             });
-
             if (isEquipped) {
                 this.add.text(cx + 38, cy - 47, '⭐', { fontSize: '11px' }).setOrigin(1, 0);
             }
 
-            // Sprite preview
             const spr = this.add.sprite(cx, cy - 4, `${pet.id}_0`);
             if (isUnlocked) {
-                const updater = PetAnimator.createPreviewBehavior(this, spr, pet, cx, cy - 4, 2.2);
+                const updater = PetAnimator.createPreviewBehavior(this, spr, pet, cx, cy - 4, 2.1);
                 this.animUpdaters.push(updater);
             } else {
-                spr.setScale(2.1).setTint(0x05050a).setAlpha(0.65);
+                spr.setScale(2.0).setTint(0x05050a).setAlpha(0.65);
                 this.add.text(cx, cy + 16, '🔒', { fontSize: '13px' }).setOrigin(0.5);
             }
 
-            // Short label
             const shortName = isUnlocked
                 ? (pet.name.length > 11 ? pet.name.slice(0, 10) + '…' : pet.name)
                 : '???';
@@ -78,13 +98,13 @@ class PetScene extends Phaser.Scene {
             bg.on('pointerdown', () => this.selectPet(pet));
         });
 
-        // Spotlight Panel (right side)
+        // Spotlight Panel
         const panel = this.add.rectangle(650, 326, 232, 464, 0x1a1a36, 0.95);
         panel.setStrokeStyle(2, 0x4FC3F7, 0.7);
 
         this.spotSprite = this.add.sprite(650, 195, 'golden_0').setDepth(5);
         this.spotName = this.add.text(650, 275, '', {
-            fontSize: '17px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold', align: 'center', wordWrap: { width: 210 }
+            fontSize: '16px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold', align: 'center', wordWrap: { width: 210 }
         }).setOrigin(0.5);
         this.spotMeta = this.add.text(650, 304, '', {
             fontSize: '12px', fill: '#81D4FA', fontFamily: 'Arial', align: 'center'
@@ -105,20 +125,17 @@ class PetScene extends Phaser.Scene {
             if (!this.selectedPet) return;
             const currentUnlocked = this.registry.get('unlockedPets') || [];
             if (!currentUnlocked.includes(this.selectedPet.id)) return;
-
             const currentEq = this.registry.get('equippedPet');
             const nextEq = (currentEq === this.selectedPet.id) ? null : this.selectedPet.id;
             PetStorage.equip(this.registry, nextEq);
-            this.scene.restart();
+            this.scene.restart({ returnTo: this.returnTo, page: this.page });
         });
 
-        // Pick initial spotlight pet
-        const initialPet = PETS_DATA.find(p => p.id === equippedId)
-            || PETS_DATA.find(p => unlocked.includes(p.id))
-            || PETS_DATA[0];
+        const initialPet = pagePets.find(p => p.id === equippedId)
+            || pagePets.find(p => unlocked.includes(p.id))
+            || pagePets[0];
         this.selectPet(initialPet);
 
-        // Keyboard shortcuts to close
         this.input.keyboard.on('keydown-ESC', () => this.closeScene());
         this.input.keyboard.on('keydown-M', () => this.closeScene());
     }
@@ -135,8 +152,10 @@ class PetScene extends Phaser.Scene {
             rect.setStrokeStyle(id === pet.id ? 3 : 2, id === pet.id ? 0x00E5FF : (eq ? 0xFFD700 : (unl ? 0xFF69B4 : 0x3A3A55)));
         });
 
+        this.spotSprite.setFlipY(false).setAngle(0).setAlpha(1);
+
         if (isUnlocked) {
-            this.spotSprite.clearTint().setAlpha(1);
+            this.spotSprite.clearTint();
             this.spotlightUpdater = PetAnimator.createPreviewBehavior(this, this.spotSprite, pet, 650, 195, 4.4);
             this.spotName.setText(pet.name);
             this.spotMeta.setText(`Nivel ${pet.level} • ${pet.world}`);
@@ -152,7 +171,7 @@ class PetScene extends Phaser.Scene {
             }
         } else {
             this.spotlightUpdater = null;
-            this.spotSprite.setTexture(`${pet.id}_0`).setScale(4.2).setTint(0x05050a).setAlpha(0.7).setAngle(0);
+            this.spotSprite.setTexture(`${pet.id}_0`).setScale(4.2).setTint(0x05050a).setAlpha(0.7);
             this.spotSprite.setPosition(650, 195);
             this.spotName.setText('Mascota Bloqueada');
             this.spotMeta.setText(`Nivel ${pet.level} • ${pet.world}`);
@@ -167,13 +186,11 @@ class PetScene extends Phaser.Scene {
         for (let i = 0; i < this.animUpdaters.length; i++) {
             this.animUpdaters[i](delta);
         }
-        if (this.spotlightUpdater) {
-            this.spotlightUpdater(delta);
-        }
+        if (this.spotlightUpdater) this.spotlightUpdater(delta);
     }
 
     closeScene() {
         this.scene.stop('PetScene');
-        this.scene.resume('GameScene');
+        this.scene.resume(this.returnTo || 'GameScene');
     }
 }

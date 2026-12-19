@@ -8,92 +8,61 @@ class CardScene extends Phaser.Scene {
         const score = this.registry.get('score') || 0;
         this.petUpdater = null;
 
-        // Unlock this level's pet!
         const unlockResult = (typeof PetStorage !== 'undefined')
             ? PetStorage.unlockForLevel(this.registry, level)
             : null;
         const unlockedCount = (this.registry.get('unlockedPets') || []).length;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 40;
 
-        // Dark romantic background
         this.cameras.main.setBackgroundColor('#0d0d1a');
 
-        // Starry background
         for (let i = 0; i < 60; i++) {
             const star = this.add.circle(
-                Phaser.Math.Between(10, 790),
-                Phaser.Math.Between(10, 590),
-                Phaser.Math.Between(1, 2),
-                0xFFFFFF, Phaser.Math.FloatBetween(0.3, 0.9)
+                Phaser.Math.Between(10, 790), Phaser.Math.Between(10, 590),
+                Phaser.Math.Between(1, 2), 0xFFFFFF, Phaser.Math.FloatBetween(0.3, 0.9)
             );
-            this.tweens.add({
-                targets: star,
-                alpha: Phaser.Math.FloatBetween(0.1, 0.5),
-                duration: Phaser.Math.Between(1000, 3000),
-                yoyo: true,
-                repeat: -1
-            });
+            this.tweens.add({ targets: star, alpha: Phaser.Math.FloatBetween(0.1, 0.5), duration: Phaser.Math.Between(1000, 3000), yoyo: true, repeat: -1 });
         }
 
-        // Decorative frame
         const frame = this.add.rectangle(400, 300, 730, 540, 0x000000, 0.0);
         frame.setStrokeStyle(2, 0xFF69B4, 0.6);
 
-        // Corner hearts
-        const corners = [[62, 54], [738, 54], [62, 546], [738, 546]];
-        corners.forEach(c => {
+        [[62, 54], [738, 54], [62, 546], [738, 546]].forEach(c => {
             const h = this.add.image(c[0], c[1], 'heart').setScale(3);
-            this.tweens.add({
-                targets: h, scale: 3.5, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'
-            });
+            this.tweens.add({ targets: h, scale: 3.5, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         });
 
-        // Title
-        const worldNum = Math.ceil(level / 5);
-        const wInfo = (typeof WORLD_INFO !== 'undefined' && WORLD_INFO[worldNum]) ? WORLD_INFO[worldNum] : { icon: '🌸', name: 'Primavera' };
+        const lvlObj = LEVEL_DATA[level - 1] || { world: 1 };
+        const wInfo = (typeof WORLD_INFO !== 'undefined' && WORLD_INFO[lvlObj.world]) ? WORLD_INFO[lvlObj.world] : { icon: '🌸', name: 'Primavera' };
         this.add.text(400, 62, `${wInfo.icon} ${wInfo.name} - Nivel ${level}`, {
             fontSize: '20px', fill: '#FFD700', fontFamily: 'Georgia, serif', fontStyle: 'bold'
         }).setOrigin(0.5);
 
-        // Card image of girlfriend (left side when showing unlocked pet)
         const cardX = unlockResult ? 255 : 400;
         const cardImg = this.add.image(cardX, 222, 'card_img');
-        const imgScale = Math.min(230 / cardImg.width, 220 / cardImg.height);
-        cardImg.setScale(imgScale);
+        cardImg.setScale(Math.min(230 / cardImg.width, 220 / cardImg.height));
 
         const glow = this.add.rectangle(cardX, 222, 246, 232, 0xFF69B4, 0.0);
         glow.setStrokeStyle(3, 0xFF69B4, 0.45);
-        this.tweens.add({
-            targets: glow, strokeAlpha: 0.12, duration: 1500, yoyo: true, repeat: -1
-        });
+        this.tweens.add({ targets: glow, strokeAlpha: 0.12, duration: 1500, yoyo: true, repeat: -1 });
 
-        // Newly Unlocked Pet Showcase (right side)
         if (unlockResult && unlockResult.pet) {
             const pet = unlockResult.pet;
             const petBox = this.add.rectangle(545, 222, 240, 232, 0x161b33, 0.92);
             petBox.setStrokeStyle(2, 0xFFD700, 0.8);
 
             const badgeText = unlockResult.isNew ? '🎉 ¡NUEVA MASCOTA!' : '🐾 ¡MASCOTA EQUIPADA!';
-            this.add.text(545, 124, badgeText, {
-                fontSize: '13px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold'
-            }).setOrigin(0.5);
+            this.add.text(545, 124, badgeText, { fontSize: '13px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold' }).setOrigin(0.5);
 
             const petSpr = this.add.sprite(545, 200, `${pet.id}_0`).setDepth(5);
             this.petUpdater = PetAnimator.createPreviewBehavior(this, petSpr, pet, 545, 200, 3.8);
 
-            this.add.text(545, 266, pet.name, {
-                fontSize: '16px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold'
-            }).setOrigin(0.5);
-
-            this.add.text(545, 288, `✨ ${pet.animLabel}`, {
-                fontSize: '10px', fill: '#FF80AB', fontFamily: 'Arial', align: 'center', wordWrap: { width: 220 }
-            }).setOrigin(0.5);
-
-            this.add.text(545, 314, `Colección: ${unlockedCount}/20`, {
-                fontSize: '11px', fill: '#81D4FA', fontFamily: 'Arial', fontStyle: 'bold'
-            }).setOrigin(0.5);
+            this.add.text(545, 266, pet.name, { fontSize: '16px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold' }).setOrigin(0.5);
+            this.add.text(545, 288, `✨ ${pet.animLabel}`, { fontSize: '10px', fill: '#FF80AB', fontFamily: 'Arial', align: 'center', wordWrap: { width: 220 } }).setOrigin(0.5);
+            this.add.text(545, 314, `Colección: ${unlockedCount}/${totalPets}`, { fontSize: '11px', fill: '#81D4FA', fontFamily: 'Arial', fontStyle: 'bold' }).setOrigin(0.5);
         }
 
-        // ==================== POEMS (20 NIVELES) ====================
+        // ==================== POEMS (40 NIVELES) ====================
         const poems = [
             // Primavera (1-5)
             '"Cada paso que doy en este camino\nes un paso más cerca de ti.\nEres mi destino, mi primavera eterna."',
@@ -118,38 +87,51 @@ class CardScene extends Phaser.Scene {
             '"Eres mi oasis escondido,\nla calma dulce en medio\nde cualquier tormenta."',
             '"Ningún obstáculo del desierto\npuede frenar las ganas que tengo\nde estar siempre contigo."',
             '"Como antiguas pirámides firmes,\nasí de eterno es lo que siento\npor ti cada día."',
+            '"En cada grano del desierto\nhay un te amo guardado\npara dártelo hoy y siempre."',
+            // Springfield / Los Simpson (21-25)
+            '"Hasta en Avenida Evergreen\ncualquier día contigo es mejor\nque una rosquilla gigante."',
+            '"Ni el Kwik-E-Mart ni Taberna de Moe\ntienen algo tan valioso\ncomo un solo abrazo tuyo."',
+            '"¡Ay caramba! Qué suerte tengo\nde caminar contigo en cada nivel\ny reír juntos sin parar."',
+            '"Brillas más fuerte que toda\nla Planta Nuclear de Springfield\ncuando sonríes para mí."',
+            '"¡Mmm... amor eterno!\nContigo todo es más dulce\nque las donas rosas de Homero."',
+            // Pokémon (26-35)
+            '"Como un primer Pokémon elegido,\ntú eres mi compañera favorita\npara toda la aventura."',
+            '"Junto al Lago Celeste descubrí\nque mi felicidad tiene un nombre,\ny ese nombre eres tú."',
+            '"Ni un Ataque Rápido alcanza\nla velocidad con que late\nmi corazón cuando te veo."',
+            '"Incluso entre nubes y misterios,\ntu amor siempre me guía\ncomo una estrella en la ruta."',
+            '"Tan firme como la roca es\nlo que construimos juntos\ncon cada risa y cada paso."',
+            '"Haces saltar chispas de alegría\nen mi vida entera cada vez\nque tomas mi mano."',
+            '"Ni en la Torre Lavanda podría\nolvidar la luz mágica\nque iluminas en mis días."',
+            '"Cada reto superado contigo\nnos vuelve más fuertes,\nmás unidos y más felices."',
+            '"Arde en mi pecho una llama\nque nunca se apaga:\nes mi amor sincero por ti."',
+            '"Hasta frente a un Pokémon legendario,\nnuestro cariño es la fuerza\nmás invencible de todas."',
+            // JoJo's Bizarre Adventure (36-40)
+            '"Si tuviera el poder de detener el tiempo,\nlo pausaría justo en el instante\nen que te abrazo fuerte."',
+            '"¡ORA ORA ORA! Así defiendo\ncada sueño nuestro para verte\nsiempre feliz a mi lado."',
+            '"Eres mi destino dorado,\nuna aventura extraordinaria\nque volvería a elegir mil veces."',
+            '"Como Viento Dorado florece\ncada momento que comparto contigo,\nlleno de vida y de magia."',
             '"Al final de todos los mundos,\nel verdadero tesoro eres tú.\nTe amo hoy, mañana y siempre. 💕"'
         ];
 
         const poemIdx = Math.min(level - 1, poems.length - 1);
         const poem = this.add.text(400, 412, poems[poemIdx], {
-            fontSize: '15px',
-            fill: '#FFFFFF',
-            fontFamily: 'Georgia, serif',
-            align: 'center',
-            fontStyle: 'italic',
-            lineSpacing: 5,
-            wordWrap: { width: 600 }
+            fontSize: '15px', fill: '#FFFFFF', fontFamily: 'Georgia, serif',
+            align: 'center', fontStyle: 'italic', lineSpacing: 5, wordWrap: { width: 600 }
         }).setOrigin(0.5).setAlpha(0);
-
         this.tweens.add({ targets: poem, alpha: 1, duration: 1500, delay: 350 });
 
         this.add.text(400, 495, '❤️ Corazones recolectados: ' + score, {
             fontSize: '14px', fill: '#FF69B4', fontFamily: 'Arial', fontStyle: 'bold'
         }).setOrigin(0.5);
 
-        // Falling hearts particle effect
         this.time.addEvent({
             delay: 300,
             callback: () => {
-                const hx = Phaser.Math.Between(80, 720);
-                const fallingHeart = this.add.image(hx, -10, 'heart');
-                fallingHeart.setScale(Phaser.Math.FloatBetween(1.5, 3)).setAlpha(0.5);
+                const fallingHeart = this.add.image(Phaser.Math.Between(80, 720), -10, 'heart')
+                    .setScale(Phaser.Math.FloatBetween(1.5, 3)).setAlpha(0.5);
                 this.tweens.add({
-                    targets: fallingHeart,
-                    y: 620, alpha: 0, angle: Phaser.Math.Between(-45, 45),
-                    duration: Phaser.Math.Between(3000, 5000),
-                    onComplete: () => fallingHeart.destroy()
+                    targets: fallingHeart, y: 620, alpha: 0, angle: Phaser.Math.Between(-45, 45),
+                    duration: Phaser.Math.Between(3000, 5000), onComplete: () => fallingHeart.destroy()
                 });
             },
             loop: true
@@ -158,12 +140,8 @@ class CardScene extends Phaser.Scene {
         const continueText = this.add.text(400, 548, '✨ Haz clic para continuar ✨', {
             fontSize: '16px', fill: '#AAAAAA', fontFamily: 'Arial'
         }).setOrigin(0.5);
+        this.tweens.add({ targets: continueText, alpha: 0.3, duration: 800, yoyo: true, repeat: -1 });
 
-        this.tweens.add({
-            targets: continueText, alpha: 0.3, duration: 800, yoyo: true, repeat: -1
-        });
-
-        // Slight delay so accidental double clicks don't skip too fast
         this.time.delayedCall(350, () => {
             this.input.on('pointerdown', () => {
                 const nextLevel = level + 1;
@@ -179,9 +157,7 @@ class CardScene extends Phaser.Scene {
     }
 
     update(time, delta) {
-        if (this.petUpdater) {
-            this.petUpdater(delta);
-        }
+        if (this.petUpdater) this.petUpdater(delta);
     }
 }
 
@@ -195,25 +171,15 @@ class EndScene extends Phaser.Scene {
         this.cameras.main.setBackgroundColor('#0d0d1a');
 
         for (let i = 0; i < 100; i++) {
-            const star = this.add.circle(
-                Phaser.Math.Between(0, 800),
-                Phaser.Math.Between(0, 600),
-                Phaser.Math.Between(1, 2),
-                0xFFFFFF, Phaser.Math.FloatBetween(0.2, 1)
-            );
-            this.tweens.add({
-                targets: star, alpha: 0.1, duration: Phaser.Math.Between(800, 2000), yoyo: true, repeat: -1
-            });
+            const star = this.add.circle(Phaser.Math.Between(0, 800), Phaser.Math.Between(0, 600), Phaser.Math.Between(1, 2), 0xFFFFFF, Phaser.Math.FloatBetween(0.2, 1));
+            this.tweens.add({ targets: star, alpha: 0.1, duration: Phaser.Math.Between(800, 2000), yoyo: true, repeat: -1 });
         }
 
         const bigHeart = this.add.image(400, 170, 'heart').setScale(12);
-        this.tweens.add({
-            targets: bigHeart, scale: 14, duration: 1000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'
-        });
+        this.tweens.add({ targets: bigHeart, scale: 14, duration: 1000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
         const cardImg = this.add.image(400, 170, 'card_img');
-        const imgScale = Math.min(120 / cardImg.width, 120 / cardImg.height);
-        cardImg.setScale(imgScale).setAlpha(0.9);
+        cardImg.setScale(Math.min(120 / cardImg.width, 120 / cardImg.height)).setAlpha(0.9);
 
         this.add.text(400, 295, '¡JUEGO COMPLETADO!', {
             fontSize: '34px', fill: '#FFD700', fontFamily: 'Georgia, serif', fontStyle: 'bold'
@@ -225,34 +191,27 @@ class EndScene extends Phaser.Scene {
             'Cada obstáculo, una prueba de que\n' +
             'nada me detiene cuando se trata de amarte.\n\n' +
             'TE AMO 💕', {
-            fontSize: '17px', fill: '#FFFFFF', fontFamily: 'Georgia, serif',
-            align: 'center', fontStyle: 'italic', lineSpacing: 7
+            fontSize: '17px', fill: '#FFFFFF', fontFamily: 'Georgia, serif', align: 'center', fontStyle: 'italic', lineSpacing: 7
         }).setOrigin(0.5).setAlpha(0);
-
         this.tweens.add({ targets: finalMsg, alpha: 1, duration: 2500, delay: 700 });
 
         const score = this.registry.get('score') || 0;
         const unlockedCount = (this.registry.get('unlockedPets') || []).length;
-        this.add.text(400, 500, `❤️ Corazones: ${score}   •   🐾 Mascotas: ${unlockedCount}/20`, {
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 40;
+        this.add.text(400, 498, `❤️ Corazones: ${score}   •   🐾 Mascotas: ${unlockedCount}/${totalPets}`, {
             fontSize: '18px', fill: '#FF69B4', fontFamily: 'Arial', fontStyle: 'bold'
         }).setOrigin(0.5);
 
-        const restart = this.add.text(400, 555, '🔄 Clic para volver a jugar', {
-            fontSize: '14px', fill: '#888888', fontFamily: 'Arial'
+        const restart = this.add.text(400, 550, '🏠 Clic para volver al Menú Principal', {
+            fontSize: '14px', fill: '#AAAAAA', fontFamily: 'Arial'
         }).setOrigin(0.5);
         this.tweens.add({ targets: restart, alpha: 0.3, duration: 800, yoyo: true, repeat: -1 });
 
         this.time.addEvent({
             delay: 200,
             callback: () => {
-                const hx = Phaser.Math.Between(50, 750);
-                const fh = this.add.image(hx, -10, 'heart');
-                fh.setScale(Phaser.Math.FloatBetween(2, 5)).setAlpha(0.4);
-                this.tweens.add({
-                    targets: fh, y: 620, alpha: 0, angle: Phaser.Math.Between(-60, 60),
-                    duration: Phaser.Math.Between(2000, 4000),
-                    onComplete: () => fh.destroy()
-                });
+                const fh = this.add.image(Phaser.Math.Between(50, 750), -10, 'heart').setScale(Phaser.Math.FloatBetween(2, 5)).setAlpha(0.4);
+                this.tweens.add({ targets: fh, y: 620, alpha: 0, angle: Phaser.Math.Between(-60, 60), duration: Phaser.Math.Between(2000, 4000), onComplete: () => fh.destroy() });
             },
             loop: true
         });
@@ -262,7 +221,7 @@ class EndScene extends Phaser.Scene {
             this.registry.set('score', 0);
             this.registry.set('lives', 5);
             this.registry.set('checkpointData', null);
-            this.scene.start('GameScene');
+            this.scene.start('MenuScene');
         });
     }
 }

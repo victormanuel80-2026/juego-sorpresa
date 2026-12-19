@@ -226,6 +226,232 @@ const PETS_DATA = [
         desc: 'Corre en destellos veloces y recarga sus mejillas lanzando chispas.',
         color: '#FFEE58',
         emote: '⚡ ¡Pika!'
+    },
+
+    // WORLD 5: LOS SIMPSON / SPRINGFIELD (Niveles 21-25)
+    {
+        id: 'santashlittlehelper',
+        level: 21,
+        name: 'Ayudante de Santa',
+        world: 'Springfield',
+        animType: 'greyhound_zoom',
+        animLabel: 'Carrera galgo y salto por hueso',
+        desc: 'El fiel galgo de los Simpson corre veloz y salta feliz tras su huesito.',
+        color: '#A16E44',
+        emote: '🦴 ¡Woof!'
+    },
+    {
+        id: 'snowball2',
+        level: 22,
+        name: 'Bola de Nieve II',
+        world: 'Springfield',
+        animType: 'blackcat_pounce_arch',
+        animLabel: 'Lomo erizado y zarpazo felino',
+        desc: 'El gatito negro de Lisa arquea el lomo y lanza zarpazos juguetones.',
+        color: '#424242',
+        emote: '🐈‍⬛ ¡Miau!'
+    },
+    {
+        id: 'spiderpig',
+        level: 23,
+        name: 'Puerco Araña',
+        world: 'Springfield',
+        animType: 'spiderpig_ceiling_walk',
+        animLabel: 'Camina boca arriba en telaraña',
+        desc: 'El cerdito héroe de Homero lanza telaraña y camina de cabeza por el techo.',
+        color: '#FF80AB',
+        emote: '🐷🕸️ ¡Oink!'
+    },
+    {
+        id: 'blinky',
+        level: 24,
+        name: 'Blinky (3 Ojos)',
+        world: 'Springfield',
+        animType: 'three_eye_swim',
+        animLabel: 'Nado radiactivo con 3 ojos',
+        desc: 'El famoso pez naranja de Springfield nada parpadeando sus tres ojos.',
+        color: '#FF7043',
+        emote: '🐟☢️ ¡Glub!'
+    },
+    {
+        id: 'homer_pet',
+        level: 25,
+        name: 'Mini Homero',
+        world: 'Springfield',
+        animType: 'homer_donut_chase',
+        animLabel: 'Persigue y muerde rosquilla rosa',
+        desc: 'Mini Homero persigue babeando una dona rosa flotante: ¡Mmm... rosquillas!',
+        color: '#FDD835',
+        emote: '🍩 ¡D’oh!'
+    },
+
+    // WORLD 6: POKÉMON (Niveles 26-35 - 10 Mascotas Pokémon)
+    {
+        id: 'bulbasaur_pet',
+        level: 26,
+        name: 'Bulbasaur',
+        world: 'Pokémon',
+        animType: 'vine_whip_bloom',
+        animLabel: 'Látigo cepa y esporas solares',
+        desc: 'Saca sus lianas verdes al caminar y su bulbo brilla liberando esporas.',
+        color: '#66BB6A',
+        emote: '🌿 ¡Bulba!'
+    },
+    {
+        id: 'squirtle_pet',
+        level: 27,
+        name: 'Squirtle',
+        world: 'Pokémon',
+        animType: 'shell_spin_splash',
+        animLabel: 'Giro en caparazón y burbujas',
+        desc: 'Gira a toda velocidad dentro de su caparazón salpicando gotitas de agua.',
+        color: '#4FC3F7',
+        emote: '💧 ¡Squirtle!'
+    },
+    {
+        id: 'rattata_pet',
+        level: 28,
+        name: 'Rattata',
+        world: 'Pokémon',
+        animType: 'hyper_fang_dash',
+        animLabel: 'Ataque rápido y mordisqueo',
+        desc: 'Corre haciendo quiebros veloces y mueve sus bigotes con energía.',
+        color: '#AB47BC',
+        emote: '⚡ ¡Ratta!'
+    },
+    {
+        id: 'koffing_pet',
+        level: 29,
+        name: 'Koffing',
+        world: 'Pokémon',
+        animType: 'toxic_puff_float',
+        animLabel: 'Flotación risueña con humo pastel',
+        desc: 'Flota en el aire muy feliz soltando nubecitas moradas inofensivas.',
+        color: '#BA68C8',
+        emote: '💨 ¡Koff!'
+    },
+    {
+        id: 'geodude_pet',
+        level: 30,
+        name: 'Geodude',
+        world: 'Pokémon',
+        animType: 'boulder_flex_hover',
+        animLabel: 'Levita presumiendo sus músculos',
+        desc: 'Flota en el aire golpeando sus puños de roca con chispas minerales.',
+        color: '#A1887F',
+        emote: '🪨 ¡Geo!'
+    },
+    {
+        id: 'voltorb_pet',
+        level: 31,
+        name: 'Voltorb',
+        world: 'Pokémon',
+        animType: 'pokeball_roll_zap',
+        animLabel: 'Rodada 360° y chispazo estático',
+        desc: 'Rueda sin parar como una Pokébola y salta soltando chispitas eléctricas.',
+        color: '#EF5350',
+        emote: '⚡ ¡Volt!'
+    },
+    {
+        id: 'gastly_pet',
+        level: 32,
+        name: 'Gastly',
+        world: 'Pokémon',
+        animType: 'ghost_phase_orbit',
+        animLabel: 'Desvanecimiento fantasma orbital',
+        desc: 'Se vuelve semitransparente flotando en círculos rodeado de niebla espectral.',
+        color: '#7E57C2',
+        emote: '👻 ¡Gas!'
+    },
+    {
+        id: 'machop_pet',
+        level: 33,
+        name: 'Machop',
+        world: 'Pokémon',
+        animType: 'karate_chop_train',
+        animLabel: 'Entrenamiento con golpes karate',
+        desc: 'Practica combinaciones rápidas de puñetazos y patadas con chispas.',
+        color: '#90A4AE',
+        emote: '🥋 ¡Chop!'
+    },
+    {
+        id: 'magmar_pet',
+        level: 34,
+        name: 'Magmar',
+        world: 'Pokémon',
+        animType: 'ember_flare_dance',
+        animLabel: 'Danza ígnea con llamaradas',
+        desc: 'Baila con energía mientras su cola y frente lanzan brasas brillantes.',
+        color: '#FF7043',
+        emote: '🔥 ¡Magmar!'
+    },
+    {
+        id: 'mewtwo_pet',
+        level: 35,
+        name: 'Mewtwo',
+        world: 'Pokémon',
+        animType: 'telekinetic_aura',
+        animLabel: 'Levitación telequinética psíquica',
+        desc: 'Flota majestuoso cruzado de brazos con un aura psíquica violeta.',
+        color: '#CE93D8',
+        emote: '🔮 ¡Psi!'
+    },
+
+    // WORLD 7: JOJO'S BIZARRE ADVENTURE (Niveles 36-40 - 5 Mascotas Stand)
+    {
+        id: 'the_world_pet',
+        level: 36,
+        name: 'Stand: The World',
+        world: "JoJo's",
+        animType: 'time_stop_aura',
+        animLabel: 'Aura dorada y ondas ZA WARUDO',
+        desc: 'Flota con armadura dorada emitiendo anillos temporales de ¡ZA WARUDO!.',
+        color: '#FFD54F',
+        emote: '⏱️ ¡ZA WARUDO!'
+    },
+    {
+        id: 'star_platinum_pet',
+        level: 37,
+        name: 'Stand: Star Platinum',
+        world: "JoJo's",
+        animType: 'ora_punch_flurry',
+        animLabel: 'Ráfaga veloz de puños ¡ORA ORA!',
+        desc: 'Se lanza hacia adelante soltando ráfagas veloces de puños estelares.',
+        color: '#AB47BC',
+        emote: '👊 ¡ORA ORA!'
+    },
+    {
+        id: 'killer_queen_pet',
+        level: 38,
+        name: 'Stand: Killer Queen',
+        world: "JoJo's",
+        animType: 'bomb_click_detonate',
+        animLabel: 'Chasquido detonador rosa-dorado',
+        desc: 'Presiona su pulgar activando chispazos festivos sin causar daño.',
+        color: '#F48FB1',
+        emote: '💥 ¡Click!'
+    },
+    {
+        id: 'gold_experience_pet',
+        level: 39,
+        name: 'Stand: Gold Experience',
+        world: "JoJo's",
+        animType: 'life_bloom_float',
+        animLabel: 'Vuelo dorado con mariposas vivas',
+        desc: 'Levita con brillo dorado invocando mariposas luminosas y flores.',
+        color: '#FFEE58',
+        emote: '🦋 ¡Muda!'
+    },
+    {
+        id: 'king_crimson_pet',
+        level: 40,
+        name: 'Stand: King Crimson',
+        world: "JoJo's",
+        animType: 'time_erase_glitch',
+        animLabel: 'Salto temporal carmesí Epitaph',
+        desc: 'Parpadea saltando en el tiempo con destellos carmesíes de Epitaph.',
+        color: '#EF5350',
+        emote: '👁️ ¡Skip!'
     }
 ];
 
@@ -240,13 +466,14 @@ const PetStorage = {
                 return {
                     unlocked: Array.isArray(parsed.unlocked) ? parsed.unlocked : [],
                     equipped: typeof parsed.equipped === 'string' ? parsed.equipped : null,
-                    highestLevel: typeof parsed.highestLevel === 'number' ? parsed.highestLevel : 1
+                    highestLevel: typeof parsed.highestLevel === 'number' ? parsed.highestLevel : 1,
+                    infiniteBest: typeof parsed.infiniteBest === 'number' ? parsed.infiniteBest : 0
                 };
             }
         } catch (e) {
             // Fallback gracefully if storage is restricted
         }
-        return { unlocked: [], equipped: null, highestLevel: 1 };
+        return { unlocked: [], equipped: null, highestLevel: 1, infiniteBest: 0 };
     },
 
     save(data) {
@@ -254,7 +481,8 @@ const PetStorage = {
             localStorage.setItem(this.STORAGE_KEY, JSON.stringify({
                 unlocked: data.unlocked || [],
                 equipped: data.equipped || null,
-                highestLevel: data.highestLevel || 1
+                highestLevel: data.highestLevel || 1,
+                infiniteBest: data.infiniteBest || 0
             }));
         } catch (e) {
             // Ignore storage errors
@@ -266,10 +494,12 @@ const PetStorage = {
         const unlocked = registry.get('unlockedPets') || saved.unlocked;
         const equipped = registry.has('equippedPet') ? registry.get('equippedPet') : saved.equipped;
         const highestLevel = Math.max(registry.get('highestLevel') || 1, saved.highestLevel || 1);
+        const infiniteBest = Math.max(registry.get('infiniteBest') || 0, saved.infiniteBest || 0);
         registry.set('unlockedPets', unlocked);
         registry.set('equippedPet', equipped);
         registry.set('highestLevel', highestLevel);
-        return { unlocked, equipped, highestLevel };
+        registry.set('infiniteBest', infiniteBest);
+        return { unlocked, equipped, highestLevel, infiniteBest };
     },
 
     unlockForLevel(registry, levelNum) {
@@ -281,14 +511,19 @@ const PetStorage = {
         if (isNew) {
             unlocked.push(pet.id);
         }
-        const highestLevel = Math.max(registry.get('highestLevel') || 1, Math.min(20, levelNum + 1));
+        const highestLevel = Math.max(registry.get('highestLevel') || 1, Math.min(PETS_DATA.length, levelNum + 1));
 
         // Auto-equip newly unlocked pet so the player can immediately enjoy its unique animation
         registry.set('unlockedPets', unlocked);
         registry.set('equippedPet', pet.id);
         registry.set('highestLevel', highestLevel);
 
-        this.save({ unlocked, equipped: pet.id, highestLevel });
+        this.save({
+            unlocked,
+            equipped: pet.id,
+            highestLevel,
+            infiniteBest: registry.get('infiniteBest') || 0
+        });
         return { pet, isNew };
     },
 
@@ -299,8 +534,22 @@ const PetStorage = {
         this.save({
             unlocked,
             equipped: nextEquipped,
-            highestLevel: registry.get('highestLevel') || 1
+            highestLevel: registry.get('highestLevel') || 1,
+            infiniteBest: registry.get('infiniteBest') || 0
         });
         return nextEquipped;
+    },
+
+    updateInfiniteBest(registry, stage) {
+        const prev = registry.get('infiniteBest') || 0;
+        const best = Math.max(prev, stage);
+        registry.set('infiniteBest', best);
+        this.save({
+            unlocked: registry.get('unlockedPets') || [],
+            equipped: registry.get('equippedPet') || null,
+            highestLevel: registry.get('highestLevel') || 1,
+            infiniteBest: best
+        });
+        return best;
     }
 };

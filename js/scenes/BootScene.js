@@ -24,13 +24,17 @@ class BootScene extends Phaser.Scene {
         this.registry.set('score', 0);
         this.registry.set('lives', 5);
         this.registry.set('checkpointData', null);
+        this.registry.set('gameMode', 'story');
+        this.registry.set('infiniteStage', 1);
+        this.registry.set('infiniteLastWorld', null);
+        this.registry.set('infiniteLevelData', null);
 
-        // Load saved pet collection
+        // Load saved pet collection & infinite best
         if (typeof PetStorage !== 'undefined') {
             PetStorage.syncRegistry(this.registry);
         }
 
-        this.scene.start('GameScene');
+        this.scene.start('MenuScene');
     }
 
     // ==================== HELPER ====================
@@ -92,12 +96,18 @@ class BootScene extends Phaser.Scene {
         this.genBonnieGuitar();
         this.genSoundwave();
 
-        // Generate World 3 (Snow), World 4 (Desert), Checkpoints & 20 Pets
+        // Generate Worlds 3-7, Checkpoints & 40 Pets
         if (typeof WorldAndEnemySprites !== 'undefined') {
             WorldAndEnemySprites.generateAll(this);
         }
+        if (typeof World6And7Sprites !== 'undefined') {
+            World6And7Sprites.generateAll(this);
+        }
         if (typeof PetSprites !== 'undefined') {
             PetSprites.generateAll(this);
+        }
+        if (typeof PetSpritesExtra !== 'undefined') {
+            PetSpritesExtra.generateAll(this);
         }
     }
 

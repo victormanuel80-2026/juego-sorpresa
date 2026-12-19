@@ -4,9 +4,26 @@ class GameScene extends Phaser.Scene {
     }
 
     create() {
-        this.levelIdx = (this.registry.get('currentLevel') || 1) - 1;
-        this.levelIdx = Phaser.Math.Clamp(this.levelIdx, 0, LEVEL_DATA.length - 1);
-        this.levelData = LEVEL_DATA[this.levelIdx];
+        this.gameMode = this.registry.get('gameMode') || 'story';
+        this.isInfinite = this.gameMode === 'infinite';
+
+        if (this.isInfinite) {
+            this.infiniteStage = this.registry.get('infiniteStage') || 1;
+            let infData = this.registry.get('infiniteLevelData');
+            if (!infData) {
+                infData = generateInfiniteLevel(this.infiniteStage, this.registry.get('infiniteLastWorld'));
+                this.registry.set('infiniteLevelData', infData);
+                this.registry.set('infiniteLastWorld', infData.world);
+            }
+            this.levelData = infData;
+            this.levelIdx = Math.min(this.infiniteStage - 1, 39);
+            this.levelKey = 'inf_' + this.infiniteStage;
+        } else {
+            this.levelIdx = Phaser.Math.Clamp((this.registry.get('currentLevel') || 1) - 1, 0, LEVEL_DATA.length - 1);
+            this.levelData = LEVEL_DATA[this.levelIdx];
+            this.levelKey = 'story_' + (this.levelIdx + 1);
+        }
+
         this.score = this.registry.get('score') || 0;
         this.lives = this.registry.get('lives');
         if (typeof this.lives !== 'number') {
@@ -14,16 +31,24 @@ class GameScene extends Phaser.Scene {
             this.registry.set('lives', 5);
         }
 
-        this.world = this.levelData.world; // 1=Primavera, 2=Parque, 3=Nieve, 4=Desierto
+        this.world = this.levelData.world; // 1..7
         this.isWorld1 = this.world === 1;
         this.isDead = false;
 
-        // Squirrel power state
+        // Power-ups state
         this.squirrelPower = false;
         this.flyEnergy = 0;
         this.maxFlyEnergy = 100;
         this.flutterLeft = 0;
+
+        this.standPower = false;
+        this.standEnergy = 0;
+        this.maxStandEnergy = 100;
+        this.standAttackCooldown = 0;
+        this.playerStandSprite = null;
+
         this.prevJump = false;
+        this.prevAttack = false;
         this.playerStunned = false;
 
         // Camel mount state (World 4)
@@ -33,7 +58,6 @@ class GameScene extends Phaser.Scene {
         this.camelWalkFrame = 0;
         this.camelHintCooldown = 0;
 
-        // Invulnerability window after respawn / shield break
         this.invulnerableTimer = 0;
 
         const levelW = this.levelData.goalX + 400;
@@ -41,7 +65,7 @@ class GameScene extends Phaser.Scene {
         // ============ SAFE ZONES & GAPS ============
         const cpList = this.levelData.checkpoints || [];
         const isTileProtected = (tileIdx) => {
-            if (tileIdx <= 5) return true; // Start zone
+            if (tileIdx <= 5) return true;
             const goalTile = Math.floor(this.levelData.goalX / 32);
             if (Math.abs(tileIdx - goalTile) <= 3) return true;
             for (let c = 0; c < cpList.length; c++) {
@@ -52,10 +76,9 @@ class GameScene extends Phaser.Scene {
         };
 
         this.gaps = [];
-        if (this.levelIdx >= 2) {
-            const numGaps = Math.min(this.levelIdx - 1, 4);
+        if (this.levelIdx >= 2 || this.isInfinite) {
+            const numGaps = Math.min(Math.max(1, this.levelIdx - 1), 4);
             for (let g = 0; g < numGaps; g++) {
-                // Deterministic spread per level so checkpoint respawn stays consistent
                 const minTile = 10 + g * 18;
                 const maxTile = Math.min(Math.floor(this.levelData.goalX / 32) - 6, minTile + 8);
                 if (minTile >= maxTile) continue;
@@ -71,31 +94,25 @@ class GameScene extends Phaser.Scene {
             }
         }
 
-        // ============ BACKGROUND ============
+        // ============ BACKGROUND & WORLD ============
         this.createBackground(levelW);
-
-        // ============ PLATFORMS ============
         this.platforms = this.physics.add.staticGroup();
         this.createGround(levelW);
         this.createPlatforms();
-
-        // ============ GROUND DECORATIONS ============
         this.createWorldDecor(levelW);
 
-        // ============ QUESTION BLOCKS ============
+        // ============ QUESTION BLOCKS & CHECKPOINTS ============
         this.qblocksGroup = this.physics.add.staticGroup();
         this.createQBlocks();
 
-        // ============ CHECKPOINTS ============
         this.checkpointsGroup = this.physics.add.staticGroup();
         this.createCheckpoints();
 
-        // ============ PLAYER SPAWN (CHECKPOINT AWARE) ============
+        // ============ PLAYER SPAWN ============
         const cpData = this.registry.get('checkpointData');
-        const currentLevelNum = this.levelIdx + 1;
         let spawnX = 60;
         let spawnY = 400;
-        if (cpData && cpData.level === currentLevelNum) {
+        if (cpData && cpData.key === this.levelKey) {
             spawnX = cpData.x;
             spawnY = cpData.y;
             this.invulnerableTimer = 1500;
@@ -112,14 +129,13 @@ class GameScene extends Phaser.Scene {
         // ============ PET FOLLOWER ============
         this.createPetFollower();
 
-        // ============ HEARTS ============
+        // ============ ENTITIES ============
         this.heartsGroup = this.physics.add.group();
         this.createHearts();
 
-        // ============ ENEMIES & CAMELS ============
         this.enemiesGroup = this.physics.add.group();
         this.camelsGroup = this.physics.add.group();
-        this.createEnemies();
+        this.createEnemies(spawnX);
 
         // ============ PROJECTILES & HAZARDS ============
         this.balloonsGroup = this.physics.add.group();
@@ -128,6 +144,16 @@ class GameScene extends Phaser.Scene {
         this.venomDropsGroup = this.physics.add.group();
         this.venomPuddlesGroup = this.physics.add.staticGroup();
         this.stingerBoltsGroup = this.physics.add.group();
+        this.rakesGroup = this.physics.add.group();
+        this.nuclearOrbsGroup = this.physics.add.group();
+        this.piesGroup = this.physics.add.group();
+        this.pelletsGroup = this.physics.add.group();
+        this.alienRaysGroup = this.physics.add.group();
+
+        // World 6 & 7 projectile groups + Player Stand fists
+        this.enemyDirectProjectiles = this.physics.add.group(); // straight/aimed bullets (leaves, shadow balls, karate waves, knives, ora waves, slashes, butterflies)
+        this.enemyArcProjectiles = this.physics.add.group();    // gravity/bouncing projectiles (water pulse, rocks, fireballs, bombs)
+        this.standFistsGroup = this.physics.add.group();
 
         // ============ GOAL ============
         this.goal = this.physics.add.sprite(this.levelData.goalX, 440, 'goal');
@@ -141,28 +167,60 @@ class GameScene extends Phaser.Scene {
         this.physics.add.collider(this.enemiesGroup, this.platforms);
         this.physics.add.collider(this.camelsGroup, this.platforms);
         this.physics.add.collider(this.player, this.qblocksGroup, this.hitQBlock, null, this);
-        this.physics.add.collider(this.cupcakesGroup, this.platforms, this.hitCupcakePlatform, null, this);
+
+        this.physics.add.collider(this.cupcakesGroup, this.platforms, (c) => c.destroy(), null, this);
         this.physics.add.collider(this.snowballsGroup, this.platforms, this.hitSnowballPlatform, null, this);
         this.physics.add.collider(this.venomDropsGroup, this.platforms, this.hitVenomPlatform, null, this);
         this.physics.add.collider(this.stingerBoltsGroup, this.platforms, (b) => b.destroy(), null, this);
+        this.physics.add.collider(this.rakesGroup, this.platforms, this.hitRakePlatform, null, this);
+        this.physics.add.collider(this.nuclearOrbsGroup, this.platforms, this.hitNuclearOrbPlatform, null, this);
+        this.physics.add.collider(this.piesGroup, this.platforms, this.hitPiePlatform, null, this);
+        this.physics.add.collider(this.pelletsGroup, this.platforms, (p) => p.destroy(), null, this);
+        this.physics.add.collider(this.alienRaysGroup, this.platforms, (r) => r.destroy(), null, this);
+        this.physics.add.collider(this.enemyDirectProjectiles, this.platforms, (p) => { if (!p.ignorePlatform) p.destroy(); }, null, this);
+        this.physics.add.collider(this.enemyArcProjectiles, this.platforms, this.hitArcProjPlatform, null, this);
 
+        // Player overlaps
         this.physics.add.overlap(this.player, this.checkpointsGroup, this.activateCheckpoint, null, this);
         this.physics.add.overlap(this.player, this.heartsGroup, this.collectHeart, null, this);
         this.physics.add.overlap(this.player, this.enemiesGroup, this.hitEnemy, null, this);
         this.physics.add.overlap(this.player, this.camelsGroup, this.interactCamel, null, this);
-        this.physics.add.overlap(this.player, this.balloonsGroup, this.hitBalloon, null, this);
-        this.physics.add.overlap(this.player, this.cupcakesGroup, this.hitCupcake, null, this);
+        this.physics.add.overlap(this.player, this.balloonsGroup, this.hitProjectile, null, this);
+        this.physics.add.overlap(this.player, this.cupcakesGroup, this.hitProjectile, null, this);
         this.physics.add.overlap(this.player, this.snowballsGroup, this.hitProjectile, null, this);
         this.physics.add.overlap(this.player, this.venomDropsGroup, this.hitProjectile, null, this);
         this.physics.add.overlap(this.player, this.venomPuddlesGroup, this.hitVenomPuddle, null, this);
         this.physics.add.overlap(this.player, this.stingerBoltsGroup, this.hitProjectile, null, this);
+        this.physics.add.overlap(this.player, this.rakesGroup, this.hitProjectile, null, this);
+        this.physics.add.overlap(this.player, this.nuclearOrbsGroup, this.hitProjectile, null, this);
+        this.physics.add.overlap(this.player, this.piesGroup, this.hitProjectile, null, this);
+        this.physics.add.overlap(this.player, this.pelletsGroup, this.hitProjectile, null, this);
+        this.physics.add.overlap(this.player, this.alienRaysGroup, this.hitProjectile, null, this);
+        this.physics.add.overlap(this.player, this.enemyDirectProjectiles, this.hitProjectile, null, this);
+        this.physics.add.overlap(this.player, this.enemyArcProjectiles, this.hitProjectile, null, this);
         this.physics.add.overlap(this.player, this.goal, this.winLevel, null, this);
+
+        // Stand ORA Fists vs Enemies & Projectiles!
+        this.physics.add.overlap(this.standFistsGroup, this.enemiesGroup, this.standPunchEnemy, null, this);
+        const enemyProjGroups = [
+            this.balloonsGroup, this.cupcakesGroup, this.snowballsGroup, this.venomDropsGroup,
+            this.stingerBoltsGroup, this.rakesGroup, this.nuclearOrbsGroup, this.piesGroup,
+            this.pelletsGroup, this.alienRaysGroup, this.enemyDirectProjectiles, this.enemyArcProjectiles
+        ];
+        enemyProjGroups.forEach(grp => {
+            this.physics.add.overlap(this.standFistsGroup, grp, (fist, proj) => {
+                if (proj && proj.active) {
+                    PetAnimator.spawnSpark(this, proj.x, proj.y, 0xEA80FC, 0, -15, 250);
+                    proj.destroy();
+                }
+            });
+        });
 
         // ============ CAMERA ============
         this.cameras.main.setBounds(0, 0, levelW, 600);
         this.physics.world.setBounds(0, 0, levelW, 600);
         this.cameras.main.startFollow(this.player, true, 0.08, 0.08);
-        if (cpData && cpData.level === currentLevelNum) {
+        if (cpData && cpData.key === this.levelKey) {
             this.cameras.main.centerOn(spawnX, spawnY);
         }
 
@@ -177,25 +235,21 @@ class GameScene extends Phaser.Scene {
             down: Phaser.Input.Keyboard.KeyCodes.S,
             right: Phaser.Input.Keyboard.KeyCodes.D,
             space: Phaser.Input.Keyboard.KeyCodes.SPACE,
-            pets: Phaser.Input.Keyboard.KeyCodes.M
+            attackF: Phaser.Input.Keyboard.KeyCodes.F,
+            attackX: Phaser.Input.Keyboard.KeyCodes.X,
+            shift: Phaser.Input.Keyboard.KeyCodes.SHIFT
         });
 
         this.input.keyboard.on('keydown-M', () => this.openPetAlbum());
-
-        // Refresh pet when returning from PetScene
-        this.events.on('resume', () => {
-            this.refreshPetAfterAlbum();
-        });
+        this.events.on('resume', () => this.refreshPetAfterAlbum());
 
         this.heartTimer = 0;
         this.checkpointAnimTimer = 0;
     }
 
-    // ==================== BACKGROUND ====================
+    // ==================== BACKGROUNDS (WORLDS 1-7) ====================
     createBackground(levelW) {
-        const skyGradient = this.add.graphics();
-        skyGradient.setScrollFactor(0);
-        skyGradient.setDepth(-10);
+        const skyGradient = this.add.graphics().setScrollFactor(0).setDepth(-10);
 
         if (this.world === 1) {
             skyGradient.fillGradientStyle(0x87CEEB, 0x87CEEB, 0xB0E0FF, 0xB0E0FF, 1);
@@ -210,37 +264,41 @@ class GameScene extends Phaser.Scene {
             this.createClouds();
             this.createParkDecor(levelW);
         } else if (this.world === 3) {
-            // World 3: NIEVE (Arctic sky + Aurora Borealis + Snowy Mountains + Snowfall)
             skyGradient.fillGradientStyle(0x0B1D3A, 0x0B1D3A, 0x56A3E6, 0xCFEFFF, 1);
             skyGradient.fillRect(0, 0, 800, 600);
             this.createSnowWorldBackdrop(levelW);
-        } else {
-            // World 4: DESIERTO (Golden sunset + Sun + Pyramids + Dunes + Sandstorm & Tumbleweeds)
+        } else if (this.world === 4) {
             skyGradient.fillGradientStyle(0xE65100, 0xE65100, 0xFFB74D, 0xFFE082, 1);
             skyGradient.fillRect(0, 0, 800, 600);
             this.createDesertWorldBackdrop(levelW);
+        } else if (this.world === 5) {
+            skyGradient.fillGradientStyle(0x2EA6FF, 0x2EA6FF, 0x7FD6FF, 0xD2F4FF, 1);
+            skyGradient.fillRect(0, 0, 800, 600);
+            this.createSimpsonWorldBackdrop(levelW);
+        } else if (this.world === 6) {
+            skyGradient.fillGradientStyle(0x29B6F6, 0x29B6F6, 0x81D4FA, 0xC8E6C9, 1);
+            skyGradient.fillRect(0, 0, 800, 600);
+            this.createPokemonWorldBackdrop(levelW);
+        } else {
+            // World 7: JoJo's Bizarre Adventure (Vibrant violet-magenta to golden twilight!)
+            skyGradient.fillGradientStyle(0x311B92, 0x4A148C, 0xCE93D8, 0xFFD54F, 1);
+            skyGradient.fillRect(0, 0, 800, 600);
+            this.createJoJoWorldBackdrop(levelW);
         }
     }
 
     createParallaxImages(bgKey) {
-        this.bgFar = this.add.tileSprite(0, 0, 800, 600, bgKey)
-            .setOrigin(0, 0).setScrollFactor(0).setAlpha(0.6).setDepth(-9);
-        this.bgMain = this.add.tileSprite(0, 0, 800, 600, bgKey)
-            .setOrigin(0, 0).setScrollFactor(0).setDepth(-8);
+        this.bgFar = this.add.tileSprite(0, 0, 800, 600, bgKey).setOrigin(0, 0).setScrollFactor(0).setAlpha(0.6).setDepth(-9);
+        this.bgMain = this.add.tileSprite(0, 0, 800, 600, bgKey).setOrigin(0, 0).setScrollFactor(0).setDepth(-8);
     }
 
     createClouds(tintColor) {
         this.clouds = [];
         for (let i = 0; i < 10; i++) {
-            const cx = Phaser.Math.Between(-100, 900);
-            const cy = Phaser.Math.Between(35, 180);
-            const cloud = this.add.image(cx, cy, 'cloud');
-            cloud.setScale(Phaser.Math.FloatBetween(2, 4.8));
-            cloud.setAlpha(Phaser.Math.FloatBetween(0.3, 0.7));
+            const cloud = this.add.image(Phaser.Math.Between(-100, 900), Phaser.Math.Between(35, 180), 'cloud');
+            cloud.setScale(Phaser.Math.FloatBetween(2, 4.8)).setAlpha(Phaser.Math.FloatBetween(0.3, 0.7)).setScrollFactor(0).setDepth(-5);
             if (tintColor) cloud.setTint(tintColor);
-            cloud.setScrollFactor(0);
             cloud.cloudSpeed = Phaser.Math.FloatBetween(0.08, 0.25);
-            cloud.setDepth(-5);
             this.clouds.push(cloud);
         }
     }
@@ -250,24 +308,17 @@ class GameScene extends Phaser.Scene {
         for (let i = 0; i < Math.floor(levelW / 140); i++) {
             const tx = i * 140 + Phaser.Math.Between(20, 80);
             const ty = Phaser.Math.Between(400, 440);
-            treesG.fillStyle(0x1B5E20, 0.25);
-            treesG.fillRect(tx, ty - 25, 5, 25);
-            treesG.fillStyle(0x2E7D32, 0.2);
-            treesG.fillCircle(tx + 2, ty - 35, Phaser.Math.Between(12, 20));
+            treesG.fillStyle(0x1B5E20, 0.25).fillRect(tx, ty - 25, 5, 25);
+            treesG.fillStyle(0x2E7D32, 0.2).fillCircle(tx + 2, ty - 35, Phaser.Math.Between(12, 20));
         }
-
         this.petals = [];
         const colors = [0xFF69B4, 0xFFB6C1, 0xFF1493, 0xFFDAB9, 0xFFC0CB];
         for (let i = 0; i < 25; i++) {
-            const petal = this.add.circle(
-                Phaser.Math.Between(0, 800),
-                Phaser.Math.Between(-50, 600),
-                Phaser.Math.Between(1, 3),
-                colors[i % 5]
-            ).setScrollFactor(0).setAlpha(Phaser.Math.FloatBetween(0.3, 0.7)).setDepth(3);
-            petal.petalSpeed = Phaser.Math.FloatBetween(0.2, 0.6);
-            petal.petalDrift = Phaser.Math.FloatBetween(-0.3, 0.3);
-            this.petals.push(petal);
+            const p = this.add.circle(Phaser.Math.Between(0, 800), Phaser.Math.Between(-50, 600), Phaser.Math.Between(1, 3), colors[i % 5])
+                .setScrollFactor(0).setAlpha(Phaser.Math.FloatBetween(0.3, 0.7)).setDepth(3);
+            p.petalSpeed = Phaser.Math.FloatBetween(0.2, 0.6);
+            p.petalDrift = Phaser.Math.FloatBetween(-0.3, 0.3);
+            this.petals.push(p);
         }
     }
 
@@ -276,151 +327,103 @@ class GameScene extends Phaser.Scene {
         for (let i = 0; i < Math.floor(levelW / 150); i++) {
             const tx = i * 150 + Phaser.Math.Between(20, 80);
             const ty = Phaser.Math.Between(390, 430);
-            silG.fillStyle(0x1a0e08, 0.3);
-            silG.fillRect(tx, ty - 20, 6, 20);
+            silG.fillStyle(0x1a0e08, 0.3).fillRect(tx, ty - 20, 6, 20);
             silG.fillCircle(tx + 3, ty - 30, Phaser.Math.Between(10, 18));
         }
-
         this.fireflies = [];
         for (let i = 0; i < 20; i++) {
-            const ff = this.add.circle(
-                Phaser.Math.Between(0, 800),
-                Phaser.Math.Between(100, 500),
-                Phaser.Math.Between(1, 2),
-                0xFFFF88
-            ).setScrollFactor(0).setAlpha(0).setDepth(3);
+            const ff = this.add.circle(Phaser.Math.Between(0, 800), Phaser.Math.Between(100, 500), Phaser.Math.Between(1, 2), 0xFFFF88)
+                .setScrollFactor(0).setAlpha(0).setDepth(3);
             ff.ffPhase = Phaser.Math.FloatBetween(0, Math.PI * 2);
             ff.ffSpeed = Phaser.Math.FloatBetween(0.01, 0.03);
             ff.ffDriftX = Phaser.Math.FloatBetween(-0.2, 0.2);
             ff.ffDriftY = Phaser.Math.FloatBetween(-0.15, 0.15);
             this.fireflies.push(ff);
         }
-
         const numTiles = Math.ceil(levelW / 32) + 2;
         for (let i = 0; i < Math.floor(levelW / 400); i++) {
             const targetTileIdx = Math.floor((200 + i * 400) / 32);
             let actualTileIdx = targetTileIdx;
             let offset = 0;
             while (offset < 10) {
-                const checkLeft = targetTileIdx - offset;
-                const checkRight = targetTileIdx + offset;
-                if (checkLeft > 2 && !this.gaps.includes(checkLeft) && !this.gaps.includes(checkLeft - 1) && !this.gaps.includes(checkLeft + 1)) {
-                    actualTileIdx = checkLeft;
-                    break;
+                const checkL = targetTileIdx - offset;
+                const checkR = targetTileIdx + offset;
+                if (checkL > 2 && !this.gaps.includes(checkL) && !this.gaps.includes(checkL - 1) && !this.gaps.includes(checkL + 1)) {
+                    actualTileIdx = checkL; break;
                 }
-                if (checkRight < numTiles - 2 && !this.gaps.includes(checkRight) && !this.gaps.includes(checkRight - 1) && !this.gaps.includes(checkRight + 1)) {
-                    actualTileIdx = checkRight;
-                    break;
+                if (checkR < numTiles - 2 && !this.gaps.includes(checkR) && !this.gaps.includes(checkR - 1) && !this.gaps.includes(checkR + 1)) {
+                    actualTileIdx = checkR; break;
                 }
                 offset++;
             }
             const lx = actualTileIdx * 32 + 16;
-            this.add.rectangle(lx, 490, 4, 80, 0x555555).setScrollFactor(1).setDepth(-7);
-            this.add.circle(lx, 450, 6, 0xFFD700, 0.5).setScrollFactor(1).setDepth(-7);
-            this.add.circle(lx, 452, 20, 0xFFD700, 0.1).setScrollFactor(1).setDepth(-7);
+            this.add.rectangle(lx, 490, 4, 80, 0x555555).setDepth(-7);
+            this.add.circle(lx, 450, 6, 0xFFD700, 0.5).setDepth(-7);
+            this.add.circle(lx, 452, 20, 0xFFD700, 0.1).setDepth(-7);
         }
     }
 
     createSnowWorldBackdrop(levelW) {
-        // Twinkling arctic stars
         this.snowStars = [];
         for (let i = 0; i < 35; i++) {
-            const star = this.add.circle(
-                Phaser.Math.Between(10, 790),
-                Phaser.Math.Between(55, 220),
-                Phaser.Math.FloatBetween(1, 2),
-                0xFFFFFF, 0.6
-            ).setScrollFactor(0).setDepth(-9);
-            star.phase = Phaser.Math.FloatBetween(0, Math.PI * 2);
-            this.snowStars.push(star);
+            const s = this.add.circle(Phaser.Math.Between(10, 790), Phaser.Math.Between(55, 220), Phaser.Math.FloatBetween(1, 2), 0xFFFFFF, 0.6)
+                .setScrollFactor(0).setDepth(-9);
+            s.phase = Phaser.Math.FloatBetween(0, Math.PI * 2);
+            this.snowStars.push(s);
         }
-
-        // Animated Aurora Borealis ribbons
         this.auroraG = this.add.graphics().setScrollFactor(0).setDepth(-8);
 
-        // Far snowy mountains (slow parallax)
         const farMt = this.add.graphics().setScrollFactor(0.15).setDepth(-7);
         for (let x = -50; x < levelW * 0.35 + 400; x += 180) {
             const h = Phaser.Math.Between(160, 250);
-            farMt.fillStyle(0x5C8BB8, 0.7);
-            farMt.fillTriangle(x, 550, x + 110, 550 - h, x + 220, 550);
-            // Snow cap
-            farMt.fillStyle(0xE1F5FE, 0.85);
-            farMt.fillTriangle(x + 70, 550 - h * 0.64, x + 110, 550 - h, x + 150, 550 - h * 0.64);
+            farMt.fillStyle(0x5C8BB8, 0.7).fillTriangle(x, 550, x + 110, 550 - h, x + 220, 550);
+            farMt.fillStyle(0xE1F5FE, 0.85).fillTriangle(x + 70, 550 - h * 0.64, x + 110, 550 - h, x + 150, 550 - h * 0.64);
         }
-
-        // Closer icy hills (medium parallax)
         const midMt = this.add.graphics().setScrollFactor(0.35).setDepth(-6);
         for (let x = 0; x < levelW * 0.55 + 400; x += 140) {
             const h = Phaser.Math.Between(100, 170);
-            midMt.fillStyle(0x7FB3D5, 0.8);
-            midMt.fillTriangle(x, 550, x + 85, 550 - h, x + 170, 550);
-            midMt.fillStyle(0xFFFFFF, 0.9);
-            midMt.fillTriangle(x + 52, 550 - h * 0.62, x + 85, 550 - h, x + 118, 550 - h * 0.62);
+            midMt.fillStyle(0x7FB3D5, 0.8).fillTriangle(x, 550, x + 85, 550 - h, x + 170, 550);
+            midMt.fillStyle(0xFFFFFF, 0.9).fillTriangle(x + 52, 550 - h * 0.62, x + 85, 550 - h, x + 118, 550 - h * 0.62);
         }
-
         this.createClouds(0xE1F5FE);
 
-        // Animated falling snowflakes (foreground & mid)
         this.snowflakes = [];
         for (let i = 0; i < 45; i++) {
-            const flake = this.add.image(
-                Phaser.Math.Between(0, 800),
-                Phaser.Math.Between(-20, 600),
-                'snowflake'
-            ).setScrollFactor(0).setDepth(i % 3 === 0 ? 4 : -4);
-            flake.setScale(Phaser.Math.FloatBetween(0.7, 1.8));
-            flake.setAlpha(Phaser.Math.FloatBetween(0.4, 0.9));
-            flake.fallSpeed = Phaser.Math.FloatBetween(0.5, 1.5);
-            flake.swayPhase = Phaser.Math.FloatBetween(0, Math.PI * 2);
-            this.snowflakes.push(flake);
+            const f = this.add.image(Phaser.Math.Between(0, 800), Phaser.Math.Between(-20, 600), 'snowflake')
+                .setScrollFactor(0).setDepth(i % 3 === 0 ? 4 : -4);
+            f.setScale(Phaser.Math.FloatBetween(0.7, 1.8)).setAlpha(Phaser.Math.FloatBetween(0.4, 0.9));
+            f.fallSpeed = Phaser.Math.FloatBetween(0.5, 1.5);
+            f.swayPhase = Phaser.Math.FloatBetween(0, Math.PI * 2);
+            this.snowflakes.push(f);
         }
     }
 
     createDesertWorldBackdrop(levelW) {
-        // Animated blazing desert sun + pulsing halo
         this.desertSunHalo = this.add.circle(670, 125, 62, 0xFFE082, 0.28).setScrollFactor(0).setDepth(-9);
         this.desertSun = this.add.circle(670, 125, 38, 0xFFF176, 0.95).setScrollFactor(0).setDepth(-9);
 
-        // Distant pyramids (slow parallax)
         const pyrG = this.add.graphics().setScrollFactor(0.18).setDepth(-7);
         for (let x = 60; x < levelW * 0.4 + 400; x += 320) {
             const h = Phaser.Math.Between(130, 190);
             const w = h * 1.4;
-            // Lit side
-            pyrG.fillStyle(0xE6A14A, 0.85);
-            pyrG.fillTriangle(x, 550, x + w * 0.5, 550 - h, x + w * 0.6, 550);
-            // Shadow side
-            pyrG.fillStyle(0xB86E22, 0.85);
-            pyrG.fillTriangle(x + w * 0.5, 550 - h, x + w, 550, x + w * 0.6, 550);
+            pyrG.fillStyle(0xE6A14A, 0.85).fillTriangle(x, 550, x + w * 0.5, 550 - h, x + w * 0.6, 550);
+            pyrG.fillStyle(0xB86E22, 0.85).fillTriangle(x + w * 0.5, 550 - h, x + w, 550, x + w * 0.6, 550);
         }
-
-        // Rolling golden dunes (medium parallax)
         const duneG = this.add.graphics().setScrollFactor(0.35).setDepth(-6);
         for (let x = -80; x < levelW * 0.6 + 400; x += 220) {
-            duneG.fillStyle(0xF5B041, 0.75);
-            duneG.fillEllipse(x + 110, 540, 280, 110);
-            duneG.fillStyle(0xF8C471, 0.5);
-            duneG.fillEllipse(x + 80, 525, 160, 65);
+            duneG.fillStyle(0xF5B041, 0.75).fillEllipse(x + 110, 540, 280, 110);
+            duneG.fillStyle(0xF8C471, 0.5).fillEllipse(x + 80, 525, 160, 65);
         }
-
         this.createClouds(0xFFE0B2);
 
-        // Blowing sand dust particles
         this.sandDust = [];
         for (let i = 0; i < 32; i++) {
-            const dust = this.add.circle(
-                Phaser.Math.Between(0, 800),
-                Phaser.Math.Between(120, 550),
-                Phaser.Math.FloatBetween(1, 2.5),
-                0xFFE082
-            ).setScrollFactor(0).setAlpha(Phaser.Math.FloatBetween(0.25, 0.55)).setDepth(3);
-            dust.dustSpeed = Phaser.Math.FloatBetween(0.9, 2.2);
-            dust.wavePhase = Phaser.Math.FloatBetween(0, Math.PI * 2);
-            this.sandDust.push(dust);
+            const d = this.add.circle(Phaser.Math.Between(0, 800), Phaser.Math.Between(120, 550), Phaser.Math.FloatBetween(1, 2.5), 0xFFE082)
+                .setScrollFactor(0).setAlpha(Phaser.Math.FloatBetween(0.25, 0.55)).setDepth(3);
+            d.dustSpeed = Phaser.Math.FloatBetween(0.9, 2.2);
+            d.wavePhase = Phaser.Math.FloatBetween(0, Math.PI * 2);
+            this.sandDust.push(d);
         }
-
-        // Animated rolling tumbleweeds across screen
         this.tumbleweeds = [];
         for (let i = 0; i < 3; i++) {
             const tw = this.add.image(Phaser.Math.Between(0, 800), 534, 'tumbleweed')
@@ -431,141 +434,214 @@ class GameScene extends Phaser.Scene {
         }
     }
 
+    createSimpsonWorldBackdrop(levelW) {
+        const plantG = this.add.graphics().setScrollFactor(0.18).setDepth(-7);
+        this.simpsonSteamOrigin = [];
+        for (let x = 140; x < levelW * 0.4 + 400; x += 480) {
+            plantG.fillStyle(0xB0BEC5, 0.9).fillRect(x, 340, 72, 210);
+            plantG.fillStyle(0x90A4AE, 0.9).fillRect(x + 48, 340, 24, 210);
+            plantG.fillStyle(0xCFD8DC, 0.9).fillRect(x + 90, 360, 64, 190);
+            plantG.fillStyle(0x90A4AE, 0.9).fillRect(x + 132, 360, 22, 190);
+            this.simpsonSteamOrigin.push({ x: x + 36, y: 335 }, { x: x + 122, y: 355 });
+        }
+        this.simpsonSteam = [];
+        this.simpsonSteamOrigin.forEach(orig => {
+            for (let j = 0; j < 4; j++) {
+                const puff = this.add.circle(orig.x, orig.y - j * 28, 18 + j * 4, j % 2 === 0 ? 0xFFFFFF : 0xCCFF90, 0.35)
+                    .setScrollFactor(0.18).setDepth(-7);
+                puff.baseX = orig.x;
+                puff.baseY = orig.y;
+                puff.life = j * 0.25;
+                this.simpsonSteam.push(puff);
+            }
+        });
+        const townG = this.add.graphics().setScrollFactor(0.35).setDepth(-6);
+        const houseCols = [0xFFCCBC, 0xFFF59D, 0xC5E1A5, 0xB3E5FC, 0xF8BBD0];
+        for (let x = 20; x < levelW * 0.55 + 400; x += 150) {
+            const h = Phaser.Math.Between(80, 120);
+            const col = houseCols[(x / 150) % houseCols.length | 0];
+            townG.fillStyle(col, 0.85).fillRect(x, 548 - h, 100, h);
+            townG.fillStyle(0x8D6E63, 0.9).fillTriangle(x - 10, 548 - h, x + 50, 548 - h - 42, x + 110, 548 - h);
+            townG.fillStyle(0xFFEE58, 0.9).fillRect(x + 18, 548 - h + 20, 20, 22).fillRect(x + 62, 548 - h + 20, 20, 22);
+        }
+        this.createClouds();
+        this.simpsonMotes = [];
+        const moteCols = [0x76FF03, 0xFF69B4, 0xFFEE58, 0x4FC3F7];
+        for (let i = 0; i < 28; i++) {
+            const m = this.add.circle(Phaser.Math.Between(0, 800), Phaser.Math.Between(60, 540), Phaser.Math.FloatBetween(1.5, 3), moteCols[i % 4])
+                .setScrollFactor(0).setAlpha(Phaser.Math.FloatBetween(0.35, 0.75)).setDepth(3);
+            m.phase = Phaser.Math.FloatBetween(0, Math.PI * 2);
+            m.speedY = Phaser.Math.FloatBetween(0.25, 0.65);
+            this.simpsonMotes.push(m);
+        }
+    }
+
+    createPokemonWorldBackdrop(levelW) {
+        // Distant Pokemon Stadium / Mt. Silver & lush Kanto rolling hills
+        const farHills = this.add.graphics().setScrollFactor(0.18).setDepth(-7);
+        for (let x = -40; x < levelW * 0.4 + 400; x += 260) {
+            farHills.fillStyle(0x66BB6A, 0.75).fillEllipse(x + 130, 535, 320, 180);
+            // Pokemon Center / Gym dome silhouette
+            farHills.fillStyle(0xEF5350, 0.75).fillEllipse(x + 120, 465, 64, 34);
+            farHills.fillStyle(0xFFFFFF, 0.8).fillRect(x + 92, 465, 56, 30);
+        }
+        const midHills = this.add.graphics().setScrollFactor(0.35).setDepth(-6);
+        for (let x = -60; x < levelW * 0.55 + 400; x += 190) {
+            midHills.fillStyle(0x43A047, 0.85).fillEllipse(x + 95, 545, 240, 120);
+        }
+        this.createClouds();
+        this.pokeSpores = [];
+        for (let i = 0; i < 24; i++) {
+            const sp = this.add.circle(Phaser.Math.Between(0, 800), Phaser.Math.Between(80, 550), Phaser.Math.FloatBetween(1.5, 3), i % 2 === 0 ? 0xFFEE58 : 0xA5D6A7)
+                .setScrollFactor(0).setAlpha(0.55).setDepth(3);
+            sp.phase = Phaser.Math.FloatBetween(0, Math.PI * 2);
+            sp.speedY = Phaser.Math.FloatBetween(0.2, 0.5);
+            this.pokeSpores.push(sp);
+        }
+    }
+
+    createJoJoWorldBackdrop(levelW) {
+        // Stylized golden Cairo / Morioh skyline & clocktower
+        this.jojoSun = this.add.circle(660, 145, 48, 0xFFD54F, 0.85).setScrollFactor(0).setDepth(-9);
+        const cityG = this.add.graphics().setScrollFactor(0.22).setDepth(-7);
+        for (let x = 0; x < levelW * 0.4 + 400; x += 160) {
+            const h = Phaser.Math.Between(110, 190);
+            cityG.fillStyle(0x4A148C, 0.85).fillRect(x, 548 - h, 110, h);
+            cityG.fillStyle(0x6A1B9A, 0.85).fillTriangle(x, 548 - h, x + 55, 548 - h - 45, x + 110, 548 - h);
+            cityG.fillStyle(0xFFD54F, 0.85).fillCircle(x + 55, 548 - h + 30, 10);
+        }
+        this.createClouds(0xCE93D8);
+
+        // Floating animated MENACING ("ゴ") aura kanji!
+        this.menacingSprites = [];
+        for (let i = 0; i < 18; i++) {
+            const m = this.add.image(Phaser.Math.Between(30, 770), Phaser.Math.Between(80, 540), 'menacing_kanji')
+                .setScrollFactor(0).setScale(Phaser.Math.FloatBetween(1.6, 2.8)).setAlpha(0.65).setDepth(3);
+            m.phase = Phaser.Math.FloatBetween(0, Math.PI * 2);
+            m.speedY = Phaser.Math.FloatBetween(0.35, 0.75);
+            this.menacingSprites.push(m);
+        }
+    }
+
     // ==================== GROUND DECORATIONS ====================
     createWorldDecor(levelW) {
         const isSafeDecor = (x) => {
             const tileIdx = Math.floor(x / 32);
             return ![tileIdx - 1, tileIdx, tileIdx + 1].some(t => this.gaps.includes(t));
         };
-
         if (this.world === 1) {
             const flowerTypes = ['flower_daisy', 'flower_tulip', 'flower_sunflower', 'flower_rose'];
             for (let i = 0; i < 60; i++) {
                 const fx = Phaser.Math.Between(50, levelW - 50);
                 if (!isSafeDecor(fx)) continue;
-                const flower = this.add.image(fx, 548, flowerTypes[i % 4]);
-                flower.setScale(Phaser.Math.FloatBetween(2, 3.5)).setOrigin(0.5, 1).setDepth(1);
+                this.add.image(fx, 548, flowerTypes[i % 4]).setScale(Phaser.Math.FloatBetween(2, 3.5)).setOrigin(0.5, 1).setDepth(1);
             }
         } else if (this.world === 2) {
             const flowerTypes = ['flower_rose', 'flower_daisy'];
             for (let i = 0; i < 25; i++) {
                 const fx = Phaser.Math.Between(50, levelW - 50);
                 if (!isSafeDecor(fx)) continue;
-                const flower = this.add.image(fx, 548, flowerTypes[i % 2]);
-                flower.setScale(Phaser.Math.FloatBetween(1.5, 2.5)).setOrigin(0.5, 1).setDepth(1).setAlpha(0.7);
+                this.add.image(fx, 548, flowerTypes[i % 2]).setScale(Phaser.Math.FloatBetween(1.5, 2.5)).setOrigin(0.5, 1).setDepth(1).setAlpha(0.7);
             }
         } else if (this.world === 3) {
-            // Snow trees & snowmen
             for (let i = 0; i < 24; i++) {
                 const tx = Phaser.Math.Between(90, levelW - 90);
                 if (!isSafeDecor(tx)) continue;
                 const key = (i % 4 === 0) ? 'snowman' : 'snow_tree';
-                const prop = this.add.image(tx, 548, key);
-                prop.setScale(key === 'snowman' ? 2.5 : Phaser.Math.FloatBetween(2.2, 3.2));
-                prop.setOrigin(0.5, 1).setDepth(-1);
+                this.add.image(tx, 548, key).setScale(key === 'snowman' ? 2.5 : Phaser.Math.FloatBetween(2.2, 3.2)).setOrigin(0.5, 1).setDepth(-1);
             }
-        } else {
-            // Desert cacti & palm trees
+        } else if (this.world === 4) {
             for (let i = 0; i < 26; i++) {
                 const dx = Phaser.Math.Between(90, levelW - 90);
                 if (!isSafeDecor(dx)) continue;
                 const key = (i % 4 === 0) ? 'palm_tree' : 'cactus';
-                const prop = this.add.image(dx, 548, key);
-                prop.setScale(key === 'palm_tree' ? 2.8 : Phaser.Math.FloatBetween(2.0, 2.8));
-                prop.setOrigin(0.5, 1).setDepth(-1);
+                this.add.image(dx, 548, key).setScale(key === 'palm_tree' ? 2.8 : Phaser.Math.FloatBetween(2.0, 2.8)).setOrigin(0.5, 1).setDepth(-1);
+            }
+        } else if (this.world === 5) {
+            for (let i = 0; i < 24; i++) {
+                const sx = Phaser.Math.Between(90, levelW - 90);
+                if (!isSafeDecor(sx)) continue;
+                const key = (i % 3 === 0) ? 'lard_donut' : 'nuclear_barrel';
+                this.add.image(sx, 548, key).setScale(key === 'lard_donut' ? 2.6 : 2.3).setOrigin(0.5, 1).setDepth(-1);
+            }
+        } else if (this.world === 6) {
+            for (let i = 0; i < 32; i++) {
+                const px = Phaser.Math.Between(80, levelW - 80);
+                if (!isSafeDecor(px)) continue;
+                const key = (i % 4 === 0) ? 'pokeball_prop' : 'tall_grass';
+                this.add.image(px, 548, key).setScale(key === 'pokeball_prop' ? 2.2 : 2.4).setOrigin(0.5, 1).setDepth(-1);
+            }
+        } else {
+            for (let i = 0; i < 18; i++) {
+                const jx = Phaser.Math.Between(90, levelW - 90);
+                if (!isSafeDecor(jx)) continue;
+                this.add.image(jx, 510, 'menacing_kanji').setScale(2.3).setAlpha(0.35).setOrigin(0.5, 1).setDepth(-1);
             }
         }
     }
 
-    // ==================== UPDATE PARALLAX & WORLD ANIMATIONS ====================
+    // ==================== PARALLAX & AMBIENT ANIMATIONS ====================
     updateParallax(time, delta) {
         const camX = this.cameras.main.scrollX;
-
         if (this.bgFar) this.bgFar.tilePositionX = camX * 0.1;
         if (this.bgMain) this.bgMain.tilePositionX = camX * 0.3;
 
         if (this.clouds) {
-            this.clouds.forEach(cloud => {
-                cloud.x += cloud.cloudSpeed;
-                if (cloud.x > 900) cloud.x = -100;
+            this.clouds.forEach(c => {
+                c.x += c.cloudSpeed;
+                if (c.x > 900) c.x = -100;
             });
         }
-
         if (this.petals) {
-            this.petals.forEach(petal => {
-                petal.y += petal.petalSpeed;
-                petal.x += petal.petalDrift + Math.sin(petal.y * 0.02) * 0.3;
-                if (petal.y > 620) {
-                    petal.y = -10;
-                    petal.x = Phaser.Math.Between(0, 800);
-                }
+            this.petals.forEach(p => {
+                p.y += p.petalSpeed;
+                p.x += p.petalDrift + Math.sin(p.y * 0.02) * 0.3;
+                if (p.y > 620) { p.y = -10; p.x = Phaser.Math.Between(0, 800); }
             });
         }
-
         if (this.fireflies) {
             this.fireflies.forEach(ff => {
                 ff.ffPhase += ff.ffSpeed;
                 ff.setAlpha(Math.abs(Math.sin(ff.ffPhase)) * 0.6);
                 ff.x += ff.ffDriftX + Math.sin(ff.ffPhase * 0.7) * 0.2;
                 ff.y += ff.ffDriftY + Math.cos(ff.ffPhase * 0.5) * 0.15;
-                if (ff.x > 820) ff.x = -20;
-                if (ff.x < -20) ff.x = 820;
-                if (ff.y > 550) ff.y = 100;
-                if (ff.y < 50) ff.y = 500;
+                if (ff.x > 820) ff.x = -20; if (ff.x < -20) ff.x = 820;
+                if (ff.y > 550) ff.y = 100; if (ff.y < 50) ff.y = 500;
             });
         }
-
-        // World 3 Snow animations: Aurora Borealis + Stars + Snowfall
         if (this.world === 3) {
             if (this.snowStars) {
-                this.snowStars.forEach(s => {
-                    s.phase += delta * 0.003;
-                    s.setAlpha(0.3 + Math.abs(Math.sin(s.phase)) * 0.7);
-                });
+                this.snowStars.forEach(s => { s.phase += delta * 0.003; s.setAlpha(0.3 + Math.abs(Math.sin(s.phase)) * 0.7); });
             }
             if (this.auroraG) {
                 this.auroraG.clear();
                 const t = time * 0.0012;
-                const colors = [0x00E5FF, 0x69F0AE, 0xB388FF];
-                colors.forEach((col, band) => {
-                    this.auroraG.lineStyle(12 - band * 2, col, 0.14);
-                    this.auroraG.beginPath();
+                [0x00E5FF, 0x69F0AE, 0xB388FF].forEach((col, band) => {
+                    this.auroraG.lineStyle(12 - band * 2, col, 0.14).beginPath();
                     for (let x = 0; x <= 800; x += 40) {
                         const y = 90 + band * 26 + Math.sin(x * 0.012 + t + band) * 18;
-                        if (x === 0) this.auroraG.moveTo(x, y);
-                        else this.auroraG.lineTo(x, y);
+                        if (x === 0) this.auroraG.moveTo(x, y); else this.auroraG.lineTo(x, y);
                     }
                     this.auroraG.strokePath();
                 });
             }
             if (this.snowflakes) {
-                this.snowflakes.forEach(flake => {
-                    flake.swayPhase += delta * 0.003;
-                    flake.y += flake.fallSpeed * (delta / 16);
-                    flake.x += Math.sin(flake.swayPhase) * 0.45;
-                    if (flake.y > 610) {
-                        flake.y = -10;
-                        flake.x = Phaser.Math.Between(0, 800);
-                    }
+                this.snowflakes.forEach(f => {
+                    f.swayPhase += delta * 0.003;
+                    f.y += f.fallSpeed * (delta / 16);
+                    f.x += Math.sin(f.swayPhase) * 0.45;
+                    if (f.y > 610) { f.y = -10; f.x = Phaser.Math.Between(0, 800); }
                 });
             }
         }
-
-        // World 4 Desert animations: Pulsing Sun + Windblown Dust + Rolling Tumbleweeds
         if (this.world === 4) {
-            if (this.desertSunHalo) {
-                const pulse = 1 + Math.sin(time * 0.003) * 0.12;
-                this.desertSunHalo.setScale(pulse);
-            }
+            if (this.desertSunHalo) this.desertSunHalo.setScale(1 + Math.sin(time * 0.003) * 0.12);
             if (this.sandDust) {
-                this.sandDust.forEach(dust => {
-                    dust.wavePhase += delta * 0.004;
-                    dust.x += dust.dustSpeed * (delta / 16);
-                    dust.y += Math.sin(dust.wavePhase) * 0.3;
-                    if (dust.x > 820) {
-                        dust.x = -10;
-                        dust.y = Phaser.Math.Between(150, 540);
-                    }
+                this.sandDust.forEach(d => {
+                    d.wavePhase += delta * 0.004;
+                    d.x += d.dustSpeed * (delta / 16);
+                    d.y += Math.sin(d.wavePhase) * 0.3;
+                    if (d.x > 820) { d.x = -10; d.y = Phaser.Math.Between(150, 540); }
                 });
             }
             if (this.tumbleweeds) {
@@ -578,23 +654,54 @@ class GameScene extends Phaser.Scene {
                 });
             }
         }
+        if (this.world === 5) {
+            if (this.simpsonSteam) {
+                this.simpsonSteam.forEach(puff => {
+                    puff.life += delta * 0.0004;
+                    if (puff.life > 1) puff.life -= 1;
+                    puff.y = puff.baseY - puff.life * 115;
+                    puff.x = puff.baseX + Math.sin(puff.life * Math.PI * 2) * 14;
+                    puff.setScale(0.7 + puff.life * 1.1).setAlpha((1 - puff.life) * 0.45);
+                });
+            }
+            if (this.simpsonMotes) {
+                this.simpsonMotes.forEach(m => {
+                    m.phase += delta * 0.003;
+                    m.y -= m.speedY * (delta / 16);
+                    m.x += Math.sin(m.phase) * 0.4;
+                    if (m.y < 55) { m.y = 560; m.x = Phaser.Math.Between(0, 800); }
+                });
+            }
+        }
+        if (this.world === 6 && this.pokeSpores) {
+            this.pokeSpores.forEach(sp => {
+                sp.phase += delta * 0.003;
+                sp.y -= sp.speedY * (delta / 16);
+                sp.x += Math.sin(sp.phase) * 0.35;
+                if (sp.y < 55) { sp.y = 560; sp.x = Phaser.Math.Between(0, 800); }
+            });
+        }
+        if (this.world === 7 && this.menacingSprites) {
+            this.menacingSprites.forEach(m => {
+                m.phase += delta * 0.004;
+                m.y -= m.speedY * (delta / 16);
+                m.x += Math.sin(m.phase) * 0.45;
+                m.setAlpha(0.35 + Math.abs(Math.sin(m.phase)) * 0.5);
+                if (m.y < 55) { m.y = 565; m.x = Phaser.Math.Between(20, 780); }
+            });
+        }
     }
 
-    // ==================== GROUND ====================
+    // ==================== GROUND & PLATFORMS ====================
     createGround(levelW) {
         const tileKeys = {
-            1: 'ground_spring',
-            2: 'ground_park',
-            3: 'ground_snow',
-            4: 'ground_desert'
+            1: 'ground_spring', 2: 'ground_park', 3: 'ground_snow',
+            4: 'ground_desert', 5: 'ground_simpson', 6: 'ground_pokemon', 7: 'ground_jojo'
         };
         const dirtColors = {
-            1: 0x8D6E3F,
-            2: 0x201a30,
-            3: 0x37474F,
-            4: 0x8D4E15
+            1: 0x8D6E3F, 2: 0x201a30, 3: 0x37474F,
+            4: 0x8D4E15, 5: 0x6D4C41, 6: 0x795548, 7: 0x311B92
         };
-
         const tileKey = tileKeys[this.world] || 'ground_spring';
         const dirtColor = dirtColors[this.world] || 0x8D6E3F;
         const numTiles = Math.ceil(levelW / 32) + 2;
@@ -606,34 +713,26 @@ class GameScene extends Phaser.Scene {
             const isGap = this.gaps.includes(i) || this.gaps.includes(i - 1);
             if (isGap) {
                 const pitG = this.add.graphics().setScrollFactor(1).setDepth(-6);
-                pitG.fillStyle(0x000000, 1);
-                pitG.fillRect(i * 32, 548, 32, 100);
+                pitG.fillStyle(0x000000, 1).fillRect(i * 32, 548, 32, 100);
                 continue;
             }
-
             dirtFill.fillRect(i * 32, 548, 32, 100);
             const tile = this.platforms.create(i * 32, 564, tileKey);
-            tile.setScale(2);
-            tile.refreshBody();
+            tile.setScale(2).refreshBody().setDepth(0);
             tile.body.setSize(32, 32);
-            tile.setDepth(0);
         }
     }
 
-    // ==================== PLATFORMS ====================
     createPlatforms() {
         const platKeys = {
-            1: 'plat_spring',
-            2: 'plat_park',
-            3: 'plat_snow',
-            4: 'plat_desert'
+            1: 'plat_spring', 2: 'plat_park', 3: 'plat_snow',
+            4: 'plat_desert', 5: 'plat_simpson', 6: 'plat_pokemon', 7: 'plat_jojo'
         };
         const tileKey = platKeys[this.world] || 'plat_spring';
         this.levelData.platforms.forEach(p => {
             for (let i = 0; i < p[2]; i++) {
                 const plat = this.platforms.create(p[0] + i * 32, p[1], tileKey);
-                plat.setScale(2);
-                plat.refreshBody();
+                plat.setScale(2).refreshBody();
                 plat.body.setSize(32, 16);
             }
         });
@@ -643,15 +742,11 @@ class GameScene extends Phaser.Scene {
     createCheckpoints() {
         const cpList = this.levelData.checkpoints || [];
         const cpData = this.registry.get('checkpointData');
-        const currentLevelNum = this.levelIdx + 1;
-
         cpList.forEach((cpX, idx) => {
-            const alreadyActive = cpData && cpData.level === currentLevelNum && cpData.x >= cpX;
+            const alreadyActive = cpData && cpData.key === this.levelKey && cpData.x >= cpX;
             const cp = this.checkpointsGroup.create(cpX, 518, alreadyActive ? 'checkpoint_on_0' : 'checkpoint_off');
-            cp.setScale(2.5);
-            cp.refreshBody();
+            cp.setScale(2.5).refreshBody().setDepth(2);
             cp.body.setSize(28, 56);
-            cp.setDepth(2);
             cp.activated = !!alreadyActive;
             cp.cpIndex = idx;
         });
@@ -661,140 +756,86 @@ class GameScene extends Phaser.Scene {
         if (cp.activated) return;
         cp.activated = true;
         cp.setTexture('checkpoint_on_0');
+        this.registry.set('checkpointData', { key: this.levelKey, x: cp.x, y: cp.y - 20 });
 
-        const currentLevelNum = this.levelIdx + 1;
-        this.registry.set('checkpointData', {
-            level: currentLevelNum,
-            x: cp.x,
-            y: cp.y - 20
-        });
-
-        // Visual celebration
         const cpText = this.add.text(cp.x, cp.y - 55, '🚩 ¡CHECKPOINT!', {
-            fontSize: '16px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold',
-            stroke: '#000', strokeThickness: 3
+            fontSize: '16px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold', stroke: '#000', strokeThickness: 3
         }).setOrigin(0.5).setDepth(60);
-
-        this.tweens.add({
-            targets: cpText,
-            y: cpText.y - 45,
-            alpha: 0,
-            duration: 1200,
-            ease: 'Power2',
-            onComplete: () => cpText.destroy()
-        });
+        this.tweens.add({ targets: cpText, y: cpText.y - 45, alpha: 0, duration: 1200, onComplete: () => cpText.destroy() });
 
         for (let i = 0; i < 10; i++) {
             const sp = this.add.rectangle(cp.x, cp.y - 10, 5, 5, i % 2 === 0 ? 0xFFD700 : 0xFF69B4).setDepth(55);
             this.tweens.add({
-                targets: sp,
-                x: cp.x + Phaser.Math.Between(-50, 50),
-                y: cp.y - Phaser.Math.Between(20, 70),
-                alpha: 0,
-                duration: 600,
-                onComplete: () => sp.destroy()
+                targets: sp, x: cp.x + Phaser.Math.Between(-50, 50), y: cp.y - Phaser.Math.Between(20, 70),
+                alpha: 0, duration: 600, onComplete: () => sp.destroy()
             });
         }
-
-        if (this.petFollower && this.petData) {
-            this.showPetEmote(this.petData.emote);
-        }
+        if (this.petFollower && this.petData) this.showPetEmote(this.petData.emote);
     }
 
     // ==================== HEARTS ====================
     createHearts() {
         this.levelData.hearts.forEach(h => {
-            const heart = this.heartsGroup.create(h[0], h[1], 'heart');
-            heart.setScale(3);
-            heart.body.setAllowGravity(false);
-            heart.body.setImmovable(true);
+            const heart = this.heartsGroup.create(h[0], h[1], 'heart').setScale(3);
+            heart.body.setAllowGravity(false).setImmovable(true);
             heart.baseY = h[1];
         });
     }
 
     // ==================== ENEMIES & CAMELS ====================
-    createEnemies() {
+    createEnemies(activeSpawnX) {
         const cpList = this.levelData.checkpoints || [];
-        const cpData = this.registry.get('checkpointData');
-        const currentLevelNum = this.levelIdx + 1;
-        const activeSpawnX = (cpData && cpData.level === currentLevelNum) ? cpData.x : 60;
-
         this.levelData.enemies.forEach(e => {
             if (e.type === 'camel') {
                 const camel = this.camelsGroup.create(e.x, 470, 'camel');
-                camel.setScale(2.4);
-                camel.setBounce(0);
-                camel.setCollideWorldBounds(true);
+                camel.setScale(2.4).setBounce(0).setCollideWorldBounds(true).setDepth(4);
                 camel.patrolStart = Math.max(80, e.x - e.patrol);
                 camel.patrolEnd = e.x + e.patrol;
                 camel.setVelocityX(55);
                 camel.direction = 1;
                 camel.walkTimer = 0;
                 camel.walkFrame = 0;
-                camel.setDepth(4);
-                camel.body.setSize(22, 15);
-                camel.body.setOffset(2, 2);
+                camel.body.setSize(22, 15).setOffset(2, 2);
                 return;
             }
 
-            // Ensure enemy does not spawn right on top of player's checkpoint spawn
             let spawnX = e.x;
-            if (Math.abs(spawnX - activeSpawnX) < 110) {
-                spawnX += (spawnX >= activeSpawnX ? 120 : -120);
-            }
+            if (Math.abs(spawnX - activeSpawnX) < 110) spawnX += (spawnX >= activeSpawnX ? 120 : -120);
             for (const cpX of cpList) {
-                if (Math.abs(spawnX - cpX) < 90) {
-                    spawnX = cpX + 110;
-                }
+                if (Math.abs(spawnX - cpX) < 90) spawnX = cpX + 110;
             }
 
             const enemy = this.enemiesGroup.create(spawnX, 430, e.type);
-            enemy.setScale(2.5);
-            enemy.setBounce(0);
-            enemy.setCollideWorldBounds(true);
+            enemy.setScale(2.5).setBounce(0).setCollideWorldBounds(true).setDepth(4);
             enemy.patrolStart = Math.max(100, spawnX - e.patrol);
             enemy.patrolEnd = spawnX + e.patrol;
-            const baseSpeed = 60 + Math.min(this.levelIdx, 12) * 4;
+            const baseSpeed = 60 + Math.min(this.levelIdx, 14) * 3;
             enemy.baseSpeed = baseSpeed;
             enemy.setVelocityX(baseSpeed);
             enemy.direction = 1;
             enemy.enemyType = e.type;
             enemy.walkTimer = 0;
             enemy.walkFrame = 0;
-            enemy.setDepth(4);
+            enemy.attackTimer = Phaser.Math.Between(1400, 2600);
+            enemy.specialCooldown = Phaser.Math.Between(1800, 3200);
+            enemy.isBusy = false;
 
-            // Specific enemy state timers
-            if (e.type === 'balloonboy') {
-                enemy.balloonTimer = Phaser.Math.Between(1000, 3000);
-            } else if (e.type === 'chica') {
-                enemy.cupcakeTimer = Phaser.Math.Between(1500, 3000);
-            } else if (e.type === 'bonnie') {
-                enemy.guitarBlastTimer = 0;
-                enemy.isGuitarBlasting = false;
-            } else if (e.type === 'penguin') {
-                enemy.snowballTimer = Phaser.Math.Between(1500, 2800);
-                enemy.isThrowing = false;
-            } else if (e.type === 'polarbear') {
-                enemy.isCharging = false;
-                enemy.roared = false;
-                enemy.breathTimer = 0;
-                enemy.body.setSize(20, 14);
-                enemy.body.setOffset(2, 1);
+            // Hovering / custom hitbox types
+            if (e.type === 'polarbear') {
+                enemy.isCharging = false; enemy.roared = false;
+                enemy.body.setSize(20, 14).setOffset(2, 1);
             } else if (e.type === 'snake') {
-                enemy.venomTimer = Phaser.Math.Between(1600, 2800);
-                enemy.lungeCooldown = 1200;
-                enemy.isSpitting = false;
-                enemy.isLunging = false;
-                enemy.body.setSize(16, 10);
-                enemy.body.setOffset(2, 3);
+                enemy.lungeCooldown = 1200; enemy.isLunging = false;
+                enemy.body.setSize(16, 10).setOffset(2, 3);
             } else if (e.type === 'scorpion') {
-                enemy.stingTimer = Phaser.Math.Between(1800, 3000);
                 enemy.burrowCooldown = Phaser.Math.Between(2500, 4500);
-                enemy.isStinging = false;
-                enemy.isBurrowed = false;
-                enemy.burrowTimer = 0;
-                enemy.body.setSize(18, 10);
-                enemy.body.setOffset(2, 2);
+                enemy.isBurrowed = false; enemy.burrowTimer = 0;
+                enemy.body.setSize(18, 10).setOffset(2, 2);
+            } else if (e.type === 'kang' || e.type === 'koffing' || e.type === 'gastly' || e.type === 'mewtwo') {
+                enemy.hoverPhase = Phaser.Math.FloatBetween(0, Math.PI * 2);
+                enemy.baseHoverY = e.type === 'mewtwo' ? 410 : 430;
+                enemy.y = enemy.baseHoverY;
+                enemy.body.setAllowGravity(false);
             }
         });
     }
@@ -814,15 +855,8 @@ class GameScene extends Phaser.Scene {
         this.petBaseX = Math.max(20, this.player.x - 46);
         this.petBaseY = this.player.y + 8;
 
-        this.petFollower = this.add.sprite(this.petBaseX, this.petBaseY, `${pet.id}_0`);
-        this.petFollower.setDepth(5);
-        this.petAnimState = {
-            timer: 0,
-            phase: 0,
-            particleTimer: 0,
-            baseScale: 2.3
-        };
-        this.petFollower.setScale(2.3);
+        this.petFollower = this.add.sprite(this.petBaseX, this.petBaseY, `${pet.id}_0`).setDepth(5).setScale(2.3);
+        this.petAnimState = { timer: 0, phase: 0, particleTimer: 0, baseScale: 2.3 };
     }
 
     refreshPetAfterAlbum() {
@@ -841,73 +875,45 @@ class GameScene extends Phaser.Scene {
         if (!this.petFollower || this.petEmoteActive) return;
         this.petEmoteActive = true;
         const t = this.add.text(this.petFollower.x, this.petFollower.y - 28, msg, {
-            fontSize: '12px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
-            stroke: '#000000', strokeThickness: 3
+            fontSize: '12px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold', stroke: '#000000', strokeThickness: 3
         }).setOrigin(0.5).setDepth(60);
-        this.tweens.add({
-            targets: t,
-            y: t.y - 24,
-            alpha: 0,
-            duration: 900,
-            onComplete: () => {
-                t.destroy();
-                this.petEmoteActive = false;
-            }
-        });
+        this.tweens.add({ targets: t, y: t.y - 24, alpha: 0, duration: 900, onComplete: () => { t.destroy(); this.petEmoteActive = false; } });
     }
 
-    // ==================== QUESTION BLOCKS ====================
+    // ==================== QUESTION BLOCKS & POWER-UPS (ARDILLA + STAND!) ====================
     createQBlocks() {
         if (!this.levelData.qblocks) return;
         this.levelData.qblocks.forEach(q => {
-            const block = this.qblocksGroup.create(q[0], q[1], 'qblock');
-            block.setScale(2.5);
+            const block = this.qblocksGroup.create(q[0], q[1], 'qblock').setScale(2.5);
             block.refreshBody();
             block.body.setSize(16, 16);
             block.isHit = false;
-            this.tweens.add({
-                targets: block,
-                y: q[1] - 3,
-                duration: 900,
-                yoyo: true,
-                repeat: -1,
-                ease: 'Sine.easeInOut'
-            });
+            if (this.world === 7) block.setTint(0xE0B0FF); // JoJo Stand Arrow ? blocks glow violet-gold!
+            this.tweens.add({ targets: block, y: q[1] - 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         });
     }
 
     hitQBlock(player, block) {
-        if (block.isHit) return;
-        if (player.body.blocked.up) {
-            block.isHit = true;
-            this.tweens.killTweensOf(block);
-            this.tweens.add({
-                targets: block,
-                y: block.y - 10,
-                duration: 80,
-                yoyo: true,
-                ease: 'Power2',
-                onComplete: () => {
-                    block.setTexture('qblock_hit');
-                    block.refreshBody();
-                }
-            });
+        if (block.isHit || !player.body.blocked.up) return;
+        block.isHit = true;
+        this.tweens.killTweensOf(block);
+        this.tweens.add({
+            targets: block, y: block.y - 10, duration: 80, yoyo: true, ease: 'Power2',
+            onComplete: () => { block.clearTint(); block.setTexture('qblock_hit'); block.refreshBody(); }
+        });
 
-            for (let i = 0; i < 6; i++) {
-                const spark = this.add.rectangle(
-                    block.x + Phaser.Math.Between(-16, 16),
-                    block.y - 10, 4, 4, 0xFFD700
-                );
-                this.tweens.add({
-                    targets: spark,
-                    x: spark.x + Phaser.Math.Between(-40, 40),
-                    y: spark.y + Phaser.Math.Between(-50, -10),
-                    alpha: 0,
-                    duration: 500,
-                    ease: 'Power2',
-                    onComplete: () => spark.destroy()
-                });
-            }
+        for (let i = 0; i < 6; i++) {
+            const spark = this.add.rectangle(block.x + Phaser.Math.Between(-16, 16), block.y - 10, 4, 4, this.world === 7 ? 0xEA80FC : 0xFFD700);
+            this.tweens.add({
+                targets: spark, x: spark.x + Phaser.Math.Between(-40, 40), y: spark.y + Phaser.Math.Between(-50, -10),
+                alpha: 0, duration: 500, onComplete: () => spark.destroy()
+            });
+        }
+
+        // World 7 always awakens Stand Power! Infinite Mode in other worlds has a chance too!
+        if (this.world === 7 || (this.isInfinite && Math.random() < 0.35)) {
+            this.activateStandPower();
+        } else {
             this.activateSquirrelPower();
         }
     }
@@ -920,87 +926,160 @@ class GameScene extends Phaser.Scene {
         this.updateFlyBar();
 
         const pwrText = this.add.text(this.player.x, this.player.y - 60, '🐿️ ¡PODER ARDILLA!', {
-            fontSize: '18px', fill: '#FF8C00', fontFamily: 'Arial', fontStyle: 'bold',
-            stroke: '#000', strokeThickness: 3
-        }).setOrigin(0.5).setScrollFactor(1).setDepth(50);
+            fontSize: '18px', fill: '#FF8C00', fontFamily: 'Arial', fontStyle: 'bold', stroke: '#000', strokeThickness: 3
+        }).setOrigin(0.5).setDepth(50);
+        this.tweens.add({ targets: pwrText, y: pwrText.y - 60, alpha: 0, duration: 1500, onComplete: () => pwrText.destroy() });
+    }
 
-        this.tweens.add({
-            targets: pwrText,
-            y: pwrText.y - 60,
-            alpha: 0,
-            duration: 1500,
-            ease: 'Power2',
-            onComplete: () => pwrText.destroy()
+    activateStandPower() {
+        this.standPower = true;
+        this.standEnergy = this.maxStandEnergy;
+        if (!this.playerStandSprite) {
+            this.playerStandSprite = this.add.sprite(this.player.x - 26, this.player.y - 8, 'player_stand')
+                .setScale(2.4).setAlpha(0.88).setDepth(4);
+        }
+        this.standHUD.setVisible(true);
+        this.updateStandBar();
+        this.cameras.main.flash(250, 180, 70, 255, true);
+
+        const pwrText = this.add.text(this.player.x, this.player.y - 66, '⭐ ¡PODER STAND! (Pulsa B / F)', {
+            fontSize: '16px', fill: '#EA80FC', fontFamily: 'Arial', fontStyle: 'bold', stroke: '#000', strokeThickness: 3
+        }).setOrigin(0.5).setDepth(60);
+        this.tweens.add({ targets: pwrText, y: pwrText.y - 55, alpha: 0, duration: 1600, onComplete: () => pwrText.destroy() });
+    }
+
+    deactivateStandPower() {
+        this.standPower = false;
+        this.standEnergy = 0;
+        if (this.standHUD) this.standHUD.setVisible(false);
+        if (this.playerStandSprite) {
+            this.playerStandSprite.destroy();
+            this.playerStandSprite = null;
+        }
+    }
+
+    fireStandOra() {
+        if (!this.standPower || this.standAttackCooldown > 0 || this.isDead) return;
+        this.standAttackCooldown = 360;
+        this.standEnergy = Math.max(0, this.standEnergy - 8);
+        this.updateStandBar();
+
+        if (this.playerStandSprite) {
+            this.playerStandSprite.setTexture('player_stand_attack');
+            this.time.delayedCall(220, () => {
+                if (this.playerStandSprite && this.standPower) this.playerStandSprite.setTexture('player_stand');
+            });
+        }
+
+        const dir = this.player.flipX ? -1 : 1;
+        [0, 140].forEach((delayMs, idx) => {
+            this.time.delayedCall(delayMs, () => {
+                if (this.isDead || !this.standFistsGroup) return;
+                const fist = this.standFistsGroup.create(this.player.x + dir * 22, this.player.y + (idx === 0 ? -6 : 6), 'ora_fist');
+                fist.setScale(2.5).setDepth(7).setFlipX(dir === -1);
+                fist.body.setAllowGravity(false);
+                fist.setVelocityX(dir * 440);
+                this.time.delayedCall(650, () => { if (fist && fist.active) fist.destroy(); });
+            });
         });
+
+        const oraTxt = this.add.text(this.player.x + dir * 25, this.player.y - 36, '👊 ¡ORA ORA!', {
+            fontSize: '13px', fill: '#EA80FC', fontFamily: 'Arial', fontStyle: 'bold', stroke: '#000', strokeThickness: 3
+        }).setOrigin(0.5).setDepth(55);
+        this.tweens.add({ targets: oraTxt, y: oraTxt.y - 24, alpha: 0, duration: 450, onComplete: () => oraTxt.destroy() });
+
+        if (this.standEnergy <= 0) this.deactivateStandPower();
+    }
+
+    standPunchEnemy(fist, enemy) {
+        if (!enemy || !enemy.active) return;
+        if (fist && fist.active) fist.destroy();
+        this.defeatEnemy(enemy, '+12 👊ORA!', 12, '#EA80FC');
     }
 
     updateFlyBar() {
         if (!this.squirrelHUD) return;
         const pct = this.flyEnergy / this.maxFlyEnergy;
         this.flyBarFill.scaleX = Math.max(0, pct);
-        const col = pct > 0.5 ? 0x44FF44 : pct > 0.25 ? 0xFFCC00 : 0xFF4444;
-        this.flyBarFill.setFillStyle(col);
+        this.flyBarFill.setFillStyle(pct > 0.5 ? 0x44FF44 : pct > 0.25 ? 0xFFCC00 : 0xFF4444);
+    }
+
+    updateStandBar() {
+        if (!this.standHUD) return;
+        const pct = this.standEnergy / this.maxStandEnergy;
+        this.standBarFill.scaleX = Math.max(0, pct);
     }
 
     // ==================== UI ====================
     createUI() {
         const wInfo = WORLD_INFO[this.world] || WORLD_INFO[1];
-        const levelNum = this.levelIdx + 1;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 40;
+        const unlockedCount = (this.registry.get('unlockedPets') || []).length;
 
-        const uiBg = this.add.rectangle(400, 27, 800, 54, 0x000000, 0.45).setScrollFactor(0).setDepth(90);
+        this.add.rectangle(400, 27, 800, 54, 0x000000, 0.48).setScrollFactor(0).setDepth(90);
 
-        this.scoreText = this.add.text(12, 10, '❤️ ' + this.score, {
-            fontSize: '20px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold'
+        this.scoreText = this.add.text(10, 10, '❤️ ' + this.score, {
+            fontSize: '19px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold'
         }).setScrollFactor(0).setDepth(91);
 
-        // Pet Album button
-        const unlockedCount = (this.registry.get('unlockedPets') || []).length;
-        this.petBtn = this.add.text(98, 12, `🐾 ${unlockedCount}/20`, {
-            fontSize: '13px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
-            backgroundColor: '#ad1457', padding: { x: 7, y: 4 }
+        this.petBtn = this.add.text(72, 13, `🐾 ${unlockedCount}/${totalPets}`, {
+            fontSize: '12px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
+            backgroundColor: '#ad1457', padding: { x: 6, y: 4 }
         }).setScrollFactor(0).setDepth(91).setInteractive({ useHandCursor: true });
         this.petBtn.on('pointerdown', () => this.openPetAlbum());
 
-        // World/Level Selector button
-        this.worldBtn = this.add.text(182, 12, '🗺️ Mundos', {
-            fontSize: '13px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
-            backgroundColor: '#1565c0', padding: { x: 7, y: 4 }
+        this.worldBtn = this.add.text(146, 13, '🗺️ Mundos', {
+            fontSize: '12px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
+            backgroundColor: '#1565c0', padding: { x: 6, y: 4 }
         }).setScrollFactor(0).setDepth(91).setInteractive({ useHandCursor: true });
         this.worldBtn.on('pointerdown', () => this.openWorldSelect());
 
-        // Center Title & Subtitle
-        this.add.text(445, 7, `${wInfo.icon} ${wInfo.name} - Nivel ${levelNum}`, {
-            fontSize: '16px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold'
+        const menuBtn = this.add.text(226, 13, '🏠', {
+            fontSize: '12px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
+            backgroundColor: '#4a148c', padding: { x: 6, y: 4 }
+        }).setScrollFactor(0).setDepth(91).setInteractive({ useHandCursor: true });
+        menuBtn.on('pointerdown', () => this.scene.start('MenuScene'));
+
+        const titleLabel = this.isInfinite
+            ? `♾️ Infinito #${this.infiniteStage} • ${wInfo.icon} ${wInfo.name}`
+            : `${wInfo.icon} ${wInfo.name} - Nivel ${this.levelIdx + 1}`;
+        this.add.text(465, 7, titleLabel, {
+            fontSize: '15px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold'
         }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(91);
 
-        this.add.text(445, 31, `"${this.levelData.name}"`, {
+        const subLabel = this.isInfinite
+            ? `🏆 Récord: ${Math.max(this.registry.get('infiniteBest') || 0, this.infiniteStage - 1)}`
+            : `"${this.levelData.name}"`;
+        this.add.text(465, 30, subLabel, {
             fontSize: '11px', fill: '#E0E0E0', fontFamily: 'Arial', fontStyle: 'italic'
         }).setOrigin(0.5, 0).setScrollFactor(0).setAlpha(0.85).setDepth(91);
 
-        // 5 Lives display (top right)
+        // 5 Lives display
         this.lifeIcons = [];
         for (let i = 0; i < this.lives; i++) {
-            const lifeIcon = this.add.image(778 - i * 22, 22, 'heart');
-            lifeIcon.setScale(2.2);
-            lifeIcon.setScrollFactor(0).setDepth(91);
+            const lifeIcon = this.add.image(778 - i * 22, 22, 'heart').setScale(2.2).setScrollFactor(0).setDepth(91);
             this.lifeIcons.push(lifeIcon);
         }
 
         // Squirrel HUD
         this.squirrelHUD = this.add.container(16, 62).setScrollFactor(0).setVisible(false).setDepth(91);
         const sqIcon = this.add.image(7, 7, 'squirrel_icon').setScale(2);
-        const sqLabel = this.add.text(22, 0, '🐿️ ARDILLA', {
-            fontSize: '11px', fill: '#FF8C00', fontFamily: 'Arial', fontStyle: 'bold'
-        });
+        const sqLabel = this.add.text(22, 0, '🐿️ ARDILLA', { fontSize: '11px', fill: '#FF8C00', fontFamily: 'Arial', fontStyle: 'bold' });
         const barBg = this.add.rectangle(22, 16, 80, 8, 0x333333).setOrigin(0, 0.5);
         this.flyBarFill = this.add.rectangle(22, 16, 80, 8, 0x44FF44).setOrigin(0, 0.5);
-        this.flutterText = this.add.text(106, 10, '✈x4', {
-            fontSize: '11px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold'
-        });
+        this.flutterText = this.add.text(106, 10, '✈x4', { fontSize: '11px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold' });
         this.squirrelHUD.add([sqIcon, sqLabel, barBg, this.flyBarFill, this.flutterText]);
 
+        // Stand Power HUD
+        this.standHUD = this.add.container(16, 62).setScrollFactor(0).setVisible(false).setDepth(91);
+        const stIcon = this.add.image(8, 8, 'stand_arrow').setScale(1.7);
+        const stLabel = this.add.text(24, 0, '⭐ STAND (B/F)', { fontSize: '11px', fill: '#EA80FC', fontFamily: 'Arial', fontStyle: 'bold' });
+        const stBg = this.add.rectangle(24, 16, 84, 8, 0x333333).setOrigin(0, 0.5);
+        this.standBarFill = this.add.rectangle(24, 16, 84, 8, 0xEA80FC).setOrigin(0, 0.5);
+        this.standHUD.add([stIcon, stLabel, stBg, this.standBarFill]);
+
         // Camel Mount HUD
-        this.camelHUD = this.add.text(16, 86, '🐪 MONTURA ACTIVA (↓ bajar)', {
+        this.camelHUD = this.add.text(16, 88, '🐪 MONTURA ACTIVA (↓ bajar)', {
             fontSize: '11px', fill: '#FFE082', fontFamily: 'Arial', fontStyle: 'bold',
             backgroundColor: '#5D4037', padding: { x: 6, y: 3 }
         }).setScrollFactor(0).setVisible(false).setDepth(91);
@@ -1008,8 +1087,9 @@ class GameScene extends Phaser.Scene {
 
     updatePetHudText() {
         if (!this.petBtn) return;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 40;
         const unlockedCount = (this.registry.get('unlockedPets') || []).length;
-        this.petBtn.setText(`🐾 ${unlockedCount}/20`);
+        this.petBtn.setText(`🐾 ${unlockedCount}/${totalPets}`);
     }
 
     openPetAlbum() {
@@ -1030,70 +1110,69 @@ class GameScene extends Phaser.Scene {
 
         this.updateParallax(time, delta);
 
-        // Animate active checkpoints
+        // Animate checkpoints
         this.checkpointAnimTimer += delta;
         if (this.checkpointAnimTimer > 280) {
             this.checkpointAnimTimer = 0;
             const frame = Math.floor(time / 280) % 2;
             this.checkpointsGroup.children.iterate(cp => {
-                if (cp && cp.activated) {
-                    cp.setTexture(`checkpoint_on_${frame}`);
-                }
+                if (cp && cp.activated) cp.setTexture(`checkpoint_on_${frame}`);
             });
         }
 
-        // Invulnerability flicker
         if (this.invulnerableTimer > 0) {
             this.invulnerableTimer -= delta;
             this.player.setAlpha(Math.floor(time / 80) % 2 === 0 ? 0.45 : 1);
             if (this.invulnerableTimer <= 0) this.player.setAlpha(1);
         }
         if (this.camelHintCooldown > 0) this.camelHintCooldown -= delta;
+        if (this.standAttackCooldown > 0) this.standAttackCooldown -= delta;
 
         const onGround = this.player.body.touching.down || this.player.body.blocked.down;
 
         const left = this.cursors.left.isDown || this.wasd.left.isDown || (window.mobileControls && window.mobileControls.left);
         const right = this.cursors.right.isDown || this.wasd.right.isDown || (window.mobileControls && window.mobileControls.right);
-        const jump = this.cursors.up.isDown || this.wasd.up.isDown || this.wasd.space.isDown || (window.mobileControls && window.mobileControls.up);
+        const mobAttack = window.mobileControls && window.mobileControls.attack;
+        // B button jumps when player doesn't have Stand Power; fires ORA ORA when Stand Power is active!
+        const jump = this.cursors.up.isDown || this.wasd.up.isDown || this.wasd.space.isDown ||
+            (window.mobileControls && window.mobileControls.up) || (!this.standPower && mobAttack);
+        const attackKey = this.wasd.attackF.isDown || this.wasd.attackX.isDown || this.wasd.shift.isDown || (this.standPower && mobAttack);
+
         const downJust = Phaser.Input.Keyboard.JustDown(this.cursors.down) || Phaser.Input.Keyboard.JustDown(this.wasd.down);
         const jumpJustPressed = jump && !this.prevJump;
+        const attackJustPressed = attackKey && !this.prevAttack;
         this.prevJump = jump;
+        this.prevAttack = attackKey;
 
-        // Dismount camel with Down key
-        if (this.ridingCamel && downJust) {
-            this.dismountCamel(true);
+        if (this.ridingCamel && downJust) this.dismountCamel(true);
+
+        if (this.standPower && attackJustPressed) {
+            this.fireStandOra();
         }
 
-        const moveSpeed = this.ridingCamel ? 290 : 220;
+        const moveSpeed = this.ridingCamel ? 290 : (this.standPower ? 255 : 220);
         const jumpPower = this.ridingCamel ? -555 : -500;
 
         if (!this.playerStunned) {
             if (left) {
                 this.player.setVelocityX(-moveSpeed);
                 this.player.setFlipX(true);
-                if (onGround) {
-                    this.player.setTexture(this.ridingCamel ? 'player' : (this.squirrelPower ? 'player_squirrel' : 'player_walk'));
-                }
+                if (onGround) this.player.setTexture(this.ridingCamel ? 'player' : (this.squirrelPower ? 'player_squirrel' : 'player_walk'));
             } else if (right) {
                 this.player.setVelocityX(moveSpeed);
                 this.player.setFlipX(false);
-                if (onGround) {
-                    this.player.setTexture(this.ridingCamel ? 'player' : (this.squirrelPower ? 'player_squirrel' : 'player_walk'));
-                }
+                if (onGround) this.player.setTexture(this.ridingCamel ? 'player' : (this.squirrelPower ? 'player_squirrel' : 'player_walk'));
             } else {
                 this.player.setVelocityX(0);
-                if (onGround) {
-                    this.player.setTexture(this.squirrelPower && !this.ridingCamel ? 'player_squirrel' : 'player');
-                }
+                if (onGround) this.player.setTexture(this.squirrelPower && !this.ridingCamel ? 'player_squirrel' : 'player');
             }
-
             if (jumpJustPressed && onGround) {
                 this.player.setVelocityY(jumpPower);
                 this.player.setTexture(this.squirrelPower && !this.ridingCamel ? 'player_squirrel_fly' : 'player_jump');
             }
         }
 
-        // Squirrel Power glide & flutter
+        // Squirrel Power
         if (this.squirrelPower && !this.ridingCamel) {
             if (onGround) {
                 this.flyEnergy = Math.min(this.maxFlyEnergy, this.flyEnergy + 18 * (delta / 1000));
@@ -1104,27 +1183,10 @@ class GameScene extends Phaser.Scene {
                 this.flyEnergy = Math.max(0, this.flyEnergy - 22);
                 this.player.setVelocityY(-380);
                 this.player.setTexture('player_squirrel_fly');
-
-                for (let i = 0; i < 4; i++) {
-                    const sp = this.add.rectangle(
-                        this.player.x + Phaser.Math.Between(-10, 10),
-                        this.player.y + Phaser.Math.Between(0, 10),
-                        5, 5, 0xFF8C00
-                    );
-                    this.tweens.add({
-                        targets: sp,
-                        x: sp.x + Phaser.Math.Between(-20, 20),
-                        y: sp.y + 30,
-                        alpha: 0, duration: 300,
-                        onComplete: () => sp.destroy()
-                    });
-                }
                 this.flutterText.setText('✈x' + this.flutterLeft);
             }
             if (jump && !onGround && this.flyEnergy > 0) {
-                if (this.player.body.velocity.y > 80) {
-                    this.player.body.setVelocityY(this.player.body.velocity.y - 12);
-                }
+                if (this.player.body.velocity.y > 80) this.player.body.setVelocityY(this.player.body.velocity.y - 12);
                 this.flyEnergy = Math.max(0, this.flyEnergy - 6 * (delta / 1000));
             }
             if (this.flyEnergy <= 0 && !onGround) {
@@ -1137,63 +1199,73 @@ class GameScene extends Phaser.Scene {
             if (onGround) this.flutterText.setText('✈x' + this.flutterLeft);
         }
 
+        // Stand Power hover & energy drain
+        if (this.standPower && this.playerStandSprite) {
+            const standOffset = this.player.flipX ? 28 : -28;
+            this.playerStandSprite.x += (this.player.x + standOffset - this.playerStandSprite.x) * 0.2;
+            this.playerStandSprite.y += (this.player.y - 12 + Math.sin(time * 0.006) * 5 - this.playerStandSprite.y) * 0.2;
+            this.playerStandSprite.setFlipX(this.player.flipX);
+            if (this.standAttackCooldown <= 0) {
+                this.playerStandSprite.setTexture(Math.floor(time / 250) % 2 === 0 ? 'player_stand' : 'player_stand_walk');
+            }
+            this.standEnergy = Math.max(0, this.standEnergy - 3.5 * (delta / 1000));
+            this.updateStandBar();
+            if (this.standEnergy <= 0) this.deactivateStandPower();
+        }
+
         if (!onGround) {
             this.player.setTexture(this.squirrelPower && !this.ridingCamel ? 'player_squirrel_fly' : 'player_jump');
         }
         this.player.clearTint();
 
-        // Update mounted camel sprite underneath player
         this.updateCamelMount(onGround, left || right, delta);
-
-        // Update Pet Follower with its unique per-pet animation!
         this.updatePetFollower(delta);
 
         // Hearts floating
         this.heartTimer += delta;
-        this.heartsGroup.children.iterate(heart => {
-            if (heart && heart.active) {
-                heart.y = heart.baseY + Math.sin(this.heartTimer * 0.003 + heart.x) * 5;
-            }
+        this.heartsGroup.children.iterate(h => {
+            if (h && h.active) h.y = h.baseY + Math.sin(this.heartTimer * 0.003 + h.x) * 5;
         });
 
-        // Wild Camels patrol
         this.updateWildCamels(delta);
+        this.updateEnemies(time, delta);
 
-        // Enemies AI
-        this.updateEnemies(delta);
-
-        // Balloons update
-        this.balloonsGroup.children.iterate(balloon => {
-            if (balloon && balloon.active) {
-                balloon.sineTimer = (balloon.sineTimer || 0) + delta * 0.003;
-                balloon.body.setVelocityY(balloon.baseVy + Math.sin(balloon.sineTimer) * 25);
-                if (Math.abs(balloon.x - this.player.x) > 800) balloon.destroy();
+        // Cleanup projectiles
+        this.balloonsGroup.children.iterate(b => {
+            if (b && b.active) {
+                b.sineTimer = (b.sineTimer || 0) + delta * 0.003;
+                b.body.setVelocityY(b.baseVy + Math.sin(b.sineTimer) * 25);
+                if (Math.abs(b.x - this.player.x) > 800) b.destroy();
             }
         });
-
-        // Snowballs snow trail
         this.snowballsGroup.children.iterate(sb => {
             if (sb && sb.active) {
                 sb.angle += 8;
-                if (Math.random() < 0.3) {
-                    const puff = this.add.circle(sb.x, sb.y, 2, 0xFFFFFF, 0.7).setDepth(3);
-                    this.tweens.add({ targets: puff, alpha: 0, duration: 200, onComplete: () => puff.destroy() });
-                }
                 if (sb.y > 600 || Math.abs(sb.x - this.player.x) > 850) sb.destroy();
             }
         });
-
-        // Stinger bolts trail
-        this.stingerBoltsGroup.children.iterate(bolt => {
-            if (bolt && bolt.active) {
-                if (Math.abs(bolt.x - this.player.x) > 850) bolt.destroy();
+        this.rakesGroup.children.iterate(r => {
+            if (r && r.active) {
+                if (!r.landed) r.angle += 10;
+                if (r.y > 600 || Math.abs(r.x - this.player.x) > 850) r.destroy();
             }
         });
+        this.nuclearOrbsGroup.children.iterate(o => {
+            if (o && o.active) {
+                o.angle += 6;
+                if (o.y > 600 || Math.abs(o.x - this.player.x) > 850) o.destroy();
+            }
+        });
+        [this.stingerBoltsGroup, this.piesGroup, this.pelletsGroup, this.alienRaysGroup, this.enemyDirectProjectiles, this.enemyArcProjectiles].forEach(grp => {
+            grp.children.iterate(p => {
+                if (p && p.active) {
+                    if (p.spinSpeed) p.angle += p.spinSpeed;
+                    if (p.y > 620 || p.y < -40 || Math.abs(p.x - this.player.x) > 850) p.destroy();
+                }
+            });
+        });
 
-        // Fall into pit = death
-        if (this.player.y > 580) {
-            this.playerDie();
-        }
+        if (this.player.y > 580) this.playerDie();
     }
 
     updateCamelMount(onGround, isMoving, delta) {
@@ -1201,7 +1273,6 @@ class GameScene extends Phaser.Scene {
         this.camelMountSprite.x = this.player.x;
         this.camelMountSprite.y = this.player.y + 18;
         this.camelMountSprite.setFlipX(this.player.flipX);
-
         if (!onGround) {
             this.camelMountSprite.setTexture('camel_jump');
         } else if (isMoving) {
@@ -1210,10 +1281,6 @@ class GameScene extends Phaser.Scene {
                 this.camelWalkTimer = 0;
                 this.camelWalkFrame = 1 - this.camelWalkFrame;
                 this.camelMountSprite.setTexture(this.camelWalkFrame === 0 ? 'camel' : 'camel_walk');
-                if (Math.random() < 0.5) {
-                    const sand = this.add.rectangle(this.camelMountSprite.x - (this.player.flipX ? -16 : 16), this.camelMountSprite.y + 16, 4, 4, 0xFFD54F).setDepth(3);
-                    this.tweens.add({ targets: sand, y: sand.y - 10, alpha: 0, duration: 250, onComplete: () => sand.destroy() });
-                }
             }
         } else {
             this.camelMountSprite.setTexture('camel');
@@ -1225,397 +1292,495 @@ class GameScene extends Phaser.Scene {
         const offsetDir = this.player.flipX ? 44 : -44;
         const targetX = Phaser.Math.Clamp(this.player.x + offsetDir, 20, this.physics.world.bounds.width - 20);
         const targetY = this.player.y + 12;
-
         this.petBaseX += (targetX - this.petBaseX) * 0.09;
         this.petBaseY += (targetY - this.petBaseY) * 0.12;
         this.petFollower.setFlipX(this.player.flipX);
-
-        PetAnimator.stepBehavior(
-            this, this.petFollower, this.petData, this.petAnimState,
-            delta, this.petBaseX, this.petBaseY, false
-        );
+        PetAnimator.stepBehavior(this, this.petFollower, this.petData, this.petAnimState, delta, this.petBaseX, this.petBaseY, false);
     }
 
     updateWildCamels(delta) {
         this.camelsGroup.children.iterate(camel => {
             if (!camel || !camel.active) return;
-
             if (camel.y > 490) {
                 const nextX = camel.x + camel.direction * 24;
                 const tileIdx = Math.floor(nextX / 32);
                 if (this.gaps.includes(tileIdx) || this.gaps.includes(tileIdx - 1)) {
-                    camel.direction *= -1;
-                    camel.setVelocityX(camel.direction * 55);
-                    camel.setFlipX(camel.direction === -1);
+                    camel.direction *= -1; camel.setVelocityX(camel.direction * 55); camel.setFlipX(camel.direction === -1);
                 }
             }
-            if (camel.x >= camel.patrolEnd) {
-                camel.direction = -1;
-                camel.setVelocityX(-55);
-                camel.setFlipX(true);
-            } else if (camel.x <= camel.patrolStart) {
-                camel.direction = 1;
-                camel.setVelocityX(55);
-                camel.setFlipX(false);
-            }
-
+            if (camel.x >= camel.patrolEnd) { camel.direction = -1; camel.setVelocityX(-55); camel.setFlipX(true); }
+            else if (camel.x <= camel.patrolStart) { camel.direction = 1; camel.setVelocityX(55); camel.setFlipX(false); }
             camel.walkTimer += delta;
             if (camel.walkTimer > 280) {
-                camel.walkTimer = 0;
-                camel.walkFrame = 1 - camel.walkFrame;
+                camel.walkTimer = 0; camel.walkFrame = 1 - camel.walkFrame;
                 camel.setTexture(camel.walkFrame === 0 ? 'camel' : 'camel_walk');
             }
         });
     }
 
-    // ==================== ENEMY AI ====================
-    updateEnemies(delta) {
+    // ==================== UNIFIED ENEMY AI (ALL 7 WORLDS) ====================
+    updateEnemies(time, delta) {
         this.enemiesGroup.children.iterate(enemy => {
             if (!enemy || !enemy.active) return;
 
-            // --- BONNIE ---
-            if (enemy.enemyType === 'bonnie') {
-                if (enemy.guitarBlastTimer > 0) enemy.guitarBlastTimer -= delta;
-                if (enemy.isGuitarBlasting) return;
+            const type = enemy.enemyType;
+            const dx = this.player.x - enemy.x;
+            const distH = Math.abs(dx);
+            const distV = Math.abs(this.player.y - enemy.y);
+            const dist = Phaser.Math.Distance.Between(enemy.x, enemy.y, this.player.x, this.player.y);
 
-                if (enemy.guitarBlastTimer <= 0 && !this.isDead) {
-                    const distH = Math.abs(this.player.x - enemy.x);
-                    const distV = Math.abs(this.player.y - enemy.y);
-                    if (distH < 110 && distV < 60) {
-                        enemy.isGuitarBlasting = true;
-                        enemy.setVelocityX(0);
-                        enemy.setTexture('bonnie_guitar');
-                        enemy.guitarBlastTimer = 2500;
-                        enemy.setFlipX(this.player.x < enemy.x);
+            // Hover behavior for floating enemies
+            if (type === 'kang' || type === 'koffing' || type === 'gastly' || type === 'mewtwo') {
+                enemy.hoverPhase = (enemy.hoverPhase || 0) + delta * 0.004;
+                enemy.y = (enemy.baseHoverY || 420) + Math.sin(enemy.hoverPhase) * 16;
+                if (type === 'gastly') enemy.setAlpha(0.55 + Math.abs(Math.sin(time * 0.004)) * 0.45);
+            }
 
-                        const wave = this.add.image(enemy.x + (enemy.flipX ? -20 : 20), enemy.y, 'soundwave')
-                            .setScale(2.5).setFlipX(enemy.flipX);
-                        this.tweens.add({
-                            targets: wave, x: wave.x + (enemy.flipX ? -120 : 120),
-                            scaleX: 5, scaleY: 5, alpha: 0, duration: 450,
-                            onComplete: () => wave.destroy()
-                        });
+            if (enemy.isBusy) return;
 
-                        const pushDir = this.player.x < enemy.x ? -1 : 1;
-                        this.player.setVelocityX(pushDir * 420);
-                        this.player.setVelocityY(-220);
-                        this.playerStunned = true;
-                        this.time.delayedCall(300, () => { this.playerStunned = false; });
-
-                        const shockText = this.add.text(this.player.x, this.player.y - 35, '🎸 BLAST! 🎸', {
-                            fontSize: '12px', fill: '#39ff14', fontFamily: 'Arial', fontStyle: 'bold',
-                            stroke: '#000000', strokeThickness: 3
-                        }).setOrigin(0.5);
-                        this.tweens.add({
-                            targets: shockText, y: shockText.y - 30, alpha: 0, duration: 600,
-                            onComplete: () => shockText.destroy()
-                        });
-
-                        this.time.delayedCall(800, () => {
-                            if (enemy && enemy.active) {
-                                enemy.isGuitarBlasting = false;
-                                enemy.setVelocityX(enemy.direction * enemy.baseSpeed);
-                            }
-                        });
-                        return;
-                    }
+            // ---- WORLDS 1-2 ----
+            if (type === 'bonnie') {
+                enemy.specialCooldown -= delta;
+                if (enemy.specialCooldown <= 0 && !this.isDead && distH < 110 && distV < 60) {
+                    enemy.specialCooldown = 2500;
+                    this.triggerSonicPush(enemy, 'bonnie_guitar', '🎸 BLAST! 🎸', '#39ff14', 420);
+                    return;
+                }
+            } else if (type === 'chica' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0) {
+                    enemy.attackTimer = Phaser.Math.Between(2800, 4200);
+                    if (dist < 480) this.spawnArcProj(enemy, 'cupcake', 180, -320, 180);
+                }
+            } else if (type === 'balloonboy' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0) {
+                    enemy.attackTimer = Phaser.Math.Between(2500, 4500);
+                    this.releaseBalloon(enemy);
                 }
             }
 
-            // --- CHICA ---
-            if (enemy.enemyType === 'chica' && !this.isDead) {
-                enemy.cupcakeTimer -= delta;
-                if (enemy.cupcakeTimer <= 0) {
-                    enemy.cupcakeTimer = Phaser.Math.Between(3000, 4500);
-                    this.throwCupcake(enemy);
-                }
-            }
-
-            // --- WORLD 3: PENGUIN (Snowball thrower!) ---
-            if (enemy.enemyType === 'penguin') {
-                if (enemy.isThrowing) return;
-                enemy.snowballTimer -= delta;
-                if (enemy.snowballTimer <= 0 && !this.isDead) {
-                    const dist = Phaser.Math.Distance.Between(enemy.x, enemy.y, this.player.x, this.player.y);
-                    enemy.snowballTimer = Phaser.Math.Between(2200, 3400);
+            // ---- WORLD 3 (SNOW) ----
+            else if (type === 'penguin' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0) {
+                    enemy.attackTimer = Phaser.Math.Between(2200, 3400);
                     if (dist < 480) {
-                        enemy.isThrowing = true;
-                        enemy.setVelocityX(0);
-                        enemy.setFlipX(this.player.x < enemy.x);
-                        enemy.setTexture('penguin_throw');
-
-                        this.time.delayedCall(260, () => {
-                            if (enemy && enemy.active && !this.isDead) {
-                                this.throwSnowball(enemy);
-                            }
-                        });
-                        this.time.delayedCall(560, () => {
-                            if (enemy && enemy.active) {
-                                enemy.isThrowing = false;
-                                enemy.setVelocityX(enemy.direction * enemy.baseSpeed);
-                            }
-                        });
+                        this.performTimedAttack(enemy, 'penguin_throw', 260, 560, () => this.throwSnowball(enemy));
                         return;
                     }
                 }
-            }
-
-            // --- WORLD 3: POLAR BEAR (Charges running toward player!) ---
-            if (enemy.enemyType === 'polarbear') {
-                const dx = this.player.x - enemy.x;
-                const dy = Math.abs(this.player.y - enemy.y);
-                const shouldCharge = !this.isDead && Math.abs(dx) < 330 && dy < 120;
-
+            } else if (type === 'polarbear') {
+                const shouldCharge = !this.isDead && distH < 330 && distV < 120;
                 if (shouldCharge) {
                     enemy.isCharging = true;
                     const dir = dx < 0 ? -1 : 1;
-                    // Check gap ahead before running!
                     const nextX = enemy.x + dir * 28;
                     const tileIdx = Math.floor(nextX / 32);
                     const gapAhead = enemy.y > 490 && (this.gaps.includes(tileIdx) || this.gaps.includes(tileIdx - 1));
-
                     enemy.direction = dir;
                     enemy.setFlipX(dir === -1);
-
-                    if (gapAhead) {
-                        enemy.setVelocityX(0);
-                    } else {
-                        enemy.setVelocityX(dir * 185);
-                    }
-
+                    enemy.setVelocityX(gapAhead ? 0 : dir * 185);
                     if (!enemy.roared) {
                         enemy.roared = true;
-                        const roar = this.add.text(enemy.x, enemy.y - 34, '❄️ ¡GRRR!', {
-                            fontSize: '13px', fill: '#E1F5FE', fontFamily: 'Arial', fontStyle: 'bold',
-                            stroke: '#0D47A1', strokeThickness: 3
-                        }).setOrigin(0.5).setDepth(50);
-                        this.tweens.add({ targets: roar, y: roar.y - 24, alpha: 0, duration: 700, onComplete: () => roar.destroy() });
+                        this.floatLabel(enemy.x, enemy.y - 34, '❄️ ¡GRRR!', '#E1F5FE');
                     }
-
-                    // Fast gallop animation + snow dust behind paws
                     enemy.walkTimer += delta;
                     if (enemy.walkTimer > 120) {
-                        enemy.walkTimer = 0;
-                        enemy.walkFrame = 1 - enemy.walkFrame;
+                        enemy.walkTimer = 0; enemy.walkFrame = 1 - enemy.walkFrame;
                         enemy.setTexture(`polarbear_charge_${enemy.walkFrame}`);
-                        if (!gapAhead) {
-                            const puff = this.add.rectangle(enemy.x - dir * 18, enemy.y + 14, 5, 5, 0xFFFFFF).setDepth(3);
-                            this.tweens.add({ targets: puff, x: puff.x - dir * 14, y: puff.y - 10, alpha: 0, duration: 280, onComplete: () => puff.destroy() });
-                        }
                     }
                     return;
-                } else {
-                    if (enemy.isCharging) {
-                        enemy.isCharging = false;
-                        enemy.roared = false;
-                        enemy.setVelocityX(enemy.direction * enemy.baseSpeed);
-                    }
+                } else if (enemy.isCharging) {
+                    enemy.isCharging = false; enemy.roared = false;
+                    enemy.setVelocityX(enemy.direction * enemy.baseSpeed);
                 }
             }
 
-            // --- WORLD 4: SNAKE (Venom Spit + Coiled Strike Lunge!) ---
-            if (enemy.enemyType === 'snake') {
-                if (enemy.lungeCooldown > 0) enemy.lungeCooldown -= delta;
-                if (enemy.isSpitting || enemy.isLunging) return;
-
-                const dx = this.player.x - enemy.x;
-                const distH = Math.abs(dx);
-                const distV = Math.abs(this.player.y - enemy.y);
-
-                // Attack 1: Close-range Coiled Lunge Strike
+            // ---- WORLD 4 (DESERT) ----
+            else if (type === 'snake') {
+                enemy.lungeCooldown -= delta;
                 if (!this.isDead && distH < 120 && distV < 60 && enemy.lungeCooldown <= 0) {
-                    enemy.isLunging = true;
                     enemy.lungeCooldown = 2800;
                     const dir = dx < 0 ? -1 : 1;
-                    enemy.direction = dir;
-                    enemy.setFlipX(dir === -1);
-                    enemy.setVelocityX(0);
-                    enemy.setTexture('snake_hood');
-
+                    enemy.isBusy = true; enemy.direction = dir; enemy.setFlipX(dir === -1);
+                    enemy.setVelocityX(0); enemy.setTexture('snake_hood');
                     this.time.delayedCall(260, () => {
                         if (!enemy || !enemy.active) return;
-                        enemy.setTexture('snake_lunge');
-                        enemy.setVelocityX(dir * 255);
-                        const warn = this.add.text(enemy.x, enemy.y - 26, '🐍 ¡ZAS!', {
-                            fontSize: '12px', fill: '#76FF03', fontFamily: 'Arial', fontStyle: 'bold', stroke: '#000', strokeThickness: 3
-                        }).setOrigin(0.5).setDepth(50);
-                        this.tweens.add({ targets: warn, y: warn.y - 20, alpha: 0, duration: 500, onComplete: () => warn.destroy() });
+                        enemy.setTexture('snake_lunge'); enemy.setVelocityX(dir * 255);
+                        this.floatLabel(enemy.x, enemy.y - 26, '🐍 ¡ZAS!', '#76FF03');
                     });
-
-                    this.time.delayedCall(680, () => {
-                        if (enemy && enemy.active) {
-                            enemy.isLunging = false;
-                            enemy.setVelocityX(enemy.direction * enemy.baseSpeed);
-                        }
-                    });
+                    this.time.delayedCall(680, () => { if (enemy && enemy.active) { enemy.isBusy = false; enemy.setVelocityX(enemy.direction * enemy.baseSpeed); } });
                     return;
                 }
-
-                // Attack 2: Spitting Cobra Venom Spit!
-                enemy.venomTimer -= delta;
-                if (!this.isDead && enemy.venomTimer <= 0) {
-                    enemy.venomTimer = Phaser.Math.Between(2800, 4200);
+                enemy.attackTimer -= delta;
+                if (!this.isDead && enemy.attackTimer <= 0) {
+                    enemy.attackTimer = Phaser.Math.Between(2800, 4200);
                     if (distH >= 110 && distH < 400 && distV < 140) {
-                        enemy.isSpitting = true;
-                        enemy.setVelocityX(0);
-                        enemy.setFlipX(dx < 0);
-                        enemy.setTexture('snake_hood');
-
-                        const hiss = this.add.text(enemy.x, enemy.y - 30, '🐍 ¡SSS!', {
-                            fontSize: '12px', fill: '#B2FF59', fontFamily: 'Arial', fontStyle: 'bold', stroke: '#000', strokeThickness: 3
-                        }).setOrigin(0.5).setDepth(50);
-                        this.tweens.add({ targets: hiss, y: hiss.y - 20, alpha: 0, duration: 500, onComplete: () => hiss.destroy() });
-
-                        this.time.delayedCall(340, () => {
-                            if (enemy && enemy.active && !this.isDead) this.spitVenom(enemy);
-                        });
-                        this.time.delayedCall(720, () => {
-                            if (enemy && enemy.active) {
-                                enemy.isSpitting = false;
-                                enemy.setVelocityX(enemy.direction * enemy.baseSpeed);
-                            }
-                        });
+                        this.floatLabel(enemy.x, enemy.y - 30, '🐍 ¡SSS!', '#B2FF59');
+                        this.performTimedAttack(enemy, 'snake_hood', 340, 720, () => this.spitVenom(enemy));
                         return;
                     }
                 }
-            }
-
-            // --- WORLD 4: SCORPION (Sand Burrow Ambush + Overhead Tail Stinger!) ---
-            if (enemy.enemyType === 'scorpion') {
-                if (enemy.isStinging) return;
-
+            } else if (type === 'scorpion') {
                 if (enemy.isBurrowed) {
                     enemy.burrowTimer -= delta;
-                    const dir = this.player.x < enemy.x ? -1 : 1;
-                    enemy.direction = dir;
-                    enemy.setFlipX(dir === -1);
-
-                    // Move stealthily under sand mound
-                    const nextX = enemy.x + dir * 24;
-                    const tileIdx = Math.floor(nextX / 32);
+                    const dir = dx < 0 ? -1 : 1;
+                    enemy.direction = dir; enemy.setFlipX(dir === -1);
+                    const tileIdx = Math.floor((enemy.x + dir * 24) / 32);
                     const gapAhead = enemy.y > 490 && (this.gaps.includes(tileIdx) || this.gaps.includes(tileIdx - 1));
                     enemy.setVelocityX(gapAhead ? 0 : dir * 145);
-
                     enemy.walkTimer += delta;
                     if (enemy.walkTimer > 120) {
-                        enemy.walkTimer = 0;
-                        enemy.walkFrame = 1 - enemy.walkFrame;
+                        enemy.walkTimer = 0; enemy.walkFrame = 1 - enemy.walkFrame;
                         enemy.setTexture(`sand_mound_${enemy.walkFrame}`);
-                        const grit = this.add.rectangle(enemy.x + Phaser.Math.Between(-10, 10), enemy.y + 8, 4, 4, 0xFFD54F).setDepth(3);
-                        this.tweens.add({ targets: grit, y: grit.y - 12, alpha: 0, duration: 220, onComplete: () => grit.destroy() });
                     }
-
-                    // Surface burst when near player or timer ends!
-                    if (enemy.burrowTimer <= 0 || Math.abs(this.player.x - enemy.x) < 65) {
-                        enemy.isBurrowed = false;
-                        enemy.setVelocityX(0);
-                        enemy.setVelocityY(-240);
-                        enemy.setTexture('scorpion_sting');
-                        enemy.body.setSize(18, 10);
-                        enemy.body.setOffset(2, 2);
-
-                        const ambText = this.add.text(enemy.x, enemy.y - 32, '🦂 ¡EMBOSCADA!', {
-                            fontSize: '12px', fill: '#E040FB', fontFamily: 'Arial', fontStyle: 'bold', stroke: '#000', strokeThickness: 3
-                        }).setOrigin(0.5).setDepth(50);
-                        this.tweens.add({ targets: ambText, y: ambText.y - 25, alpha: 0, duration: 700, onComplete: () => ambText.destroy() });
-
-                        for (let i = 0; i < 6; i++) {
-                            const s = this.add.rectangle(enemy.x, enemy.y, 5, 5, 0xFFD54F).setDepth(49);
-                            this.tweens.add({
-                                targets: s,
-                                x: enemy.x + Phaser.Math.Between(-35, 35),
-                                y: enemy.y - Phaser.Math.Between(10, 45),
-                                alpha: 0, duration: 400, onComplete: () => s.destroy()
-                            });
-                        }
-
-                        enemy.isStinging = true;
-                        this.time.delayedCall(350, () => {
-                            if (enemy && enemy.active && !this.isDead) this.shootStingerBolt(enemy);
-                        });
-                        this.time.delayedCall(750, () => {
-                            if (enemy && enemy.active) {
-                                enemy.isStinging = false;
-                                enemy.setVelocityX(enemy.direction * enemy.baseSpeed);
-                            }
-                        });
+                    if (enemy.burrowTimer <= 0 || distH < 65) {
+                        enemy.isBurrowed = false; enemy.setVelocityY(-240);
+                        this.floatLabel(enemy.x, enemy.y - 32, '🦂 ¡EMBOSCADA!', '#E040FB');
+                        this.performTimedAttack(enemy, 'scorpion_sting', 350, 750, () => this.shootStingerBolt(enemy));
                     }
                     return;
                 }
-
-                // Trigger Sand Burrow Ambush
                 enemy.burrowCooldown -= delta;
-                const distH = Math.abs(this.player.x - enemy.x);
-                const distV = Math.abs(this.player.y - enemy.y);
                 if (!this.isDead && enemy.burrowCooldown <= 0 && distH > 130 && distH < 340 && distV < 90 && enemy.y > 470) {
-                    enemy.isBurrowed = true;
-                    enemy.burrowTimer = 1500;
+                    enemy.isBurrowed = true; enemy.burrowTimer = 1500;
                     enemy.burrowCooldown = Phaser.Math.Between(5500, 7500);
                     enemy.setTexture('sand_mound_0');
                     return;
                 }
-
-                // Trigger Tail Stinger Bolt
-                enemy.stingTimer -= delta;
-                if (!this.isDead && enemy.stingTimer <= 0) {
-                    enemy.stingTimer = Phaser.Math.Between(2600, 4000);
+                enemy.attackTimer -= delta;
+                if (!this.isDead && enemy.attackTimer <= 0) {
+                    enemy.attackTimer = Phaser.Math.Between(2600, 4000);
                     if (distH < 350 && distV < 120) {
-                        enemy.isStinging = true;
-                        enemy.setVelocityX(0);
-                        enemy.setFlipX(this.player.x < enemy.x);
-                        enemy.setTexture('scorpion_sting');
-
-                        this.time.delayedCall(260, () => {
-                            if (enemy && enemy.active && !this.isDead) this.shootStingerBolt(enemy);
-                        });
-                        this.time.delayedCall(620, () => {
-                            if (enemy && enemy.active) {
-                                enemy.isStinging = false;
-                                enemy.setVelocityX(enemy.direction * enemy.baseSpeed);
-                            }
-                        });
+                        this.performTimedAttack(enemy, 'scorpion_sting', 260, 620, () => this.shootStingerBolt(enemy));
                         return;
                     }
                 }
             }
 
-            // --- STANDARD PATROL + EDGE DETECTION + WALK FRAMES ---
+            // ---- WORLD 5 (SIMPSONS) ----
+            else if (type === 'sideshowbob' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0) {
+                    enemy.attackTimer = Phaser.Math.Between(2600, 3800);
+                    if (dist < 440) {
+                        this.floatLabel(enemy.x, enemy.y - 34, '😤 ¡Mmmghrr!', '#FF5252');
+                        this.performTimedAttack(enemy, 'sideshowbob_throw', 250, 620, () => this.throwRake(enemy));
+                        return;
+                    }
+                }
+            } else if (type === 'mrburns' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0) {
+                    enemy.attackTimer = Phaser.Math.Between(2700, 4000);
+                    if (dist < 450) {
+                        this.floatLabel(enemy.x, enemy.y - 32, '☢️ ¡Excelente!', '#76FF03');
+                        this.performTimedAttack(enemy, 'mrburns_attack', 280, 650, () => this.throwNuclearOrb(enemy));
+                        return;
+                    }
+                }
+            } else if (type === 'krusty' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0) {
+                    enemy.attackTimer = Phaser.Math.Between(2400, 3600);
+                    if (dist < 450) {
+                        this.floatLabel(enemy.x, enemy.y - 32, '🤡 ¡Hey, hey!', '#FF80AB');
+                        this.performTimedAttack(enemy, 'krusty_throw', 240, 580, () => this.throwPie(enemy));
+                        return;
+                    }
+                }
+            } else if (type === 'nelson') {
+                enemy.specialCooldown -= delta;
+                if (!this.isDead && distH < 105 && distV < 60 && enemy.specialCooldown <= 0) {
+                    enemy.specialCooldown = 2600;
+                    this.triggerSonicPush(enemy, 'nelson_shoot', '😆 ¡JA-JA!', '#FFEE58', 380);
+                    return;
+                }
+                enemy.attackTimer -= delta;
+                if (!this.isDead && enemy.attackTimer <= 0) {
+                    enemy.attackTimer = Phaser.Math.Between(2400, 3600);
+                    if (distH >= 105 && distH < 430 && distV < 140) {
+                        this.performTimedAttack(enemy, 'nelson_shoot', 220, 540, () => this.shootSimpleProj(enemy, this.pelletsGroup, 'slingshot_pellet', 270, -15));
+                        return;
+                    }
+                }
+            } else if (type === 'kang' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0) {
+                    enemy.attackTimer = Phaser.Math.Between(2400, 3500);
+                    if (dist < 460) {
+                        this.floatLabel(enemy.x, enemy.y - 32, '🛸 ¡Humanos!', '#76FF03');
+                        this.performTimedAttack(enemy, 'kang_attack', 250, 600, () => this.shootAimedProj(enemy, this.alienRaysGroup, 'alien_ray', 260, true));
+                        return;
+                    }
+                }
+            }
+
+            // ---- WORLD 6 (10 DIFFERENT POKEMON WITH 10 DIFFERENT ATTACKS!) ----
+            else if (type === 'bulbasaur' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 440) {
+                    enemy.attackTimer = Phaser.Math.Between(2300, 3400);
+                    this.floatLabel(enemy.x, enemy.y - 30, '🌿 ¡Hoja Afilada!', '#76FF03');
+                    this.performTimedAttack(enemy, 'bulbasaur_attack', 240, 560, () => {
+                        this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'razor_leaf', 250, 0, 12);
+                    });
+                    return;
+                }
+            } else if (type === 'squirtle' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 440) {
+                    enemy.attackTimer = Phaser.Math.Between(2400, 3600);
+                    this.floatLabel(enemy.x, enemy.y - 30, '💧 ¡Hidropulso!', '#4FC3F7');
+                    this.performTimedAttack(enemy, 'squirtle_attack', 240, 600, () => {
+                        this.spawnArcProjGroup(enemy, this.enemyArcProjectiles, 'water_pulse', 200, -240, 0, 0.75, 1);
+                    });
+                    return;
+                }
+            } else if (type === 'rattata' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && distH < 240 && distV < 80) {
+                    enemy.attackTimer = 2800;
+                    const dir = dx < 0 ? -1 : 1;
+                    enemy.isBusy = true; enemy.direction = dir; enemy.setFlipX(dir === -1);
+                    enemy.setTexture('rattata_attack');
+                    enemy.setVelocityX(dir * 290);
+                    this.floatLabel(enemy.x, enemy.y - 26, '⚡ ¡Ataque Rápido!', '#CE93D8');
+                    this.time.delayedCall(550, () => { if (enemy && enemy.active) { enemy.isBusy = false; enemy.setVelocityX(enemy.direction * enemy.baseSpeed); } });
+                    return;
+                }
+            } else if (type === 'koffing' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 420) {
+                    enemy.attackTimer = Phaser.Math.Between(2600, 3800);
+                    this.floatLabel(enemy.x, enemy.y - 30, '💨 ¡Polución!', '#BA68C8');
+                    this.performTimedAttack(enemy, 'koffing_attack', 240, 560, () => {
+                        const smog = this.enemyDirectProjectiles.create(enemy.x, enemy.y + 8, 'smog_cloud').setScale(2.5).setDepth(6);
+                        smog.body.setAllowGravity(false);
+                        smog.ignorePlatform = true;
+                        smog.setVelocity((dx < 0 ? -1 : 1) * 95, 25);
+                        this.tweens.add({ targets: smog, scale: 3.6, alpha: 0.3, duration: 1900, onComplete: () => { if (smog.active) smog.destroy(); } });
+                    });
+                    return;
+                }
+            } else if (type === 'geodude' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 450) {
+                    enemy.attackTimer = Phaser.Math.Between(2500, 3700);
+                    this.floatLabel(enemy.x, enemy.y - 30, '🪨 ¡Lanzarrocas!', '#BCAAA4');
+                    this.performTimedAttack(enemy, 'geodude_attack', 260, 620, () => {
+                        this.spawnArcProjGroup(enemy, this.enemyArcProjectiles, 'rock_proj', 185, -310, 14, 0, 0);
+                    });
+                    return;
+                }
+            } else if (type === 'voltorb' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 170) {
+                    enemy.attackTimer = 3000;
+                    enemy.isBusy = true; enemy.setVelocityX(0); enemy.setTexture('voltorb_attack');
+                    this.floatLabel(enemy.x, enemy.y - 32, '⚡ ¡CHISPAZO!', '#FFEE58');
+                    const ring = this.add.circle(enemy.x, enemy.y, 12, 0xFFEE58, 0).setStrokeStyle(4, 0xFFEE58, 0.95).setDepth(45);
+                    this.tweens.add({ targets: ring, scale: 7, alpha: 0, duration: 480, onComplete: () => ring.destroy() });
+                    this.time.delayedCall(260, () => {
+                        if (enemy && enemy.active && !this.isDead && Phaser.Math.Distance.Between(enemy.x, enemy.y, this.player.x, this.player.y) < 110) {
+                            this.damagePlayer();
+                        }
+                    });
+                    this.time.delayedCall(650, () => { if (enemy && enemy.active) { enemy.isBusy = false; enemy.setVelocityX(enemy.direction * enemy.baseSpeed); } });
+                    return;
+                }
+            } else if (type === 'gastly' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 460) {
+                    enemy.attackTimer = Phaser.Math.Between(2500, 3600);
+                    this.floatLabel(enemy.x, enemy.y - 30, '👻 ¡Bola Sombra!', '#CE93D8');
+                    this.performTimedAttack(enemy, 'gastly_attack', 250, 580, () => {
+                        this.shootAimedProj(enemy, this.enemyDirectProjectiles, 'shadow_ball', 235, false);
+                    });
+                    return;
+                }
+            } else if (type === 'machop' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 430) {
+                    enemy.attackTimer = Phaser.Math.Between(2400, 3600);
+                    this.floatLabel(enemy.x, enemy.y - 32, '🥋 ¡Golpe Karate!', '#FFB74D');
+                    this.performTimedAttack(enemy, 'machop_attack', 250, 580, () => {
+                        this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'karate_wave', 275, 0, 0);
+                    });
+                    return;
+                }
+            } else if (type === 'magmar' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 460) {
+                    enemy.attackTimer = Phaser.Math.Between(2600, 3900);
+                    this.floatLabel(enemy.x, enemy.y - 32, '🔥 ¡Llamarada!', '#FF7043');
+                    this.performTimedAttack(enemy, 'magmar_attack', 260, 620, () => {
+                        const dir = this.player.x < enemy.x ? -1 : 1;
+                        [-240, -140, -40].forEach(vy => {
+                            const f = this.enemyArcProjectiles.create(enemy.x + dir * 14, enemy.y - 8, 'fire_proj').setScale(2.2).setDepth(6);
+                            f.body.setAllowGravity(true);
+                            f.bouncesLeft = 0;
+                            f.setVelocity(dir * 200, vy);
+                        });
+                    });
+                    return;
+                }
+            } else if (type === 'mewtwo' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 500) {
+                    enemy.attackTimer = Phaser.Math.Between(2300, 3400);
+                    this.floatLabel(enemy.x, enemy.y - 34, '🔮 ¡Psíquico!', '#E040FB');
+                    this.performTimedAttack(enemy, 'mewtwo_attack', 260, 620, () => {
+                        this.shootAimedProj(enemy, this.enemyDirectProjectiles, 'psychic_orb', 255, false);
+                    });
+                    return;
+                }
+            }
+
+            // ---- WORLD 7 (5 JOJO'S BIZARRE ADVENTURE ENEMIES!) ----
+            else if (type === 'dio' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 470) {
+                    enemy.attackTimer = Phaser.Math.Between(2600, 3800);
+                    this.floatLabel(enemy.x, enemy.y - 36, '⏱️ ¡ZA WARUDO!', '#FFEE58');
+                    const ring = this.add.circle(enemy.x, enemy.y, 12, 0xFFD54F, 0).setStrokeStyle(3, 0xFFD54F, 0.9).setDepth(45);
+                    this.tweens.add({ targets: ring, scale: 6, alpha: 0, duration: 450, onComplete: () => ring.destroy() });
+                    this.performTimedAttack(enemy, 'dio_attack', 260, 620, () => {
+                        const dir = this.player.x < enemy.x ? -1 : 1;
+                        [-45, 0, 45].forEach(vy => {
+                            const k = this.enemyDirectProjectiles.create(enemy.x + dir * 16, enemy.y - 8, 'dio_knife').setScale(2.3).setDepth(6).setFlipX(dir === -1);
+                            k.body.setAllowGravity(false);
+                            k.setVelocity(dir * 290, vy);
+                        });
+                    });
+                    return;
+                }
+            } else if (type === 'jotaro' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 450) {
+                    enemy.attackTimer = Phaser.Math.Between(2400, 3600);
+                    this.floatLabel(enemy.x, enemy.y - 36, '👊 ¡ORA ORA!', '#EA80FC');
+                    this.performTimedAttack(enemy, 'jotaro_attack', 240, 600, () => {
+                        this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'ora_wave', 285, 0, 0);
+                    });
+                    return;
+                }
+            } else if (type === 'kira' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 460) {
+                    enemy.attackTimer = Phaser.Math.Between(2600, 3800);
+                    this.floatLabel(enemy.x, enemy.y - 34, '💥 ¡Killer Queen!', '#F48FB1');
+                    this.performTimedAttack(enemy, 'kira_attack', 250, 600, () => {
+                        const dir = this.player.x < enemy.x ? -1 : 1;
+                        const b = this.enemyDirectProjectiles.create(enemy.x + dir * 16, enemy.y - 12, 'kira_bomb').setScale(2.3).setDepth(6);
+                        b.body.setAllowGravity(false);
+                        b.ignorePlatform = true;
+                        b.setVelocity(dir * 165, -20);
+                        this.tweens.add({ targets: b, y: b.y - 25, duration: 500, yoyo: true, repeat: 2 });
+                    });
+                    return;
+                }
+            } else if (type === 'giorno' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 460) {
+                    enemy.attackTimer = Phaser.Math.Between(2500, 3700);
+                    this.floatLabel(enemy.x, enemy.y - 34, '🦋 ¡Gold Experience!', '#FFEE58');
+                    this.performTimedAttack(enemy, 'giorno_attack', 250, 580, () => {
+                        const dir = this.player.x < enemy.x ? -1 : 1;
+                        [-60, 20].forEach(vy => {
+                            const bf = this.enemyDirectProjectiles.create(enemy.x + dir * 16, enemy.y - 10, 'gold_butterfly').setScale(2.4).setDepth(6);
+                            bf.body.setAllowGravity(false);
+                            bf.ignorePlatform = true;
+                            bf.setVelocity(dir * 215, vy);
+                        });
+                    });
+                    return;
+                }
+            } else if (type === 'diavolo' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 460) {
+                    enemy.attackTimer = Phaser.Math.Between(2600, 3800);
+                    this.floatLabel(enemy.x, enemy.y - 36, '👁️ ¡King Crimson!', '#FF1744');
+                    enemy.setAlpha(0.35);
+                    this.performTimedAttack(enemy, 'diavolo_attack', 280, 650, () => {
+                        enemy.setAlpha(1);
+                        const dir = this.player.x < enemy.x ? -1 : 1;
+                        enemy.x = Phaser.Math.Clamp(enemy.x + dir * 45, enemy.patrolStart, enemy.patrolEnd);
+                        this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'crimson_slash', 300, 0, 12);
+                    });
+                    return;
+                }
+            }
+
+            // ---- STANDARD PATROL + EDGE DETECTION + WALK FRAMES ----
             if (enemy.y > 490) {
-                const nextX = enemy.x + (enemy.direction * 22);
-                const tileIdx = Math.floor(nextX / 32);
+                const tileIdx = Math.floor((enemy.x + enemy.direction * 22) / 32);
                 if (this.gaps.includes(tileIdx) || this.gaps.includes(tileIdx - 1)) {
                     enemy.direction *= -1;
                     enemy.setVelocityX(enemy.direction * enemy.baseSpeed);
                     enemy.setFlipX(enemy.direction === -1);
                 }
             }
-
             if (enemy.x >= enemy.patrolEnd) {
-                enemy.direction = -1;
-                enemy.setVelocityX(-enemy.baseSpeed);
-                enemy.setFlipX(true);
+                enemy.direction = -1; enemy.setVelocityX(-enemy.baseSpeed); enemy.setFlipX(true);
             } else if (enemy.x <= enemy.patrolStart) {
-                enemy.direction = 1;
-                enemy.setVelocityX(enemy.baseSpeed);
-                enemy.setFlipX(false);
+                enemy.direction = 1; enemy.setVelocityX(enemy.baseSpeed); enemy.setFlipX(false);
             }
 
             enemy.walkTimer += delta;
             if (enemy.walkTimer > 280) {
-                enemy.walkTimer = 0;
-                enemy.walkFrame = enemy.walkFrame === 0 ? 1 : 0;
-                const baseTexture = enemy.enemyType;
-                enemy.setTexture(enemy.walkFrame === 0 ? baseTexture : baseTexture + '_walk');
-            }
-
-            if (enemy.enemyType === 'balloonboy') {
-                enemy.balloonTimer -= delta;
-                if (enemy.balloonTimer <= 0) {
-                    enemy.balloonTimer = Phaser.Math.Between(2500, 4500);
-                    this.releaseBalloon(enemy);
-                }
+                enemy.walkTimer = 0; enemy.walkFrame = 1 - enemy.walkFrame;
+                enemy.setTexture(enemy.walkFrame === 0 ? type : `${type}_walk`);
             }
         });
+    }
+
+    performTimedAttack(enemy, attackTex, fireDelay, recoverDelay, onFire) {
+        enemy.isBusy = true;
+        enemy.setVelocityX(0);
+        enemy.setFlipX(this.player.x < enemy.x);
+        enemy.setTexture(attackTex);
+        this.time.delayedCall(fireDelay, () => {
+            if (enemy && enemy.active && !this.isDead) onFire();
+        });
+        this.time.delayedCall(recoverDelay, () => {
+            if (enemy && enemy.active) {
+                enemy.isBusy = false;
+                enemy.setAlpha(1);
+                enemy.setVelocityX(enemy.direction * enemy.baseSpeed);
+            }
+        });
+    }
+
+    triggerSonicPush(enemy, attackTex, label, color, pushSpeed) {
+        enemy.isBusy = true;
+        enemy.setVelocityX(0);
+        enemy.setFlipX(this.player.x < enemy.x);
+        enemy.setTexture(attackTex);
+
+        if (enemy.enemyType === 'bonnie') {
+            const wave = this.add.image(enemy.x + (enemy.flipX ? -20 : 20), enemy.y, 'soundwave').setScale(2.5).setFlipX(enemy.flipX);
+            this.tweens.add({ targets: wave, x: wave.x + (enemy.flipX ? -120 : 120), scaleX: 5, scaleY: 5, alpha: 0, duration: 450, onComplete: () => wave.destroy() });
+        } else {
+            const ring = this.add.circle(enemy.x, enemy.y, 12, 0xFF80AB, 0).setStrokeStyle(3, 0xFFEE58, 0.9).setDepth(45);
+            this.tweens.add({ targets: ring, scale: 6, alpha: 0, duration: 400, onComplete: () => ring.destroy() });
+        }
+        this.floatLabel(this.player.x, this.player.y - 35, label, color);
+
+        const pushDir = this.player.x < enemy.x ? -1 : 1;
+        this.player.setVelocityX(pushDir * pushSpeed);
+        this.player.setVelocityY(-210);
+        this.playerStunned = true;
+        this.time.delayedCall(280, () => { this.playerStunned = false; });
+        this.time.delayedCall(650, () => { if (enemy && enemy.active) { enemy.isBusy = false; enemy.setVelocityX(enemy.direction * enemy.baseSpeed); } });
+    }
+
+    floatLabel(x, y, text, color) {
+        const lbl = this.add.text(x, y, text, {
+            fontSize: '12px', fill: color, fontFamily: 'Arial', fontStyle: 'bold', stroke: '#000', strokeThickness: 3
+        }).setOrigin(0.5).setDepth(55);
+        this.tweens.add({ targets: lbl, y: lbl.y - 24, alpha: 0, duration: 600, onComplete: () => lbl.destroy() });
     }
 
     // ==================== INTERACTIONS ====================
@@ -1623,11 +1788,8 @@ class GameScene extends Phaser.Scene {
         for (let i = 0; i < 5; i++) {
             const p = this.add.image(heart.x, heart.y, 'heart').setScale(1.5);
             this.tweens.add({
-                targets: p,
-                x: heart.x + Phaser.Math.Between(-40, 40),
-                y: heart.y + Phaser.Math.Between(-50, -20),
-                alpha: 0, scale: 0.5, duration: 400, ease: 'Power2',
-                onComplete: () => p.destroy()
+                targets: p, x: heart.x + Phaser.Math.Between(-40, 40), y: heart.y + Phaser.Math.Between(-50, -20),
+                alpha: 0, scale: 0.5, duration: 400, onComplete: () => p.destroy()
             });
         }
         heart.disableBody(true, true);
@@ -1638,19 +1800,12 @@ class GameScene extends Phaser.Scene {
 
     interactCamel(player, camel) {
         if (this.ridingCamel || !camel.active) return;
-
-        // Mount when landing on top of the camel (generous hitbox)
         if (player.body.velocity.y >= -40 && player.y < camel.y + 12) {
             this.mountCamel(camel);
         } else if (this.camelHintCooldown <= 0) {
             this.camelHintCooldown = 1400;
-            // Gentle playful bounce upward to guide onto camel's back
             player.setVelocityY(-300);
-            const hint = this.add.text(camel.x, camel.y - 45, '🐪 ¡Salta encima para montarlo!', {
-                fontSize: '12px', fill: '#FFE082', fontFamily: 'Arial', fontStyle: 'bold',
-                stroke: '#5D4037', strokeThickness: 3
-            }).setOrigin(0.5).setDepth(55);
-            this.tweens.add({ targets: hint, y: hint.y - 25, alpha: 0, duration: 1000, onComplete: () => hint.destroy() });
+            this.floatLabel(camel.x, camel.y - 45, '🐪 ¡Salta encima para montarlo!', '#FFE082');
         }
     }
 
@@ -1658,17 +1813,9 @@ class GameScene extends Phaser.Scene {
         camel.disableBody(true, true);
         this.ridingCamel = true;
         this.player.setVelocityY(-240);
-
-        this.camelMountSprite = this.add.sprite(this.player.x, this.player.y + 18, 'camel');
-        this.camelMountSprite.setScale(2.4).setDepth(4);
+        this.camelMountSprite = this.add.sprite(this.player.x, this.player.y + 18, 'camel').setScale(2.4).setDepth(4);
         this.camelHUD.setVisible(true);
-
-        const txt = this.add.text(this.player.x, this.player.y - 50, '🐪 ¡CAMELLO MONTADO!', {
-            fontSize: '15px', fill: '#FFD54F', fontFamily: 'Arial', fontStyle: 'bold',
-            stroke: '#5D4037', strokeThickness: 3
-        }).setOrigin(0.5).setDepth(60);
-        this.tweens.add({ targets: txt, y: txt.y - 35, alpha: 0, duration: 1100, onComplete: () => txt.destroy() });
-
+        this.floatLabel(this.player.x, this.player.y - 50, '🐪 ¡CAMELLO MONTADO!', '#FFD54F');
         if (this.petData) this.showPetEmote('🐪 ¡Arre!');
     }
 
@@ -1676,51 +1823,32 @@ class GameScene extends Phaser.Scene {
         if (!this.ridingCamel) return;
         this.ridingCamel = false;
         this.camelHUD.setVisible(false);
-
         const cx = this.player.x + (this.player.flipX ? 45 : -45);
         const cy = Math.min(this.player.y, 490);
-        if (this.camelMountSprite) {
-            this.camelMountSprite.destroy();
-            this.camelMountSprite = null;
-        }
-
-        // Respawn camel nearby so the player can remount if dismounted voluntarily
+        if (this.camelMountSprite) { this.camelMountSprite.destroy(); this.camelMountSprite = null; }
         if (voluntary) {
             const camel = this.camelsGroup.create(Phaser.Math.Clamp(cx, 50, this.physics.world.bounds.width - 50), cy, 'camel');
             camel.setScale(2.4).setBounce(0).setCollideWorldBounds(true).setDepth(4);
             camel.patrolStart = Math.max(80, camel.x - 100);
             camel.patrolEnd = camel.x + 100;
-            camel.setVelocityX(55);
-            camel.direction = 1;
-            camel.walkTimer = 0;
-            camel.walkFrame = 0;
-            camel.body.setSize(22, 15);
-            camel.body.setOffset(2, 2);
+            camel.setVelocityX(55); camel.direction = 1; camel.walkTimer = 0; camel.walkFrame = 0;
+            camel.body.setSize(22, 15).setOffset(2, 2);
             this.player.setVelocityY(-260);
         }
     }
 
     hitEnemy(player, enemy) {
         if (!enemy.active) return;
-
-        // Burrowed scorpion is underground: stomping bounces safely upward instead of instant death
         if (enemy.enemyType === 'scorpion' && enemy.isBurrowed) {
-            if (player.body.velocity.y > 0 && player.y < enemy.y) {
-                player.setVelocityY(-320);
-                return;
-            }
+            if (player.body.velocity.y > 0 && player.y < enemy.y) { player.setVelocityY(-320); return; }
             this.damagePlayer();
             return;
         }
-
-        // Squirrel slam OR Riding Camel stomp!
         if ((this.squirrelPower && !player.body.blocked.down) || (this.ridingCamel && player.body.velocity.y > -20)) {
             player.setVelocityY(-260);
             this.defeatEnemy(enemy, this.ridingCamel ? '+10 🐪' : '+10 ⚡', 10, '#FF8C00');
             return;
         }
-
-        // Normal stomp
         if (player.body.velocity.y > 0 && player.y < enemy.y - 8) {
             player.setVelocityY(-300);
             this.defeatEnemy(enemy, '+5 ⭐', 5, '#FFD700');
@@ -1732,174 +1860,173 @@ class GameScene extends Phaser.Scene {
     defeatEnemy(enemy, label, points, color) {
         enemy.body.enable = false;
         this.tweens.add({
-            targets: enemy,
-            alpha: 0, scaleX: 3, scaleY: 0.5, duration: 200,
+            targets: enemy, alpha: 0, scaleX: 3, scaleY: 0.5, duration: 200,
             onComplete: () => enemy.disableBody(true, true)
         });
         this.score += points;
         this.registry.set('score', this.score);
         this.scoreText.setText('❤️ ' + this.score);
-
-        const bonus = this.add.text(enemy.x, enemy.y - 20, label, {
-            fontSize: '15px', fill: color, fontFamily: 'Arial', fontStyle: 'bold',
-            stroke: '#000', strokeThickness: 2
-        }).setOrigin(0.5).setDepth(50);
-        this.tweens.add({ targets: bonus, y: bonus.y - 45, alpha: 0, duration: 750, onComplete: () => bonus.destroy() });
+        this.floatLabel(enemy.x, enemy.y - 20, label, color);
     }
 
     damagePlayer() {
         if (this.isDead || this.invulnerableTimer > 0) return;
-
-        // Buffer 1: Camel mount protects you!
         if (this.ridingCamel) {
             this.dismountCamel(false);
             this.invulnerableTimer = 1800;
             this.player.setVelocityY(-320);
             this.cameras.main.flash(180, 255, 180, 0, true);
-            const shieldTxt = this.add.text(this.player.x, this.player.y - 45, '🐪 ¡El camello te protegió!', {
-                fontSize: '13px', fill: '#FFE082', fontFamily: 'Arial', fontStyle: 'bold', stroke: '#000', strokeThickness: 3
-            }).setOrigin(0.5).setDepth(60);
-            this.tweens.add({ targets: shieldTxt, y: shieldTxt.y - 35, alpha: 0, duration: 1000, onComplete: () => shieldTxt.destroy() });
+            this.floatLabel(this.player.x, this.player.y - 45, '🐪 ¡El camello te protegió!', '#FFE082');
             return;
         }
-
-        // Buffer 2: Squirrel power protects you!
+        if (this.standPower) {
+            this.deactivateStandPower();
+            this.invulnerableTimer = 1600;
+            this.player.setVelocityY(-300);
+            this.cameras.main.flash(180, 180, 70, 255, true);
+            this.floatLabel(this.player.x, this.player.y - 45, '⭐ ¡STAND GUARD!', '#EA80FC');
+            return;
+        }
         if (this.squirrelPower) {
-            this.squirrelPower = false;
-            this.flyEnergy = 0;
-            this.flutterLeft = 0;
-            this.player.clearTint();
-            this.player.setTexture('player');
+            this.squirrelPower = false; this.flyEnergy = 0; this.flutterLeft = 0;
+            this.player.clearTint(); this.player.setTexture('player');
             this.squirrelHUD.setVisible(false);
             this.invulnerableTimer = 1500;
             this.player.setVelocityY(-300);
             this.cameras.main.flash(150, 255, 100, 0, true);
             return;
         }
-
         this.playerDie();
     }
 
     // ==================== PROJECTILES ====================
+    shootSimpleProj(enemy, grp, texKey, speedX, vy, spinSpeed) {
+        const dir = this.player.x < enemy.x ? -1 : 1;
+        const p = grp.create(enemy.x + dir * 16, enemy.y - 8, texKey).setScale(2.3).setDepth(6).setFlipX(dir === -1);
+        p.body.setAllowGravity(false);
+        p.spinSpeed = spinSpeed || 0;
+        p.setVelocity(dir * speedX, vy || 0);
+    }
+
+    shootAimedProj(enemy, grp, texKey, speed, rotateToAngle) {
+        const dx = this.player.x - enemy.x;
+        const dy = this.player.y - enemy.y;
+        const angle = Math.atan2(dy, dx);
+        const p = grp.create(enemy.x + Math.cos(angle) * 18, enemy.y + Math.sin(angle) * 18, texKey).setScale(2.3).setDepth(6);
+        if (rotateToAngle) p.setRotation(angle);
+        p.body.setAllowGravity(false);
+        p.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
+    }
+
+    spawnArcProj(enemy, texKey, vxMag, vy, angVel) {
+        const dir = this.player.x < enemy.x ? -1 : 1;
+        const p = this.cupcakesGroup.create(enemy.x, enemy.y - 15, texKey).setScale(2.5);
+        p.body.setAllowGravity(true);
+        p.setVelocity(dir * vxMag, vy);
+        if (angVel) p.setAngularVelocity(dir * angVel);
+    }
+
+    spawnArcProjGroup(enemy, grp, texKey, vxMag, vy, spinSpeed, bounce, bouncesLeft) {
+        const dir = this.player.x < enemy.x ? -1 : 1;
+        const p = grp.create(enemy.x + dir * 14, enemy.y - 12, texKey).setScale(2.3).setDepth(6);
+        p.body.setAllowGravity(true);
+        p.setBounce(bounce || 0);
+        p.bouncesLeft = bouncesLeft || 0;
+        p.spinSpeed = spinSpeed || 0;
+        p.setVelocity(dir * vxMag, vy);
+    }
+
+    hitArcProjPlatform(proj) {
+        proj.bouncesLeft = (proj.bouncesLeft || 0) - 1;
+        if (proj.bouncesLeft < 0) proj.destroy();
+    }
+
     releaseBalloon(enemy) {
-        const colors = ['red', 'blue', 'yellow', 'green'];
-        const color = Phaser.Utils.Array.GetRandom(colors);
-        const bx = enemy.x + (enemy.flipX ? -10 : 10);
-        const by = enemy.y - 10;
-
-        const balloon = this.balloonsGroup.create(bx, by, 'balloon_' + color);
-        balloon.setScale(2.5);
-        balloon.body.setAllowGravity(false);
-        balloon.body.setSize(10, 14);
-        balloon.body.setOffset(1, 1);
-
-        const speedX = enemy.flipX ? -90 : 90;
-        balloon.setVelocity(speedX, -15);
-        balloon.baseVy = -15;
-        balloon.sineTimer = Phaser.Math.FloatBetween(0, Math.PI * 2);
-    }
-
-    hitBalloon(player, balloon) {
-        balloon.destroy();
-        this.damagePlayer();
-    }
-
-    throwCupcake(chica) {
-        if (!chica.active || this.isDead) return;
-        const dist = Phaser.Math.Distance.Between(chica.x, chica.y, this.player.x, this.player.y);
-        if (dist > 500) return;
-
-        const cupcake = this.cupcakesGroup.create(chica.x, chica.y - 15, 'cupcake');
-        cupcake.setScale(2.5);
-        cupcake.body.setAllowGravity(true);
-        cupcake.body.setSize(10, 10);
-        cupcake.body.setOffset(1, 1);
-
-        const dir = this.player.x < chica.x ? -1 : 1;
-        cupcake.setVelocity(dir * 180, -320);
-        cupcake.setAngularVelocity(dir * 180);
-    }
-
-    hitCupcakePlatform(cupcake) {
-        cupcake.destroy();
-    }
-
-    hitCupcake(player, cupcake) {
-        cupcake.destroy();
-        this.damagePlayer();
+        const color = Phaser.Utils.Array.GetRandom(['red', 'blue', 'yellow', 'green']);
+        const b = this.balloonsGroup.create(enemy.x + (enemy.flipX ? -10 : 10), enemy.y - 10, 'balloon_' + color).setScale(2.5);
+        b.body.setAllowGravity(false).setSize(10, 14).setOffset(1, 1);
+        b.setVelocity(enemy.flipX ? -90 : 90, -15);
+        b.baseVy = -15;
+        b.sineTimer = Phaser.Math.FloatBetween(0, Math.PI * 2);
     }
 
     throwSnowball(penguin) {
-        if (!penguin.active || this.isDead) return;
-        const sb = this.snowballsGroup.create(penguin.x + (penguin.flipX ? -14 : 14), penguin.y - 12, 'snowball');
-        sb.setScale(2.3).setDepth(6);
-        sb.body.setAllowGravity(true);
-        sb.body.setSize(6, 6);
-        sb.body.setOffset(1, 1);
-
+        const sb = this.snowballsGroup.create(penguin.x + (penguin.flipX ? -14 : 14), penguin.y - 12, 'snowball').setScale(2.3).setDepth(6);
+        sb.body.setAllowGravity(true).setSize(6, 6).setOffset(1, 1);
         const dir = this.player.x < penguin.x ? -1 : 1;
         const distH = Phaser.Math.Clamp(Math.abs(this.player.x - penguin.x), 80, 400);
         sb.setVelocity(dir * (140 + distH * 0.35), -270);
     }
 
     hitSnowballPlatform(sb) {
-        for (let i = 0; i < 4; i++) {
-            const p = this.add.circle(sb.x, sb.y, 3, 0xFFFFFF).setDepth(6);
-            this.tweens.add({
-                targets: p,
-                x: sb.x + Phaser.Math.Between(-20, 20),
-                y: sb.y - Phaser.Math.Between(5, 22),
-                alpha: 0, duration: 250, onComplete: () => p.destroy()
-            });
-        }
+        PetAnimator.spawnSpark(this, sb.x, sb.y, 0xFFFFFF, 0, -14, 240);
         sb.destroy();
     }
 
     spitVenom(snake) {
-        if (!snake.active || this.isDead) return;
         const dir = this.player.x < snake.x ? -1 : 1;
         [1, 1.3].forEach((mult, idx) => {
-            const drop = this.venomDropsGroup.create(snake.x + dir * 16, snake.y - 14, 'venom_drop');
-            drop.setScale(2.2).setDepth(6);
-            drop.body.setAllowGravity(true);
-            drop.body.setSize(6, 6);
+            const drop = this.venomDropsGroup.create(snake.x + dir * 16, snake.y - 14, 'venom_drop').setScale(2.2).setDepth(6);
+            drop.body.setAllowGravity(true).setSize(6, 6);
             drop.setVelocity(dir * 175 * mult, -230 - idx * 40);
         });
     }
 
     hitVenomPlatform(drop) {
-        const puddle = this.venomPuddlesGroup.create(drop.x, drop.y - 2, 'venom_puddle');
-        puddle.setScale(2.1).refreshBody().setDepth(3);
+        const puddle = this.venomPuddlesGroup.create(drop.x, drop.y - 2, 'venom_puddle').setScale(2.1).refreshBody().setDepth(3);
         puddle.body.setSize(30, 8);
         drop.destroy();
-
-        this.tweens.add({
-            targets: puddle,
-            alpha: 0.25,
-            duration: 350,
-            yoyo: true,
-            repeat: 2,
-            delay: 900,
-            onComplete: () => {
-                if (puddle && puddle.active) puddle.destroy();
-            }
-        });
+        this.tweens.add({ targets: puddle, alpha: 0.25, duration: 350, yoyo: true, repeat: 2, delay: 900, onComplete: () => { if (puddle && puddle.active) puddle.destroy(); } });
     }
 
-    hitVenomPuddle(player, puddle) {
-        if (this.ridingCamel) return; // Camels safely step over desert puddles!
-        this.damagePlayer();
+    hitVenomPuddle() {
+        if (!this.ridingCamel) this.damagePlayer();
     }
 
     shootStingerBolt(scorpion) {
-        if (!scorpion.active || this.isDead) return;
         const dir = this.player.x < scorpion.x ? -1 : 1;
-        const bolt = this.stingerBoltsGroup.create(scorpion.x + dir * 16, scorpion.y - 8, 'stinger_bolt');
-        bolt.setScale(2.4).setDepth(6);
-        bolt.setFlipX(dir === -1);
-        bolt.body.setAllowGravity(false);
-        bolt.body.setSize(8, 5);
+        const bolt = this.stingerBoltsGroup.create(scorpion.x + dir * 16, scorpion.y - 8, 'stinger_bolt').setScale(2.4).setDepth(6).setFlipX(dir === -1);
+        bolt.body.setAllowGravity(false).setSize(8, 5);
         bolt.setVelocity(dir * 260, 0);
+    }
+
+    throwRake(bob) {
+        const dir = this.player.x < bob.x ? -1 : 1;
+        const rake = this.rakesGroup.create(bob.x + dir * 16, bob.y - 12, 'rake_proj').setScale(2.1).setDepth(6);
+        rake.body.setAllowGravity(true).setSize(12, 6);
+        rake.landed = false;
+        rake.setVelocity(dir * 190, -280);
+    }
+
+    hitRakePlatform(rake) {
+        if (rake.landed) return;
+        rake.landed = true; rake.setVelocity(0, 0); rake.setAngle(0); rake.body.setAllowGravity(false);
+        this.time.delayedCall(2200, () => { if (rake && rake.active) rake.destroy(); });
+    }
+
+    throwNuclearOrb(burns) {
+        const dir = this.player.x < burns.x ? -1 : 1;
+        const orb = this.nuclearOrbsGroup.create(burns.x + dir * 16, burns.y - 10, 'nuclear_orb').setScale(2.3).setDepth(6);
+        orb.body.setAllowGravity(true).setSize(8, 8);
+        orb.setBounce(0.85); orb.bouncesLeft = 2;
+        orb.setVelocity(dir * 195, -220);
+    }
+
+    hitNuclearOrbPlatform(orb) {
+        orb.bouncesLeft = (orb.bouncesLeft || 0) - 1;
+        if (orb.bouncesLeft < 0) orb.destroy();
+    }
+
+    throwPie(krusty) {
+        const dir = this.player.x < krusty.x ? -1 : 1;
+        const pie = this.piesGroup.create(krusty.x + dir * 14, krusty.y - 12, 'krusty_pie').setScale(2.3).setDepth(6);
+        pie.body.setAllowGravity(true).setSize(8, 6);
+        pie.setVelocity(dir * 210, -250);
+    }
+
+    hitPiePlatform(pie) {
+        PetAnimator.spawnSpark(this, pie.x, pie.y, 0xFFFFFF, 0, -14, 240);
+        pie.destroy();
     }
 
     hitProjectile(player, proj) {
@@ -1907,93 +2034,108 @@ class GameScene extends Phaser.Scene {
         this.damagePlayer();
     }
 
-    // ==================== DEATH & GAME OVER ====================
+    // ==================== DEATH & LEVEL WIN ====================
     playerDie() {
         if (this.isDead) return;
         this.isDead = true;
-
         this.lives -= 1;
         this.registry.set('lives', this.lives);
 
         this.physics.pause();
-        this.player.setTint(0xff0000);
-        this.player.setTexture('player_jump');
-        this.player.setDepth(100);
+        this.player.setTint(0xff0000).setTexture('player_jump').setDepth(100);
         if (this.camelMountSprite) this.camelMountSprite.setVisible(false);
+        if (this.playerStandSprite) this.playerStandSprite.setVisible(false);
 
         this.cameras.main.stopFollow();
         const playerY = this.player.y;
 
         this.tweens.add({
-            targets: this.player,
-            y: playerY - 200,
-            duration: 500,
-            ease: 'Power2.easeOut',
+            targets: this.player, y: playerY - 200, duration: 500, ease: 'Power2.easeOut',
             onUpdate: () => { this.player.angle += 15; },
             onComplete: () => {
                 this.time.delayedCall(200, () => {
                     this.tweens.add({
-                        targets: this.player,
-                        y: playerY + 400,
-                        duration: 800,
-                        ease: 'Power2.easeIn',
+                        targets: this.player, y: playerY + 400, duration: 800, ease: 'Power2.easeIn',
                         onUpdate: () => { this.player.angle += 20; },
                         onComplete: () => {
-                            if (this.lives <= 0) {
-                                this.showGameOver();
-                            } else {
-                                this.scene.restart();
-                            }
+                            if (this.lives <= 0) this.showGameOver();
+                            else this.scene.restart();
                         }
                     });
                 });
             }
         });
-
         this.cameras.main.flash(200, 255, 0, 0, true);
     }
 
     showGameOver() {
         const overlay = this.add.rectangle(400, 300, 800, 600, 0x000000, 0).setScrollFactor(0).setDepth(200);
-        this.tweens.add({ targets: overlay, alpha: 0.85, duration: 500 });
+        this.tweens.add({ targets: overlay, alpha: 0.88, duration: 500 });
 
-        const heartIcon = this.add.text(400, 240, '💔', { fontSize: '60px' }).setOrigin(0.5).setScrollFactor(0).setDepth(201).setAlpha(0);
-        const gameOverText = this.add.text(400, 315, 'Game Over', {
-            fontSize: '42px', fill: '#FF1744', fontFamily: 'Arial', fontStyle: 'bold'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(201).setAlpha(0);
-        const retryText = this.add.text(400, 370, 'Haz clic para reintentar (5 vidas)', {
-            fontSize: '18px', fill: '#FFFFFF', fontFamily: 'Arial'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(201).setAlpha(0);
+        this.add.text(400, 200, '💔', { fontSize: '60px' }).setOrigin(0.5).setScrollFactor(0).setDepth(201);
+        this.add.text(400, 275, 'Game Over', { fontSize: '42px', fill: '#FF1744', fontFamily: 'Arial', fontStyle: 'bold' }).setOrigin(0.5).setScrollFactor(0).setDepth(201);
 
-        this.time.delayedCall(300, () => {
-            this.tweens.add({ targets: heartIcon, alpha: 1, y: 230, duration: 400, ease: 'Back.easeOut' });
-        });
-        this.time.delayedCall(600, () => {
-            this.tweens.add({ targets: gameOverText, alpha: 1, duration: 400 });
-        });
-        this.time.delayedCall(900, () => {
-            this.tweens.add({ targets: retryText, alpha: 1, duration: 400 });
-            this.input.on('pointerdown', () => {
+        if (this.isInfinite) {
+            const best = this.registry.get('infiniteBest') || 0;
+            this.add.text(400, 330, `♾️ Modo Infinito: Llegaste a la Fase ${this.infiniteStage} (Récord: ${best})`, {
+                fontSize: '16px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold'
+            }).setOrigin(0.5).setScrollFactor(0).setDepth(201);
+        }
+
+        const retryBtn = this.add.text(400, 405, '🔄 Reintentar (5 vidas)', {
+            fontSize: '18px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
+            backgroundColor: '#d90429', padding: { x: 16, y: 8 }
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(201).setInteractive({ useHandCursor: true });
+
+        retryBtn.on('pointerdown', () => {
+            this.registry.set('score', 0);
+            this.registry.set('lives', 5);
+            this.registry.set('checkpointData', null);
+            if (this.isInfinite) {
+                this.registry.set('infiniteStage', 1);
+                this.registry.set('infiniteLevelData', null);
+            } else {
                 this.registry.set('currentLevel', 1);
-                this.registry.set('score', 0);
-                this.registry.set('lives', 5);
-                this.registry.set('checkpointData', null);
-                this.scene.restart();
-            });
+            }
+            this.scene.restart();
         });
+
+        const menuBtn = this.add.text(400, 465, '🏠 Volver al Menú Principal', {
+            fontSize: '15px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
+            backgroundColor: '#37474f', padding: { x: 14, y: 7 }
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(201).setInteractive({ useHandCursor: true });
+        menuBtn.on('pointerdown', () => this.scene.start('MenuScene'));
     }
 
     winLevel() {
         if (this.isDead) return;
         this.isDead = true;
         this.physics.pause();
-
-        // Clear checkpoint for completed level
         this.registry.set('checkpointData', null);
-
         this.cameras.main.flash(500, 255, 215, 0);
-        this.time.delayedCall(600, () => {
-            this.scene.start('CardScene');
-        });
+
+        if (this.isInfinite) {
+            if (typeof PetStorage !== 'undefined') {
+                PetStorage.updateInfiniteBest(this.registry, this.infiniteStage);
+            }
+            const nextStage = this.infiniteStage + 1;
+            // Bonus heart every 3 infinite stages!
+            if (this.infiniteStage % 3 === 0 && this.lives < 5) {
+                this.lives += 1;
+                this.registry.set('lives', this.lives);
+            }
+            this.add.text(400, 250, `♾️ ¡FASE ${this.infiniteStage} COMPLETADA!`, {
+                fontSize: '28px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold', stroke: '#000', strokeThickness: 4
+            }).setOrigin(0.5).setScrollFactor(0).setDepth(150);
+
+            this.time.delayedCall(900, () => {
+                this.registry.set('infiniteStage', nextStage);
+                this.registry.set('infiniteLevelData', null);
+                this.scene.restart();
+            });
+            return;
+        }
+
+        this.time.delayedCall(600, () => this.scene.start('CardScene'));
     }
 }
