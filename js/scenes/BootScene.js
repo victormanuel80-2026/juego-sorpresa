@@ -112,6 +112,18 @@ class BootScene extends Phaser.Scene {
         if (typeof PetSpritesExtra !== 'undefined') {
             PetSpritesExtra.generateAll(this);
         }
+        if (typeof SnowExtraSprites !== 'undefined') {
+            SnowExtraSprites.generateAll(this);
+        }
+        if (typeof MarioSprites !== 'undefined') {
+            MarioSprites.generateAll(this);
+        }
+        if (typeof MinecraftSprites !== 'undefined') {
+            MinecraftSprites.generateAll(this);
+        }
+        if (typeof PetSpritesMarioMC !== 'undefined') {
+            PetSpritesMarioMC.generateAll(this);
+        }
     }
 
     // ==================== QUESTION BLOCK ====================

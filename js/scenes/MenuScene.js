@@ -6,7 +6,7 @@ class MenuScene extends Phaser.Scene {
     create() {
         this.petUpdater = null;
         const unlocked = this.registry.get('unlockedPets') || [];
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 46;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 86;
         const infBest = this.registry.get('infiniteBest') || 0;
 
         this.cameras.main.setBackgroundColor('#0b0c1e');
@@ -32,7 +32,7 @@ class MenuScene extends Phaser.Scene {
             stroke: '#000', strokeThickness: 4
         }).setOrigin(0.5);
 
-        this.add.text(400, 102, '7 Mundos • 46 Niveles • 46 Mascotas Únicas • Modo Infinito', {
+        this.add.text(400, 102, '9 Mundos • 86 Niveles • 86 Mascotas Únicas • Modo Infinito', {
             fontSize: '12px', fill: '#81D4FA', fontFamily: 'Arial', fontStyle: 'bold'
         }).setOrigin(0.5);
 
@@ -48,9 +48,9 @@ class MenuScene extends Phaser.Scene {
         });
 
         // 1. STORY MODE BUTTON
-        this.makeMenuButton(400, 250, 420, 54, 0xAD1457, 0xFF69B4,
-            '▶ MODO HISTORIA (46 Niveles)',
-            'Primavera • Parque • Nieve • Desierto • Simpson • Pokémon • JoJo',
+        this.makeMenuButton(400, 250, 460, 54, 0xAD1457, 0xFF69B4,
+            '▶ MODO HISTORIA (86 Niveles)',
+            'Primavera • Parque • Nieve • Desierto • Simpson • Poké • JoJo • Mario • Minecraft',
             () => {
                 this.registry.set('gameMode', 'story');
                 this.registry.set('currentLevel', 1);
@@ -61,9 +61,9 @@ class MenuScene extends Phaser.Scene {
             });
 
         // 2. INFINITE MODE BUTTON
-        this.infSubText = this.makeMenuButton(400, 322, 420, 56, 0x4A148C, 0xEA80FC,
+        this.infSubText = this.makeMenuButton(400, 322, 460, 56, 0x4A148C, 0xEA80FC,
             '♾️ MODO INFINITO (Mundos Aleatorios)',
-            `Juega fases aleatorias sin fin en los 7 mundos  •  🏆 Récord: ${infBest}`,
+            `Juega fases aleatorias sin fin en los 9 mundos  •  🏆 Récord: ${infBest}`,
             () => {
                 this.registry.set('gameMode', 'infinite');
                 this.registry.set('infiniteStage', 1);
@@ -76,16 +76,16 @@ class MenuScene extends Phaser.Scene {
             });
 
         // 3. WORLD SELECT BUTTON
-        this.makeMenuButton(400, 394, 420, 52, 0x1565C0, 0x4FC3F7,
-            '🗺️ ELEGIR MUNDO / NIVEL (7 Mundos)',
-            'Salta directo a Nieve, Desierto, Simpson, Pokémon o JoJo’s',
+        this.makeMenuButton(400, 394, 460, 52, 0x1565C0, 0x4FC3F7,
+            '🗺️ ELEGIR MUNDO / NIVEL (9 Mundos)',
+            'Salta directo a Simpson, Pokémon, JoJo’s, Mario o Minecraft 3D',
             () => {
                 this.scene.pause('MenuScene');
                 this.scene.launch('WorldSelectScene', { returnTo: 'MenuScene' });
             });
 
         // 4. PET COLLECTION BUTTON
-        this.petBtnSub = this.makeMenuButton(400, 464, 420, 52, 0x2E7D32, 0x81C784,
+        this.petBtnSub = this.makeMenuButton(400, 464, 460, 52, 0x2E7D32, 0x81C784,
             `🐾 COLECCIÓN DE MASCOTAS (${unlocked.length}/${totalPets})`,
             'Mira sus animaciones únicas y equipa a tu compañera',
             () => {
@@ -134,10 +134,10 @@ class MenuScene extends Phaser.Scene {
     refreshMenuCounts() {
         this.renderMenuPet();
         const unlocked = this.registry.get('unlockedPets') || [];
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 46;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 86;
         const infBest = this.registry.get('infiniteBest') || 0;
         if (this.infSubText) {
-            this.infSubText.setText(`Juega fases aleatorias sin fin en los 7 mundos  •  🏆 Récord: ${infBest}`);
+            this.infSubText.setText(`Juega fases aleatorias sin fin en los 9 mundos  •  🏆 Récord: ${infBest}`);
         }
         // Reload scene smoothly if pet count/button text changed
         if (this.petBtnSub) {

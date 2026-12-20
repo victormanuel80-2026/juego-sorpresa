@@ -12,7 +12,9 @@ class PetScene extends Phaser.Scene {
             const eqPet = eqId ? PETS_DATA.find(p => p.id === eqId) : null;
             if (!eqPet || eqPet.level <= 20) this.page = 0;
             else if (eqPet.level <= 38) this.page = 1;
-            else this.page = 2;
+            else if (eqPet.level <= 46) this.page = 2;
+            else if (eqPet.level <= 66) this.page = 3;
+            else this.page = 4;
         }
     }
 
@@ -28,37 +30,33 @@ class PetScene extends Phaser.Scene {
         const frame = this.add.rectangle(400, 300, 772, 572, 0x16162d, 0.88);
         frame.setStrokeStyle(3, 0xFF69B4, 0.8);
 
-        this.add.text(24, 22, `🐾 (${unlocked.length}/${totalPets})`, {
-            fontSize: '18px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold'
+        this.add.text(24, 22, `🐾 ${unlocked.length}/${totalPets}`, {
+            fontSize: '17px', fill: '#FFD700', fontFamily: 'Arial', fontStyle: 'bold'
         });
 
-        // Page tabs (Page 0: 1-20, Page 1: 21-38, Page 2: 39-46 Stands)
-        const tab1 = this.add.text(138, 23, '📄 Clásicas (1–20)', {
-            fontSize: '11px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
-            backgroundColor: this.page === 0 ? '#ad1457' : '#2c2c4e', padding: { x: 8, y: 5 }
-        }).setInteractive({ useHandCursor: true });
-        tab1.on('pointerdown', () => this.scene.restart({ returnTo: this.returnTo, page: 0 }));
-
-        const tab2 = this.add.text(274, 23, '🍩 Simp/Poké (21–38)', {
-            fontSize: '11px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
-            backgroundColor: this.page === 1 ? '#ad1457' : '#2c2c4e', padding: { x: 8, y: 5 }
-        }).setInteractive({ useHandCursor: true });
-        tab2.on('pointerdown', () => this.scene.restart({ returnTo: this.returnTo, page: 1 }));
-
-        const tab3 = this.add.text(426, 23, '⭐ Stands (39–46)', {
-            fontSize: '11px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
-            backgroundColor: this.page === 2 ? '#ad1457' : '#2c2c4e', padding: { x: 8, y: 5 }
-        }).setInteractive({ useHandCursor: true });
-        tab3.on('pointerdown', () => this.scene.restart({ returnTo: this.returnTo, page: 2 }));
+        const petTabs = [
+            { label: '🌸 1–20', x: 108 },
+            { label: '🍩 21–38', x: 192 },
+            { label: '⭐ JoJo 39–46', x: 280 },
+            { label: '🍄 Mario 47–66', x: 394 },
+            { label: '🟩 MC 67–86', x: 522 }
+        ];
+        petTabs.forEach((tb, idx) => {
+            const t = this.add.text(tb.x, 23, tb.label, {
+                fontSize: '11px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
+                backgroundColor: this.page === idx ? '#ad1457' : '#2c2c4e', padding: { x: 6, y: 5 }
+            }).setInteractive({ useHandCursor: true });
+            t.on('pointerdown', () => this.scene.restart({ returnTo: this.returnTo, page: idx }));
+        });
 
         const closeBtn = this.add.text(768, 22, '✖ Volver', {
-            fontSize: '14px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
-            backgroundColor: '#d90429', padding: { x: 10, y: 5 }
+            fontSize: '13px', fill: '#FFFFFF', fontFamily: 'Arial', fontStyle: 'bold',
+            backgroundColor: '#d90429', padding: { x: 9, y: 5 }
         }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
         closeBtn.on('pointerdown', () => this.closeScene());
 
         // Grid of up to 20 pets on current page (5 cols x 4 rows)
-        const pageRanges = [[0, 20], [20, 38], [38, totalPets]];
+        const pageRanges = [[0, 20], [20, 38], [38, 46], [46, 66], [66, totalPets]];
         const range = pageRanges[this.page] || [0, 20];
         const pagePets = PETS_DATA.slice(range[0], range[1]);
         const startX = 76;

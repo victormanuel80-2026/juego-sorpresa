@@ -16,7 +16,7 @@ class GameScene extends Phaser.Scene {
                 this.registry.set('infiniteLastWorld', infData.world);
             }
             this.levelData = infData;
-            this.levelIdx = Math.min(this.infiniteStage - 1, 45);
+            this.levelIdx = Math.min(this.infiniteStage - 1, 85);
             this.levelKey = 'inf_' + this.infiniteStage;
         } else {
             this.levelIdx = Phaser.Math.Clamp((this.registry.get('currentLevel') || 1) - 1, 0, LEVEL_DATA.length - 1);
@@ -129,12 +129,19 @@ class GameScene extends Phaser.Scene {
             this.invulnerableTimer = 1500;
         }
 
-        this.player = this.physics.add.sprite(spawnX, spawnY, 'player');
-        this.player.setScale(2.5);
+        const baseHeroTex = this.world === 9 ? 'mc_player' : 'player';
+        this.player = this.physics.add.sprite(spawnX, spawnY, baseHeroTex);
+        if (this.world === 9) {
+            this.player.setScale(1.85);
+            this.player.body.setSize(14, 28);
+            this.player.body.setOffset(5, 3);
+        } else {
+            this.player.setScale(2.5);
+            this.player.body.setSize(10, 22);
+            this.player.body.setOffset(3, 2);
+        }
         this.player.setBounce(0.05);
         this.player.setCollideWorldBounds(true);
-        this.player.body.setSize(10, 22);
-        this.player.body.setOffset(3, 2);
         this.player.setDepth(5);
 
         // ============ PET FOLLOWER ============
@@ -168,8 +175,9 @@ class GameScene extends Phaser.Scene {
         this.playerPowerProjectiles = this.physics.add.group();
 
         // ============ GOAL ============
-        this.goal = this.physics.add.sprite(this.levelData.goalX, 440, 'goal');
-        this.goal.setScale(3);
+        const goalTex = this.world === 9 ? 'mc_goal_portal' : 'goal';
+        this.goal = this.physics.add.sprite(this.levelData.goalX, this.world === 9 ? 495 : 440, goalTex);
+        this.goal.setScale(this.world === 9 ? 2.4 : 3);
         this.goal.body.setAllowGravity(false);
         this.goal.body.setImmovable(true);
 
@@ -300,11 +308,87 @@ class GameScene extends Phaser.Scene {
             skyGradient.fillGradientStyle(0x29B6F6, 0x29B6F6, 0x81D4FA, 0xC8E6C9, 1);
             skyGradient.fillRect(0, 0, 800, 600);
             this.createPokemonWorldBackdrop(levelW);
-        } else {
+        } else if (this.world === 7) {
             // World 7: JoJo's Bizarre Adventure (Vibrant violet-magenta to golden twilight!)
             skyGradient.fillGradientStyle(0x311B92, 0x4A148C, 0xCE93D8, 0xFFD54F, 1);
             skyGradient.fillRect(0, 0, 800, 600);
             this.createJoJoWorldBackdrop(levelW);
+        } else if (this.world === 8) {
+            // World 8: Classic bright Mario sky!
+            skyGradient.fillGradientStyle(0x1E88E5, 0x29B6F6, 0x81D4FA, 0xB3E5FC, 1);
+            skyGradient.fillRect(0, 0, 800, 600);
+            this.createMarioWorldBackdrop(levelW);
+        } else {
+            // World 9: Blocky Minecraft sky!
+            skyGradient.fillGradientStyle(0x5EB8FF, 0x7EC8FF, 0xB3E5FC, 0xDCF5FF, 1);
+            skyGradient.fillRect(0, 0, 800, 600);
+            this.createMinecraftWorldBackdrop(levelW);
+        }
+    }
+
+    createMarioWorldBackdrop(levelW) {
+        // Smiling classic Mario green hills & distant castles
+        const hills = this.add.graphics().setScrollFactor(0.18).setDepth(-7);
+        for (let x = -40; x < levelW * 0.4 + 400; x += 260) {
+            hills.fillStyle(0x43A047, 0.92).fillEllipse(x + 110, 555, 220, 175);
+            hills.fillStyle(0x2E7D32, 0.85).fillEllipse(x + 110, 558, 150, 95);
+            // Cute hill eyes
+            hills.fillStyle(0x111111, 0.7).fillRect(x + 92, 488, 6, 16).fillRect(x + 120, 488, 6, 16);
+        }
+        // Distant Mushroom Kingdom castle silhouettes
+        const castles = this.add.graphics().setScrollFactor(0.32).setDepth(-6);
+        for (let x = 180; x < levelW * 0.5 + 400; x += 480) {
+            castles.fillStyle(0xCFD8DC, 0.92).fillRect(x, 455, 96, 95);
+            castles.fillStyle(0xB0BEC5, 0.92).fillRect(x + 26, 412, 44, 48);
+            castles.fillStyle(0xE53935, 0.95).fillTriangle(x + 22, 412, x + 48, 378, x + 74, 412);
+            castles.fillStyle(0x212121, 0.95).fillRect(x + 36, 512, 24, 38);
+        }
+        this.createClouds();
+        this.marioCoins = [];
+        for (let i = 0; i < 20; i++) {
+            const c = this.add.circle(Phaser.Math.Between(20, 780), Phaser.Math.Between(70, 520), 3, 0xFFD700, 0.75)
+                .setScrollFactor(0).setDepth(3);
+            c.phase = Phaser.Math.FloatBetween(0, Math.PI * 2);
+            c.speedY = Phaser.Math.FloatBetween(0.25, 0.6);
+            this.marioCoins.push(c);
+        }
+    }
+
+    createMinecraftWorldBackdrop(levelW) {
+        // Square blocky voxel Sun!
+        this.add.rectangle(660, 120, 68, 68, 0xFFF59D, 0.35).setScrollFactor(0).setDepth(-9);
+        this.add.rectangle(660, 120, 48, 48, 0xFFEE58, 0.98).setScrollFactor(0).setDepth(-9);
+        this.add.rectangle(660, 120, 32, 32, 0xFFFFFF, 0.85).setScrollFactor(0).setDepth(-9);
+
+        // Blocky rectangular voxel mountains (ZERO round shapes!)
+        const mtG = this.add.graphics().setScrollFactor(0.16).setDepth(-7);
+        for (let x = -20; x < levelW * 0.4 + 400; x += 180) {
+            const tiers = 3 + (Math.abs(x) % 2);
+            for (let t = 0; t < tiers; t++) {
+                const w = 170 - t * 38;
+                const h = 38;
+                const y = 510 - t * 36;
+                mtG.fillStyle(t === tiers - 1 ? 0x5D9C33 : 0x78909C, 0.86).fillRect(x + t * 19, y, w, h);
+                mtG.fillStyle(t === tiers - 1 ? 0x7AC74F : 0x90A4AE, 0.86).fillRect(x + t * 19, y, w, 6);
+            }
+        }
+        // Floating blocky Minecraft square clouds
+        this.mcClouds = [];
+        for (let i = 0; i < 8; i++) {
+            const cl = this.add.image(Phaser.Math.Between(-80, 920), Phaser.Math.Between(65, 190), 'mc_cloud')
+                .setScale(Phaser.Math.FloatBetween(2.0, 3.2)).setAlpha(0.88).setScrollFactor(0).setDepth(-5);
+            cl.cloudSpeed = Phaser.Math.FloatBetween(0.1, 0.25);
+            this.mcClouds.push(cl);
+        }
+        // Floating square cube sparkles
+        this.mcParticles = [];
+        const pCols = [0x7AC74F, 0x00E5FF, 0xFFD54F, 0xE040FB];
+        for (let i = 0; i < 22; i++) {
+            const sq = this.add.rectangle(Phaser.Math.Between(10, 790), Phaser.Math.Between(70, 540), 5, 5, pCols[i % 4], 0.55)
+                .setScrollFactor(0).setDepth(3);
+            sq.phase = Phaser.Math.FloatBetween(0, Math.PI * 2);
+            sq.speedY = Phaser.Math.FloatBetween(0.2, 0.55);
+            this.mcParticles.push(sq);
         }
     }
 
@@ -682,7 +766,7 @@ class GameScene extends Phaser.Scene {
                 const sc = key === 'apricorn_tree' ? 2.8 : (key === 'poke_heal_pad' ? 2.5 : 2.3);
                 this.add.image(px, 548, key).setScale(sc).setOrigin(0.5, 1).setDepth(-1);
             }
-        } else {
+        } else if (this.world === 7) {
             const jojoProps = ['jojo_pillar', 'stand_arrow_pedestal', 'menacing_kanji'];
             const count = Math.max(24, Math.floor(levelW / 135));
             for (let i = 0; i < count; i++) {
@@ -694,6 +778,26 @@ class GameScene extends Phaser.Scene {
                 } else {
                     this.add.image(jx, 548, key).setScale(2.6).setOrigin(0.5, 1).setDepth(-1);
                 }
+            }
+        } else if (this.world === 8) {
+            const marioProps = ['mario_pipe', 'mario_bush', 'mario_shroom_prop', 'mario_castle_prop'];
+            const count = Math.max(26, Math.floor(levelW / 130));
+            for (let i = 0; i < count; i++) {
+                const mx = Phaser.Math.Between(90, levelW - 90);
+                if (!isSafeDecor(mx)) continue;
+                const key = marioProps[i % marioProps.length];
+                const sc = key === 'mario_castle_prop' ? 2.6 : (key === 'mario_pipe' ? 2.4 : 2.3);
+                this.add.image(mx, 548, key).setScale(sc).setOrigin(0.5, 1).setDepth(-1);
+            }
+        } else {
+            const mcProps = ['mc_tree', 'mc_torch', 'mc_crafting', 'mc_ore', 'mc_tnt_prop'];
+            const count = Math.max(28, Math.floor(levelW / 125));
+            for (let i = 0; i < count; i++) {
+                const mx = Phaser.Math.Between(90, levelW - 90);
+                if (!isSafeDecor(mx)) continue;
+                const key = mcProps[i % mcProps.length];
+                const sc = key === 'mc_tree' ? 2.4 : (key === 'mc_torch' ? 2.0 : 1.7);
+                this.add.image(mx, 548, key).setScale(sc).setOrigin(0.5, 1).setDepth(-1);
             }
         }
     }
@@ -814,20 +918,44 @@ class GameScene extends Phaser.Scene {
                 if (m.y < 55) { m.y = 565; m.x = Phaser.Math.Between(20, 780); }
             });
         }
+        if (this.world === 8 && this.marioCoins) {
+            this.marioCoins.forEach(c => {
+                c.phase += delta * 0.004;
+                c.y -= c.speedY * (delta / 16);
+                c.setAlpha(0.3 + Math.abs(Math.sin(c.phase)) * 0.6);
+                if (c.y < 55) { c.y = 560; c.x = Phaser.Math.Between(20, 780); }
+            });
+        }
+        if (this.world === 9) {
+            if (this.mcClouds) {
+                this.mcClouds.forEach(cl => { cl.x += cl.cloudSpeed; if (cl.x > 940) cl.x = -120; });
+            }
+            if (this.mcParticles) {
+                this.mcParticles.forEach(sq => {
+                    sq.phase += delta * 0.004;
+                    sq.y -= sq.speedY * (delta / 16);
+                    sq.x += Math.sin(sq.phase) * 0.25;
+                    if (sq.y < 55) { sq.y = 560; sq.x = Phaser.Math.Between(10, 790); }
+                });
+            }
+        }
     }
 
     // ==================== GROUND & PLATFORMS ====================
     createGround(levelW) {
         const tileKeys = {
             1: 'ground_spring', 2: 'ground_park', 3: 'ground_snow',
-            4: 'ground_desert', 5: 'ground_simpson', 6: 'ground_pokemon', 7: 'ground_jojo'
+            4: 'ground_desert', 5: 'ground_simpson', 6: 'ground_pokemon', 7: 'ground_jojo',
+            8: 'ground_mario', 9: 'ground_minecraft'
         };
         const dirtColors = {
             1: 0x8D6E3F, 2: 0x201a30, 3: 0x37474F,
-            4: 0x8D4E15, 5: 0x6D4C41, 6: 0x795548, 7: 0x311B92
+            4: 0x8D4E15, 5: 0x6D4C41, 6: 0x795548, 7: 0x311B92,
+            8: 0xB85D19, 9: 0x5E3D22
         };
         const tileKey = tileKeys[this.world] || 'ground_spring';
         const dirtColor = dirtColors[this.world] || 0x8D6E3F;
+        const tileScale = this.world === 9 ? 1.3333 : 2;
         const numTiles = Math.ceil(levelW / 32) + 2;
 
         const dirtFill = this.add.graphics().setScrollFactor(1).setDepth(-5);
@@ -842,7 +970,7 @@ class GameScene extends Phaser.Scene {
             }
             dirtFill.fillRect(i * 32, 548, 32, 100);
             const tile = this.platforms.create(i * 32, 564, tileKey);
-            tile.setScale(2).refreshBody().setDepth(0);
+            tile.setScale(tileScale).refreshBody().setDepth(0);
             tile.body.setSize(32, 32);
         }
     }
@@ -850,13 +978,15 @@ class GameScene extends Phaser.Scene {
     createPlatforms() {
         const platKeys = {
             1: 'plat_spring', 2: 'plat_park', 3: 'plat_snow',
-            4: 'plat_desert', 5: 'plat_simpson', 6: 'plat_pokemon', 7: 'plat_jojo'
+            4: 'plat_desert', 5: 'plat_simpson', 6: 'plat_pokemon', 7: 'plat_jojo',
+            8: 'plat_mario', 9: 'plat_minecraft'
         };
         const tileKey = platKeys[this.world] || 'plat_spring';
+        const platScale = this.world === 9 ? 1.3333 : 2;
         this.levelData.platforms.forEach(p => {
             for (let i = 0; i < p[2]; i++) {
                 const plat = this.platforms.create(p[0] + i * 32, p[1], tileKey);
-                plat.setScale(2).refreshBody();
+                plat.setScale(platScale).refreshBody();
                 plat.body.setSize(32, 16);
             }
         });
@@ -868,8 +998,10 @@ class GameScene extends Phaser.Scene {
         const cpData = this.registry.get('checkpointData');
         cpList.forEach((cpX, idx) => {
             const alreadyActive = cpData && cpData.key === this.levelKey && cpData.x >= cpX;
-            const cp = this.checkpointsGroup.create(cpX, 518, alreadyActive ? 'checkpoint_on_0' : 'checkpoint_off');
-            cp.setScale(2.5).refreshBody().setDepth(2);
+            const onTex = this.world === 9 ? 'mc_checkpoint_on' : 'checkpoint_on_0';
+            const offTex = this.world === 9 ? 'mc_checkpoint_off' : 'checkpoint_off';
+            const cp = this.checkpointsGroup.create(cpX, 518, alreadyActive ? onTex : offTex);
+            cp.setScale(this.world === 9 ? 2.1 : 2.5).refreshBody().setDepth(2);
             cp.body.setSize(28, 56);
             cp.activated = !!alreadyActive;
             cp.cpIndex = idx;
@@ -879,7 +1011,7 @@ class GameScene extends Phaser.Scene {
     activateCheckpoint(player, cp) {
         if (cp.activated) return;
         cp.activated = true;
-        cp.setTexture('checkpoint_on_0');
+        cp.setTexture(this.world === 9 ? 'mc_checkpoint_on' : 'checkpoint_on_0');
         this.registry.set('checkpointData', { key: this.levelKey, x: cp.x, y: cp.y - 20 });
 
         const cpText = this.add.text(cp.x, cp.y - 55, '🚩 ¡CHECKPOINT!', {
@@ -899,8 +1031,10 @@ class GameScene extends Phaser.Scene {
 
     // ==================== HEARTS ====================
     createHearts() {
+        const hTex = this.world === 9 ? 'mc_heart' : 'heart';
+        const hScale = this.world === 9 ? 2.1 : 3;
         this.levelData.hearts.forEach(h => {
-            const heart = this.heartsGroup.create(h[0], h[1], 'heart').setScale(3);
+            const heart = this.heartsGroup.create(h[0], h[1], hTex).setScale(hScale);
             heart.body.setAllowGravity(false).setImmovable(true);
             heart.baseY = h[1];
         });
@@ -930,7 +1064,11 @@ class GameScene extends Phaser.Scene {
             }
 
             const enemy = this.enemiesGroup.create(spawnX, 430, e.type);
-            enemy.setScale(2.5).setBounce(0).setCollideWorldBounds(true).setDepth(4);
+            const isMC = e.type.startsWith('mc_');
+            const eScale = isMC
+                ? (e.type === 'mc_wither' ? 1.95 : (e.type === 'mc_ghast' ? 1.85 : 1.65))
+                : (e.type === 'bowser' ? 3.0 : 2.5);
+            enemy.setScale(eScale).setBounce(0).setCollideWorldBounds(true).setDepth(4);
             enemy.patrolStart = Math.max(100, spawnX - e.patrol);
             enemy.patrolEnd = spawnX + e.patrol;
             const baseSpeed = 60 + Math.min(this.levelIdx, 14) * 3;
@@ -940,11 +1078,17 @@ class GameScene extends Phaser.Scene {
             enemy.enemyType = e.type;
             enemy.walkTimer = 0;
             enemy.walkFrame = 0;
+            enemy.freezeTimer = 0;
             enemy.attackTimer = Phaser.Math.Between(1400, 2600);
             enemy.specialCooldown = Phaser.Math.Between(1800, 3200);
             enemy.isBusy = false;
 
             // Hovering / custom hitbox types
+            const hoverSet = new Set([
+                'kang', 'koffing', 'gastly', 'mewtwo',
+                'booboss', 'lakitu', 'bulletbill', 'magikoopa', 'thwomp',
+                'mc_ghast', 'mc_blaze', 'mc_phantom', 'mc_guardian', 'mc_wither'
+            ]);
             if (e.type === 'polarbear') {
                 enemy.isCharging = false; enemy.roared = false;
                 enemy.body.setSize(20, 14).setOffset(2, 1);
@@ -955,9 +1099,10 @@ class GameScene extends Phaser.Scene {
                 enemy.burrowCooldown = Phaser.Math.Between(2500, 4500);
                 enemy.isBurrowed = false; enemy.burrowTimer = 0;
                 enemy.body.setSize(18, 10).setOffset(2, 2);
-            } else if (e.type === 'kang' || e.type === 'koffing' || e.type === 'gastly' || e.type === 'mewtwo') {
+            } else if (hoverSet.has(e.type)) {
                 enemy.hoverPhase = Phaser.Math.FloatBetween(0, Math.PI * 2);
-                enemy.baseHoverY = e.type === 'mewtwo' ? 410 : 430;
+                enemy.baseHoverY = (e.type === 'lakitu' || e.type === 'thwomp' || e.type === 'mc_ghast' || e.type === 'mc_phantom')
+                    ? 340 : (e.type === 'mewtwo' || e.type === 'mc_wither' ? 395 : 430);
                 enemy.y = enemy.baseHoverY;
                 enemy.body.setAllowGravity(false);
             }
@@ -1007,16 +1152,19 @@ class GameScene extends Phaser.Scene {
     // ==================== QUESTION BLOCKS & ALL WORLD POWER-UPS ====================
     createQBlocks() {
         if (!this.levelData.qblocks) return;
+        const qbTex = this.world === 9 ? 'mc_qblock' : 'qblock';
+        const qbScale = this.world === 9 ? 1.65 : 2.5;
         this.levelData.qblocks.forEach((q, idx) => {
-            const block = this.qblocksGroup.create(q[0], q[1], 'qblock').setScale(2.5);
+            const block = this.qblocksGroup.create(q[0], q[1], qbTex).setScale(qbScale);
             block.refreshBody();
-            block.body.setSize(16, 16);
+            block.body.setSize(this.world === 9 ? 24 : 16, this.world === 9 ? 24 : 16);
             block.isHit = false;
             block.blockIndex = idx;
             if (this.world === 3) block.setTint(0xB3E5FC);
             else if (this.world === 5) block.setTint(0xFF99CC);
             else if (this.world === 6) block.setTint(0xFF8A80);
             else if (this.world === 7) block.setTint(0xE0B0FF);
+            else if (this.world === 8) block.setTint(0xFFD54F);
             this.tweens.add({ targets: block, y: q[1] - 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         });
     }
@@ -1025,12 +1173,13 @@ class GameScene extends Phaser.Scene {
         if (block.isHit || !player.body.blocked.up) return;
         block.isHit = true;
         this.tweens.killTweensOf(block);
+        const hitTex = this.world === 9 ? 'mc_qblock_hit' : 'qblock_hit';
         this.tweens.add({
             targets: block, y: block.y - 10, duration: 80, yoyo: true, ease: 'Power2',
-            onComplete: () => { block.clearTint(); block.setTexture('qblock_hit'); block.refreshBody(); }
+            onComplete: () => { block.clearTint(); block.setTexture(hitTex); block.refreshBody(); }
         });
 
-        const sparkColors = { 3: 0x81D4FA, 5: 0xFF69B4, 6: 0xEF5350, 7: 0xEA80FC };
+        const sparkColors = { 3: 0x81D4FA, 5: 0xFF69B4, 6: 0xEF5350, 7: 0xEA80FC, 8: 0xE53935, 9: 0x00E5FF };
         const spCol = sparkColors[this.world] || 0xFFD700;
         for (let i = 0; i < 6; i++) {
             const spark = this.add.rectangle(block.x + Phaser.Math.Between(-16, 16), block.y - 10, 4, 4, spCol);
@@ -1053,6 +1202,12 @@ class GameScene extends Phaser.Scene {
             this.activateWorldForm(pokeForms[idx % pokeForms.length]);
         } else if (this.world === 7) {
             this.activateStandPower(stands[idx % stands.length]);
+        } else if (this.world === 8) {
+            const marioForms = ['mario_mushroom', 'mario_fire', 'mario_star', 'mario_tanooki', 'mario_ice'];
+            this.activateWorldForm(marioForms[idx % marioForms.length]);
+        } else if (this.world === 9) {
+            const mcForms = ['mc_diamond', 'mc_tnt', 'mc_bow', 'mc_elytra', 'mc_netherite'];
+            this.activateWorldForm(mcForms[idx % mcForms.length]);
         } else if (this.isInfinite && Math.random() < 0.35) {
             this.activateStandPower(stands[idx % stands.length]);
         } else {
@@ -1079,7 +1234,7 @@ class GameScene extends Phaser.Scene {
         if (this.squirrelHUD) this.squirrelHUD.setVisible(false);
         this.activeForm = formId;
         this.formEnergy = this.maxFormEnergy;
-        this.charizardJumpsLeft = formId === 'poke_charizard' ? 3 : 0;
+        this.charizardJumpsLeft = (formId === 'poke_charizard' || formId === 'mc_elytra') ? 3 : 0;
 
         const meta = {
             penguin:             { label: '🐧 PINGÜINO (B/F Deslizar)', color: 0x4FC3F7, txt: '🐧 ¡PODER PINGÜINO!', is16: false },
@@ -1091,14 +1246,27 @@ class GameScene extends Phaser.Scene {
             poke_pikachu:        { label: '⚡ PIKACHU (B/F Trueno)', color: 0xFFEE58, txt: '⚡ ¡TRANSFORMACIÓN: PIKACHU!', is16: true },
             poke_charizard:      { label: '🔥 CHARIZARD (B/F Llama)', color: 0xFF7043, txt: '🔥 ¡TRANSFORMACIÓN: CHARIZARD!', is16: true },
             poke_blastoise:      { label: '💧 BLASTOISE (B/F Hidro)', color: 0x29B6F6, txt: '💧 ¡TRANSFORMACIÓN: BLASTOISE!', is16: true },
-            poke_mewtwo:         { label: '🔮 MEWTWO (B/F Psíquico)', color: 0xE040FB, txt: '🔮 ¡TRANSFORMACIÓN: MEWTWO!', is16: true }
+            poke_mewtwo:         { label: '🔮 MEWTWO (B/F Psíquico)', color: 0xE040FB, txt: '🔮 ¡TRANSFORMACIÓN: MEWTWO!', is16: true },
+            mario_mushroom:      { label: '🍄 SUPER CHAMPIÑÓN', color: 0xE53935, txt: '🍄 ¡SUPER PODER!', scale: 2.95 },
+            mario_fire:          { label: '🔥 FLOR DE FUEGO (B/F)', color: 0xFF5722, txt: '🔥 ¡FLOR DE FUEGO!', is16: false },
+            mario_star:          { label: '🌟 SUPER ESTRELLA', color: 0xFFEE58, txt: '🌟 ¡INVENCIBLE!', is16: false },
+            mario_tanooki:       { label: '🦝 TANOOKI (Planear / B/F)', color: 0xC68B59, txt: '🦝 ¡HOJA TANOOKI!', is16: false },
+            mario_ice:           { label: '❄️ FLOR DE HIELO (B/F)', color: 0x4FC3F7, txt: '❄️ ¡FLOR DE HIELO!', is16: false },
+            mc_diamond:          { label: '💎 DIAMANTE (B/F Espada)', color: 0x00E5FF, txt: '💎 ¡ARMADURA DE DIAMANTE!', isMC: true },
+            mc_tnt:              { label: '🧨 TNT CUBO (B/F Lanzar)', color: 0xFF5252, txt: '🧨 ¡PODER TNT!', isMC: true },
+            mc_bow:              { label: '🏹 ARCO ENCANTADO (B/F)', color: 0x76FF03, txt: '🏹 ¡ARCO ENCANTADO!', isMC: true },
+            mc_elytra:           { label: '🪂 ÉLITROS (Volar / B/F)', color: 0xCFD8DC, txt: '🪂 ¡ÉLITROS LISTOS!', isMC: true },
+            mc_netherite:        { label: '⛏️ NETHERITA (B/F Dash)', color: 0xAB47BC, txt: '⛏️ ¡PODER NETHERITA!', isMC: true }
         }[formId];
 
-        if (meta.is16) {
+        if (meta.isMC) {
+            this.player.setScale(1.85);
+            this.player.body.setSize(14, 28).setOffset(5, 3);
+        } else if (meta.is16) {
             this.player.setScale(2.7);
             this.player.body.setSize(12, 14).setOffset(2, 2);
         } else {
-            this.player.setScale(2.5);
+            this.player.setScale(meta.scale || 2.5);
             this.player.body.setSize(10, 22).setOffset(3, 2);
         }
 
@@ -1118,9 +1286,15 @@ class GameScene extends Phaser.Scene {
         this.formEnergy = 0;
         this.dashTimer = 0;
         this.charizardJumpsLeft = 0;
-        this.player.setScale(2.5);
-        this.player.body.setSize(10, 22).setOffset(3, 2);
-        this.player.setTexture('player');
+        if (this.world === 9) {
+            this.player.setScale(1.85);
+            this.player.body.setSize(14, 28).setOffset(5, 3);
+            this.player.setTexture('mc_player');
+        } else {
+            this.player.setScale(2.5);
+            this.player.body.setSize(10, 22).setOffset(3, 2);
+            this.player.setTexture('player');
+        }
         if (this.formHUD) this.formHUD.setVisible(false);
     }
 
@@ -1174,6 +1348,41 @@ class GameScene extends Phaser.Scene {
         } else if (this.activeForm === 'poke_mewtwo') {
             this.spawnPlayerProj('player_aura', dir * 410, 0, 8, false, 'aura');
             this.floatLabel(this.player.x, this.player.y - 34, '🔮 ¡Esfera Aural!', '#E040FB');
+        } else if (this.activeForm === 'mario_mushroom') {
+            this.player.setVelocityY(-360);
+            this.floatLabel(this.player.x, this.player.y - 36, '🍄 ¡Salto Super!', '#E53935');
+        } else if (this.activeForm === 'mario_fire') {
+            const fb = this.spawnPlayerProj('player_fireball', dir * 320, -140, 12, true, 'mario_fire');
+            if (fb && fb.setBounce) fb.setBounce(0.85);
+            fb.bouncesLeft = 3;
+            this.floatLabel(this.player.x, this.player.y - 34, '🔥 ¡Fuego!', '#FF7043');
+        } else if (this.activeForm === 'mario_star') {
+            [-35, 35].forEach(vy => this.spawnPlayerProj('player_fireball', dir * 380, vy, 16, false, 'mario_star'));
+            this.floatLabel(this.player.x, this.player.y - 34, '🌟 ¡Estrella!', '#FFEE58');
+        } else if (this.activeForm === 'mario_tanooki') {
+            this.spawnPlayerProj('player_tanooki_spin', dir * 240, 0, 20, false, 'tanooki', true);
+            this.floatLabel(this.player.x, this.player.y - 34, '🦝 ¡Giro Cola!', '#FFE082');
+        } else if (this.activeForm === 'mario_ice') {
+            this.spawnPlayerProj('player_iceball', dir * 350, -30, 10, false, 'mario_ice');
+            this.floatLabel(this.player.x, this.player.y - 34, '❄️ ¡Hielo!', '#4FC3F7');
+        } else if (this.activeForm === 'mc_diamond') {
+            this.spawnPlayerProj('diamond_slash', dir * 420, 0, 0, false, 'mc_diamond', true);
+            this.floatLabel(this.player.x, this.player.y - 34, '💎 ¡Corte!', '#00E5FF');
+        } else if (this.activeForm === 'mc_tnt') {
+            const tb = this.spawnPlayerProj('player_tnt', dir * 260, -170, 8, true, 'mc_tnt');
+            if (tb && tb.setBounce) tb.setBounce(0.6);
+            this.floatLabel(this.player.x, this.player.y - 34, '🧨 ¡TNT!', '#FF5252');
+        } else if (this.activeForm === 'mc_bow') {
+            [-45, 0, 45].forEach(vy => this.spawnPlayerProj('player_arrow', dir * 440, vy, 0, false, 'mc_arrow'));
+            this.floatLabel(this.player.x, this.player.y - 34, '🏹 ¡Flechas!', '#76FF03');
+        } else if (this.activeForm === 'mc_elytra') {
+            this.spawnPlayerProj('player_firework', dir * 430, -30, 0, false, 'mc_fw');
+            this.floatLabel(this.player.x, this.player.y - 34, '🪂 ¡Cohete!', '#FFD54F');
+        } else if (this.activeForm === 'mc_netherite') {
+            this.dashTimer = 360;
+            this.player.setVelocityX(dir * 395);
+            this.spawnPlayerProj('player_nether_wave', dir * 410, 0, 0, false, 'mc_nether', true);
+            this.floatLabel(this.player.x, this.player.y - 34, '⛏️ ¡Netherita!', '#E040FB');
         }
 
         if (this.formEnergy <= 0) this.deactivateWorldForm();
@@ -1212,6 +1421,19 @@ class GameScene extends Phaser.Scene {
             proj.destroy();
             return;
         }
+        if (kind === 'mc_tnt') {
+            this.detonatePlayerBomb(proj.x, proj.y, 0xFF5252, 0xFFEE58, '🧨 ¡BOOM TNT!', '#FF5252');
+            proj.destroy();
+            return;
+        }
+        if (kind === 'mario_ice' && !enemy.freezeTimer) {
+            enemy.freezeTimer = 2600;
+            enemy.setVelocityX(0);
+            enemy.setTint(0x80DEEA);
+            if (proj && proj.active) proj.destroy();
+            this.floatLabel(enemy.x, enemy.y - 26, '❄️ ¡CONGELADO!', '#80DEEA');
+            return;
+        }
         if (proj && proj.active && !proj.piercing) proj.destroy();
         if (kind === 'dora' && this.standPower) {
             this.standEnergy = Math.min(this.maxStandEnergy, this.standEnergy + 12);
@@ -1219,9 +1441,11 @@ class GameScene extends Phaser.Scene {
         }
         const tags = {
             donut: '+12 🍩', slingshot: '+12 🛹', lisa_sax: '+12 🎷',
-            knife: '+12 ⏱️', dora: '+12 💎', chariot: '+12 ⚔️', zipper: '+12 🤐', crimson: '+14 👁️'
+            knife: '+12 ⏱️', dora: '+12 💎', chariot: '+12 ⚔️', zipper: '+12 🤐', crimson: '+14 👁️',
+            mario_fire: '+12 🔥', mario_star: '+15 🌟', tanooki: '+12 🦝', mario_ice: '+14 ❄️',
+            mc_diamond: '+15 💎', mc_arrow: '+12 🏹', mc_fw: '+14 🎆', mc_nether: '+15 ⛏️'
         };
-        this.defeatEnemy(enemy, tags[kind] || '+12 ⚡', 12, '#FFD700');
+        this.defeatEnemy(enemy, tags[kind] || '+12 ⚡', kind === 'mc_diamond' ? 15 : 12, '#FFD700');
     }
 
     hitPlayerProjPlatform(proj) {
@@ -1232,6 +1456,11 @@ class GameScene extends Phaser.Scene {
         } else if (proj.projKind === 'nuke_orb') {
             this.detonatePlayerBomb(proj.x, proj.y, 0x76FF03, 0xB2FF59, '☢️ ¡FUSIÓN NUCLEAR!', '#76FF03');
             proj.destroy();
+        } else if (proj.projKind === 'mc_tnt') {
+            this.detonatePlayerBomb(proj.x, proj.y, 0xFF5252, 0xFFEE58, '🧨 ¡BOOM TNT!', '#FF5252');
+            proj.destroy();
+        } else if (proj.projKind === 'mario_fire' && (proj.bouncesLeft || 0) > 0) {
+            proj.bouncesLeft--;
         } else {
             PetAnimator.spawnSpark(this, proj.x, proj.y, 0xFFD54F, 0, -12, 220);
             proj.destroy();
@@ -1395,7 +1624,7 @@ class GameScene extends Phaser.Scene {
     // ==================== UI ====================
     createUI() {
         const wInfo = WORLD_INFO[this.world] || WORLD_INFO[1];
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 46;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 86;
         const unlockedCount = (this.registry.get('unlockedPets') || []).length;
 
         this.add.rectangle(400, 27, 800, 54, 0x000000, 0.48).setScrollFactor(0).setDepth(90);
@@ -1476,7 +1705,7 @@ class GameScene extends Phaser.Scene {
 
     updatePetHudText() {
         if (!this.petBtn) return;
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 46;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 86;
         const unlockedCount = (this.registry.get('unlockedPets') || []).length;
         this.petBtn.setText(`🐾 ${unlockedCount}/${totalPets}`);
     }
@@ -1505,7 +1734,10 @@ class GameScene extends Phaser.Scene {
             this.checkpointAnimTimer = 0;
             const frame = Math.floor(time / 280) % 2;
             this.checkpointsGroup.children.iterate(cp => {
-                if (cp && cp.activated) cp.setTexture(`checkpoint_on_${frame}`);
+                if (cp && cp.activated) {
+                    if (this.world === 9) cp.setAlpha(frame === 0 ? 1 : 0.85);
+                    else cp.setTexture(`checkpoint_on_${frame}`);
+                }
             });
         }
 
@@ -1526,8 +1758,8 @@ class GameScene extends Phaser.Scene {
         }
 
         const onGround = this.player.body.touching.down || this.player.body.blocked.down;
-        if (onGround && this.activeForm === 'poke_charizard') {
-            this.charizardJumpsLeft = 1;
+        if (onGround && (this.activeForm === 'poke_charizard' || this.activeForm === 'mc_elytra')) {
+            this.charizardJumpsLeft = this.activeForm === 'mc_elytra' ? 3 : 1;
         }
 
         const left = this.cursors.left.isDown || this.wasd.left.isDown || (window.mobileControls && window.mobileControls.left);
@@ -1552,59 +1784,64 @@ class GameScene extends Phaser.Scene {
             else if (this.activeForm) this.triggerFormAttack();
         }
 
+        const baseIdle = this.world === 9 ? 'mc_player' : 'player';
+        const baseWalk = this.world === 9 ? 'mc_player_walk' : 'player_walk';
+        const baseJump = this.world === 9 ? 'mc_player_jump' : 'player_jump';
+
         const moveSpeed = this.ridingCamel ? 290
+            : (this.activeForm === 'mario_star' ? 310
             : (this.activeForm === 'simpson_bart' ? 295
-            : (this.activeForm === 'poke_pikachu' ? 275
+            : (this.activeForm === 'mc_diamond' || this.activeForm === 'poke_pikachu' ? 275
             : (this.standPower && this.standType === 'stand_chariot' ? 300
-            : (this.standPower ? 255 : 220))));
+            : (this.standPower ? 255 : 220)))));
         const jumpPower = this.ridingCamel ? -555 : -500;
         const formTex = (!this.ridingCamel && this.activeForm) ? this.getFormTextures(this.activeForm) : null;
 
         if (!this.playerStunned) {
             if (this.dashTimer > 0) {
                 if (formTex) this.player.setTexture(formTex[2]);
-                else this.player.setTexture('player_jump');
+                else this.player.setTexture(baseJump);
             } else if (left) {
                 this.player.setVelocityX(-moveSpeed);
                 this.player.setFlipX(true);
                 if (onGround) {
-                    if (this.ridingCamel) this.player.setTexture('player');
+                    if (this.ridingCamel) this.player.setTexture(baseIdle);
                     else if (formTex) this.player.setTexture(Math.floor(time / 140) % 2 === 0 ? formTex[1] : formTex[0]);
-                    else this.player.setTexture(this.squirrelPower ? 'player_squirrel' : 'player_walk');
+                    else this.player.setTexture(this.squirrelPower ? 'player_squirrel' : baseWalk);
                 }
             } else if (right) {
                 this.player.setVelocityX(moveSpeed);
                 this.player.setFlipX(false);
                 if (onGround) {
-                    if (this.ridingCamel) this.player.setTexture('player');
+                    if (this.ridingCamel) this.player.setTexture(baseIdle);
                     else if (formTex) this.player.setTexture(Math.floor(time / 140) % 2 === 0 ? formTex[1] : formTex[0]);
-                    else this.player.setTexture(this.squirrelPower ? 'player_squirrel' : 'player_walk');
+                    else this.player.setTexture(this.squirrelPower ? 'player_squirrel' : baseWalk);
                 }
             } else {
                 this.player.setVelocityX(0);
                 if (onGround) {
-                    if (this.ridingCamel) this.player.setTexture('player');
+                    if (this.ridingCamel) this.player.setTexture(baseIdle);
                     else if (formTex) this.player.setTexture(formTex[0]);
-                    else this.player.setTexture(this.squirrelPower ? 'player_squirrel' : 'player');
+                    else this.player.setTexture(this.squirrelPower ? 'player_squirrel' : baseIdle);
                 }
             }
             if (jumpJustPressed && onGround) {
                 this.player.setVelocityY(jumpPower);
-                if (this.ridingCamel) this.player.setTexture('player_jump');
+                if (this.ridingCamel) this.player.setTexture(baseJump);
                 else if (formTex) {
                     const airT = (this.activeForm === 'penguin' || this.activeForm === 'polarbear') ? formTex[1] : formTex[2];
                     this.player.setTexture(airT);
                 } else {
-                    this.player.setTexture(this.squirrelPower ? 'player_squirrel_fly' : 'player_jump');
+                    this.player.setTexture(this.squirrelPower ? 'player_squirrel_fly' : baseJump);
                 }
-            } else if (jumpJustPressed && !onGround && this.activeForm === 'poke_charizard' && this.charizardJumpsLeft > 0) {
+            } else if (jumpJustPressed && !onGround && (this.activeForm === 'poke_charizard' || this.activeForm === 'mc_elytra') && this.charizardJumpsLeft > 0) {
                 this.charizardJumpsLeft--;
                 this.player.setVelocityY(jumpPower * 0.92);
                 if (formTex) this.player.setTexture(formTex[2]);
-                this.floatLabel(this.player.x, this.player.y + 18, '🔥', '#FF7043');
+                this.floatLabel(this.player.x, this.player.y + 18, this.activeForm === 'mc_elytra' ? '🪂' : '🔥', '#FF7043');
             }
-            if (jump && !onGround && this.activeForm === 'poke_mewtwo' && this.player.body.velocity.y > 110) {
-                this.player.setVelocityY(110);
+            if (jump && !onGround && (this.activeForm === 'poke_mewtwo' || this.activeForm === 'mario_tanooki' || this.activeForm === 'mc_elytra') && this.player.body.velocity.y > 108) {
+                this.player.setVelocityY(108);
             }
         }
 
@@ -1659,16 +1896,21 @@ class GameScene extends Phaser.Scene {
 
         if (!onGround) {
             if (this.ridingCamel) {
-                this.player.setTexture('player_jump');
+                this.player.setTexture(baseJump);
             } else if (formTex) {
                 const airT = this.dashTimer > 0 ? formTex[2]
                     : ((this.activeForm === 'penguin' || this.activeForm === 'polarbear') ? formTex[1] : formTex[2]);
                 this.player.setTexture(airT);
             } else {
-                this.player.setTexture(this.squirrelPower ? 'player_squirrel_fly' : 'player_jump');
+                this.player.setTexture(this.squirrelPower ? 'player_squirrel_fly' : baseJump);
             }
         }
-        this.player.clearTint();
+        if (this.activeForm === 'mario_star') {
+            const rainbow = [0xFFEE58, 0x00E5FF, 0xFF80AB, 0x76FF03];
+            this.player.setTint(rainbow[Math.floor(time / 90) % 4]);
+        } else {
+            this.player.clearTint();
+        }
 
         this.updateCamelMount(onGround, left || right, delta);
         this.updatePetFollower(delta);
@@ -1810,7 +2052,17 @@ class GameScene extends Phaser.Scene {
             poke_pikachu: ['poke_pikachu', 'poke_pikachu_walk', 'poke_pikachu_jump'],
             poke_charizard: ['poke_charizard', 'poke_charizard_walk', 'poke_charizard_jump'],
             poke_blastoise: ['poke_blastoise', 'poke_blastoise_walk', 'poke_blastoise_jump'],
-            poke_mewtwo: ['poke_mewtwo', 'poke_mewtwo_walk', 'poke_mewtwo_jump']
+            poke_mewtwo: ['poke_mewtwo', 'poke_mewtwo_walk', 'poke_mewtwo_jump'],
+            mario_mushroom: ['mario_mushroom', 'mario_mushroom_walk', 'mario_mushroom_jump'],
+            mario_fire: ['mario_fire', 'mario_fire_walk', 'mario_fire_jump'],
+            mario_star: ['mario_star', 'mario_star_walk', 'mario_star_jump'],
+            mario_tanooki: ['mario_tanooki', 'mario_tanooki_walk', 'mario_tanooki_jump'],
+            mario_ice: ['mario_ice', 'mario_ice_walk', 'mario_ice_jump'],
+            mc_diamond: ['mc_diamond', 'mc_diamond_walk', 'mc_diamond_jump'],
+            mc_tnt: ['mc_tnt', 'mc_tnt_walk', 'mc_tnt_jump'],
+            mc_bow: ['mc_bow', 'mc_bow_walk', 'mc_bow_jump'],
+            mc_elytra: ['mc_elytra', 'mc_elytra_walk', 'mc_elytra_jump'],
+            mc_netherite: ['mc_netherite', 'mc_netherite_walk', 'mc_netherite_jump']
         };
         return map[formId] || null;
     }
@@ -1836,6 +2088,16 @@ class GameScene extends Phaser.Scene {
                     enemy.setVelocityX(restoreVx);
                 }
             }
+            if (enemy.freezeTimer > 0) {
+                enemy.freezeTimer -= delta;
+                enemy.setVelocityX(0);
+                enemy.setTint(0x80DEEA);
+                if (enemy.freezeTimer <= 0) {
+                    enemy.clearTint();
+                    enemy.setVelocityX((enemy.direction || 1) * (enemy.baseSpeed || 60));
+                }
+                return;
+            }
 
             const type = enemy.enemyType;
             const dx = this.player.x - enemy.x;
@@ -1843,11 +2105,30 @@ class GameScene extends Phaser.Scene {
             const distV = Math.abs(this.player.y - enemy.y);
             const dist = Phaser.Math.Distance.Between(enemy.x, enemy.y, this.player.x, this.player.y);
 
-            // Hover behavior for floating enemies
-            if (type === 'kang' || type === 'koffing' || type === 'gastly' || type === 'mewtwo') {
+            // Hover behavior for floating enemies (Worlds 5-9!)
+            if (type === 'kang' || type === 'koffing' || type === 'gastly' || type === 'mewtwo' ||
+                type === 'booboss' || type === 'lakitu' || type === 'magikoopa' ||
+                type === 'mc_ghast' || type === 'mc_blaze' || type === 'mc_phantom' || type === 'mc_guardian' || type === 'mc_wither') {
                 enemy.hoverPhase = (enemy.hoverPhase || 0) + delta * 0.004;
-                enemy.y = (enemy.baseHoverY || 420) + Math.sin(enemy.hoverPhase) * 16;
-                if (type === 'gastly') enemy.setAlpha(0.55 + Math.abs(Math.sin(time * 0.004)) * 0.45);
+                enemy.y = (enemy.baseHoverY || 420) + Math.sin(enemy.hoverPhase) * (type === 'mc_phantom' ? 28 : 16);
+                if (type === 'gastly' || type === 'booboss') enemy.setAlpha(0.55 + Math.abs(Math.sin(time * 0.004)) * 0.45);
+            }
+            if (type === 'bulletbill') {
+                const dir = dx < 0 ? -1 : 1;
+                if (distH < 480) enemy.setVelocityX(dir * 215);
+                enemy.setFlipX(dir === -1);
+                return;
+            }
+            if (type === 'thwomp') {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && distH < 100 && !this.isDead) {
+                    enemy.attackTimer = 2800;
+                    enemy.setTexture('thwomp_attack');
+                    enemy.y = Math.min(enemy.y + 110, 500);
+                    this.floatLabel(enemy.x, enemy.y - 34, '🪨 ¡URGH!', '#CFD8DC');
+                    this.time.delayedCall(600, () => { if (enemy && enemy.active) { enemy.y = enemy.baseHoverY || 340; enemy.setTexture('thwomp'); } });
+                }
+                return;
             }
 
             if (enemy.isBusy) return;
@@ -1908,6 +2189,56 @@ class GameScene extends Phaser.Scene {
                 } else if (enemy.isCharging) {
                     enemy.isCharging = false; enemy.roared = false;
                     enemy.setVelocityX(enemy.direction * enemy.baseSpeed);
+                }
+            }
+            // ---- WORLD 3 EXTRA 5 SNOW ENEMIES ----
+            else if (type === 'snowman_evil' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 440) {
+                    enemy.attackTimer = Phaser.Math.Between(2300, 3400);
+                    this.floatLabel(enemy.x, enemy.y - 32, '🥕 ¡Dardo!', '#FF9800');
+                    this.performTimedAttack(enemy, 'snowman_evil_attack', 220, 560, () => {
+                        [-30, 0, 30].forEach(vy => this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'carrot_dart', 250, vy, 0));
+                    });
+                    return;
+                }
+            } else if (type === 'arctic_fox' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && distH < 240 && distV < 90) {
+                    enemy.attackTimer = 2600;
+                    const dir = dx < 0 ? -1 : 1;
+                    enemy.isBusy = true; enemy.direction = dir; enemy.setFlipX(dir === -1);
+                    enemy.setTexture('arctic_fox_attack');
+                    enemy.setVelocity(dir * 260, -240);
+                    this.time.delayedCall(600, () => { if (enemy && enemy.active) { enemy.isBusy = false; enemy.setVelocityX(enemy.direction * enemy.baseSpeed); } });
+                    return;
+                }
+            } else if (type === 'walrus' && !this.isDead) {
+                enemy.specialCooldown -= delta;
+                if (distH < 130 && distV < 70 && enemy.specialCooldown <= 0) {
+                    enemy.specialCooldown = 2800;
+                    this.triggerSonicPush(enemy, 'walrus_attack', '🌊 ¡PANZAZO!', '#80DEEA', 360);
+                    return;
+                }
+            } else if (type === 'ice_golem' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 460) {
+                    enemy.attackTimer = Phaser.Math.Between(2300, 3400);
+                    this.floatLabel(enemy.x, enemy.y - 32, '❄️ ¡Carámbano!', '#4FC3F7');
+                    this.performTimedAttack(enemy, 'ice_golem_attack', 240, 580, () => {
+                        this.shootAimedProj(enemy, this.enemyDirectProjectiles, 'icicle_proj', 270, true);
+                    });
+                    return;
+                }
+            } else if (type === 'yeti' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 480) {
+                    enemy.attackTimer = Phaser.Math.Between(2500, 3600);
+                    this.floatLabel(enemy.x, enemy.y - 36, '🏔️ ¡YETI!', '#E1F5FE');
+                    this.performTimedAttack(enemy, 'yeti_attack', 250, 620, () => {
+                        this.spawnArcProjGroup(enemy, this.enemyArcProjectiles, 'ice_boulder', 200, -300, 10, 0.5, 1);
+                    });
+                    return;
                 }
             }
 
@@ -2294,6 +2625,257 @@ class GameScene extends Phaser.Scene {
                     return;
                 }
             }
+            // ---- WORLD 8 (15 MARIO ENEMIES!) ----
+            else if (type === 'goomba' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && distH < 170) {
+                    enemy.attackTimer = 2600;
+                    enemy.setVelocityY(-230);
+                }
+            } else if (type === 'koopa' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 430) {
+                    enemy.attackTimer = 2800;
+                    this.performTimedAttack(enemy, 'koopa_attack', 220, 560, () => {
+                        this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'koopa_shell', 260, 0, 14);
+                    });
+                    return;
+                }
+            } else if (type === 'piranha' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 440) {
+                    enemy.attackTimer = 2600;
+                    this.performTimedAttack(enemy, 'piranha_attack', 220, 560, () => {
+                        this.spawnArcProjGroup(enemy, this.enemyArcProjectiles, 'piranha_fire', 180, -290, 10, 0.7, 1);
+                    });
+                    return;
+                }
+            } else if (type === 'shyguy' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 420) {
+                    enemy.attackTimer = 2500;
+                    this.performTimedAttack(enemy, 'shyguy_attack', 220, 540, () => {
+                        this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'shyguy_turnip', 240, 0, 8);
+                    });
+                    return;
+                }
+            } else if (type === 'hammerbro' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 460) {
+                    enemy.attackTimer = 2400;
+                    enemy.setVelocityY(-220);
+                    this.performTimedAttack(enemy, 'hammerbro_attack', 220, 560, () => {
+                        this.spawnArcProjGroup(enemy, this.enemyArcProjectiles, 'hammer_proj', 190, -310, 18, 0, 0);
+                    });
+                    return;
+                }
+            } else if (type === 'booboss' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 480) {
+                    enemy.attackTimer = 2600;
+                    this.performTimedAttack(enemy, 'booboss_attack', 240, 580, () => {
+                        this.shootAimedProj(enemy, this.enemyDirectProjectiles, 'boo_orb', 210, false);
+                    });
+                    return;
+                }
+            } else if (type === 'lakitu' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 440) {
+                    enemy.attackTimer = 2700;
+                    this.performTimedAttack(enemy, 'lakitu_attack', 220, 560, () => {
+                        this.spawnArcProjGroup(enemy, this.enemyArcProjectiles, 'spiny_egg', 90, -140, 12, 0.4, 1);
+                    });
+                    return;
+                }
+            } else if (type === 'magikoopa' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 480) {
+                    enemy.attackTimer = 2600;
+                    this.performTimedAttack(enemy, 'magikoopa_attack', 230, 580, () => {
+                        this.shootAimedProj(enemy, this.enemyDirectProjectiles, 'magic_spell', 240, false);
+                    });
+                    return;
+                }
+            } else if (type === 'bobomb' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 160) {
+                    enemy.attackTimer = 3200;
+                    enemy.setTexture('bobomb_attack');
+                    const ring = this.add.circle(enemy.x, enemy.y, 10, 0xFF5722, 0.25).setStrokeStyle(3, 0xFFEE58, 0.9).setDepth(45);
+                    this.tweens.add({ targets: ring, scale: 6, alpha: 0, duration: 420, onComplete: () => ring.destroy() });
+                    this.floatLabel(enemy.x, enemy.y - 30, '💣 ¡BOOM!', '#FF7043');
+                    if (dist < 105) this.damagePlayer();
+                    return;
+                }
+            } else if (type === 'chainchomp' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && distH < 180) {
+                    enemy.attackTimer = 2500;
+                    const dir = dx < 0 ? -1 : 1;
+                    enemy.isBusy = true; enemy.setTexture('chainchomp_attack'); enemy.setVelocityX(dir * 270);
+                    this.time.delayedCall(450, () => { if (enemy && enemy.active) { enemy.isBusy = false; enemy.setVelocityX(-dir * enemy.baseSpeed); } });
+                    return;
+                }
+            } else if (type === 'drybones' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 440) {
+                    enemy.attackTimer = 2500;
+                    this.performTimedAttack(enemy, 'drybones_attack', 220, 560, () => {
+                        this.spawnArcProjGroup(enemy, this.enemyArcProjectiles, 'bone_proj', 195, -260, 16, 0, 0);
+                    });
+                    return;
+                }
+            } else if (type === 'spiny' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 420) {
+                    enemy.attackTimer = 2700;
+                    this.performTimedAttack(enemy, 'spiny_attack', 220, 540, () => {
+                        this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'spike_needle', 250, 0, 0);
+                    });
+                    return;
+                }
+            } else if (type === 'bowser' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 500) {
+                    enemy.attackTimer = 2300;
+                    this.floatLabel(enemy.x, enemy.y - 38, '🔥 ¡ROAR!', '#FF5722');
+                    this.performTimedAttack(enemy, 'bowser_attack', 240, 620, () => {
+                        [-35, 0, 35].forEach(vy => this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'bowser_fire', 265, vy, 0));
+                    });
+                    return;
+                }
+            }
+            // ---- WORLD 9 (15 VOXEL MINECRAFT ENEMIES!) ----
+            else if (type === 'mc_zombie' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && distH < 160) {
+                    enemy.attackTimer = 2400;
+                    enemy.setVelocityX((dx < 0 ? -1 : 1) * 190);
+                }
+            } else if (type === 'mc_skeleton' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 470) {
+                    enemy.attackTimer = 2400;
+                    this.performTimedAttack(enemy, 'mc_skeleton_attack', 220, 560, () => {
+                        this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'mc_arrow', 280, 0, 0);
+                    });
+                    return;
+                }
+            } else if (type === 'mc_creeper' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 150) {
+                    enemy.attackTimer = 3100;
+                    enemy.setTexture('mc_creeper_attack');
+                    const ring = this.add.circle(enemy.x, enemy.y, 12, 0x76FF03, 0.25).setStrokeStyle(3, 0xFFFFFF, 0.9).setDepth(45);
+                    this.tweens.add({ targets: ring, scale: 6, alpha: 0, duration: 420, onComplete: () => ring.destroy() });
+                    this.floatLabel(enemy.x, enemy.y - 32, '💥 ¡TSSSS!', '#76FF03');
+                    if (dist < 100) this.damagePlayer();
+                    return;
+                }
+            } else if (type === 'mc_spider' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && distH < 210) {
+                    enemy.attackTimer = 2500;
+                    enemy.setVelocity((dx < 0 ? -1 : 1) * 230, -250);
+                }
+            } else if (type === 'mc_enderman' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 460) {
+                    enemy.attackTimer = 2600;
+                    this.floatLabel(enemy.x, enemy.y - 36, '🔮 ¡VWOOP!', '#E040FB');
+                    this.performTimedAttack(enemy, 'mc_enderman_attack', 230, 580, () => {
+                        const dir = dx < 0 ? -1 : 1;
+                        enemy.x = Phaser.Math.Clamp(enemy.x + dir * 55, enemy.patrolStart, enemy.patrolEnd);
+                        this.shootAimedProj(enemy, this.enemyDirectProjectiles, 'mc_pearl', 260, false);
+                    });
+                    return;
+                }
+            } else if (type === 'mc_slime' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 420) {
+                    enemy.attackTimer = 2300;
+                    enemy.setVelocityY(-240);
+                    this.spawnArcProjGroup(enemy, this.enemyArcProjectiles, 'mc_slimeball', 180, -240, 8, 0.7, 1);
+                }
+            } else if (type === 'mc_ghast' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 500) {
+                    enemy.attackTimer = 2500;
+                    this.performTimedAttack(enemy, 'mc_ghast_attack', 240, 580, () => {
+                        this.shootAimedProj(enemy, this.enemyDirectProjectiles, 'mc_fireball', 245, false);
+                    });
+                    return;
+                }
+            } else if (type === 'mc_blaze' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 470) {
+                    enemy.attackTimer = 2400;
+                    this.performTimedAttack(enemy, 'mc_blaze_attack', 230, 580, () => {
+                        [-35, 0, 35].forEach(vy => this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'mc_blaze_rod', 270, vy, 0));
+                    });
+                    return;
+                }
+            } else if (type === 'mc_witch' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 450) {
+                    enemy.attackTimer = 2600;
+                    this.performTimedAttack(enemy, 'mc_witch_attack', 230, 580, () => {
+                        this.spawnArcProjGroup(enemy, this.enemyArcProjectiles, 'mc_potion', 185, -280, 10, 0, 0);
+                    });
+                    return;
+                }
+            } else if (type === 'mc_pillager' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 480) {
+                    enemy.attackTimer = 2200;
+                    this.performTimedAttack(enemy, 'mc_pillager_attack', 210, 520, () => {
+                        this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'mc_bolt', 310, 0, 0);
+                    });
+                    return;
+                }
+            } else if (type === 'mc_phantom' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && distH < 280) {
+                    enemy.attackTimer = 2600;
+                    enemy.y = Math.min(enemy.y + 85, 480);
+                    enemy.setVelocityX((dx < 0 ? -1 : 1) * 230);
+                }
+            } else if (type === 'mc_magma_cube' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 430) {
+                    enemy.attackTimer = 2400;
+                    enemy.setVelocityY(-260);
+                    this.spawnArcProjGroup(enemy, this.enemyArcProjectiles, 'mc_fireball', 175, -240, 10, 0.7, 1);
+                }
+            } else if (type === 'mc_guardian' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 480) {
+                    enemy.attackTimer = 2400;
+                    this.performTimedAttack(enemy, 'mc_guardian_attack', 230, 560, () => {
+                        this.shootAimedProj(enemy, this.enemyDirectProjectiles, 'mc_laser', 320, true);
+                    });
+                    return;
+                }
+            } else if (type === 'mc_piglin' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 440) {
+                    enemy.attackTimer = 2500;
+                    this.performTimedAttack(enemy, 'mc_piglin_attack', 230, 560, () => {
+                        this.spawnArcProjGroup(enemy, this.enemyArcProjectiles, 'mc_gold_axe', 195, -270, 16, 0, 0);
+                    });
+                    return;
+                }
+            } else if (type === 'mc_wither' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 520) {
+                    enemy.attackTimer = 2200;
+                    this.floatLabel(enemy.x, enemy.y - 38, '💀 ¡WITHER!', '#00E5FF');
+                    this.performTimedAttack(enemy, 'mc_wither_attack', 240, 620, () => {
+                        [-40, 0, 40].forEach(vy => this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'mc_wither_skull', 280, vy, 0));
+                    });
+                    return;
+                }
+            }
 
             // ---- STANDARD PATROL + EDGE DETECTION + WALK FRAMES ----
             if (enemy.y > 490) {
@@ -2426,10 +3008,24 @@ class GameScene extends Phaser.Scene {
             this.damagePlayer();
             return;
         }
+        if (this.activeForm === 'mario_star') {
+            this.defeatEnemy(enemy, '+15 🌟', 15, '#FFEE58');
+            return;
+        }
+        if (enemy.freezeTimer > 0) {
+            player.setVelocityY(-240);
+            this.defeatEnemy(enemy, '+14 ❄️', 14, '#80DEEA');
+            return;
+        }
         if (this.dashTimer > 0) {
             player.setVelocityY(-220);
-            const dashTag = this.standPower ? '+14 🤐' : '+12 ❄️';
+            const dashTag = this.standPower ? '+14 🤐' : (this.activeForm === 'mc_netherite' ? '+15 ⛏️' : '+12 ❄️');
             this.defeatEnemy(enemy, dashTag, 12, '#80DEEA');
+            return;
+        }
+        if (this.activeForm === 'mario_mushroom' && player.body.velocity.y > 0) {
+            player.setVelocityY(-340);
+            this.defeatEnemy(enemy, '+12 🍄', 12, '#E53935');
             return;
         }
         if (this.activeForm === 'simpson_bart' && player.body.velocity.y > 0 && player.y < enemy.y + 4) {
@@ -2463,7 +3059,7 @@ class GameScene extends Phaser.Scene {
     }
 
     damagePlayer() {
-        if (this.isDead || this.invulnerableTimer > 0) return;
+        if (this.isDead || this.invulnerableTimer > 0 || this.activeForm === 'mario_star') return;
         if (this.ridingCamel) {
             this.dismountCamel(false);
             this.invulnerableTimer = 1800;
@@ -2643,7 +3239,7 @@ class GameScene extends Phaser.Scene {
         this.registry.set('lives', this.lives);
 
         this.physics.pause();
-        this.player.setTint(0xff0000).setTexture('player_jump').setDepth(100);
+        this.player.setTint(0xff0000).setTexture(this.world === 9 ? 'mc_player_jump' : 'player_jump').setDepth(100);
         if (this.camelMountSprite) this.camelMountSprite.setVisible(false);
         if (this.playerStandSprite) this.playerStandSprite.setVisible(false);
 

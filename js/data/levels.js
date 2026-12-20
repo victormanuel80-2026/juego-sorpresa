@@ -676,7 +676,7 @@ const LEVEL_DATA = [
 
 // ==================== INFINITE MODE PROCEDURAL LEVEL GENERATOR ====================
 function generateInfiniteLevel(stageNum, prevWorld) {
-    const worlds = [1, 2, 3, 4, 5, 6, 7];
+    const worlds = [1, 2, 3, 4, 5, 6, 7, 8, 9];
     const candidates = prevWorld ? worlds.filter(w => w !== prevWorld) : worlds;
     const world = candidates[Math.floor(Math.random() * candidates.length)];
     const wInfo = WORLD_INFO[world];
@@ -701,17 +701,19 @@ function generateInfiniteLevel(stageNum, prevWorld) {
         prevY = nextY;
         px += Phaser.Math.Between(215, 255);
     }
-    // Always add at least 2 ground qblocks so Power-ups (Ardilla / Stand) are accessible!
+    // Always add at least 2 ground qblocks so Power-ups (Ardilla / Stand / Mario / Minecraft) are accessible!
     qblocks.push([560, 440], [1760, 440]);
 
     const enemyPools = {
         1: ['balloonboy', 'chica', 'bonnie', 'freddy'],
         2: ['foxy', 'freddy', 'bonnie', 'chica', 'balloonboy'],
-        3: ['penguin', 'polarbear'],
+        3: ['penguin', 'polarbear', 'snowman_evil', 'arctic_fox', 'walrus', 'ice_golem', 'yeti'],
         4: ['camel', 'snake', 'scorpion'],
         5: ['sideshowbob', 'mrburns', 'krusty', 'nelson', 'kang', 'wiggum', 'frink', 'willie'],
         6: ['bulbasaur', 'squirtle', 'rattata', 'koffing', 'geodude', 'voltorb', 'gastly', 'machop', 'magmar', 'mewtwo'],
-        7: ['dio', 'jotaro', 'kira', 'giorno', 'diavolo', 'polnareff', 'bucciarati', 'pucci']
+        7: ['dio', 'jotaro', 'kira', 'giorno', 'diavolo', 'polnareff', 'bucciarati', 'pucci'],
+        8: ['goomba', 'koopa', 'piranha', 'shyguy', 'hammerbro', 'booboss', 'lakitu', 'bulletbill', 'magikoopa', 'bobomb', 'chainchomp', 'thwomp', 'drybones', 'spiny', 'bowser'],
+        9: ['mc_zombie', 'mc_skeleton', 'mc_creeper', 'mc_spider', 'mc_enderman', 'mc_slime', 'mc_ghast', 'mc_blaze', 'mc_witch', 'mc_pillager', 'mc_phantom', 'mc_magma_cube', 'mc_guardian', 'mc_piglin', 'mc_wither']
     };
     const pool = enemyPools[world];
     const numEnemies = Math.min(4 + Math.floor(stageNum / 2), 10);

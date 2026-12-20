@@ -1220,6 +1220,10 @@ const PetSpritesExtra = {
                 return true;
             }
             default:
+                if (typeof PetSpritesMarioMC !== 'undefined' &&
+                    PetSpritesMarioMC.stepMarioMCBehavior(scene, sprite, pet, state, delta, anchorX, anchorY, isPreview)) {
+                    return true;
+                }
                 return false;
         }
     }

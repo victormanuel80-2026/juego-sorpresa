@@ -12,7 +12,7 @@ class CardScene extends Phaser.Scene {
             ? PetStorage.unlockForLevel(this.registry, level)
             : null;
         const unlockedCount = (this.registry.get('unlockedPets') || []).length;
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 46;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 86;
 
         this.cameras.main.setBackgroundColor('#0d0d1a');
 
@@ -116,7 +116,49 @@ class CardScene extends Phaser.Scene {
             '"Con Sticky Fingers abro paso\nhasta tu sonrisa luminosa,\nsin importar los obstáculos."',
             '"¡Hora, hora, hora! Ni el acero\nmás rápido supera la fuerza\nde este amor tan sincero."',
             '"Con Crazy Diamond restauraría\ncualquier tristeza para dejar\nsolo paz en tu corazón."',
-            '"Al final de todos los mundos,\nel verdadero tesoro eres tú.\nTe amo hoy, mañana y siempre. 💕"'
+            '"Ni el Coliseo del Tiempo\nse compara a la eternidad\nque siento cuando te abrazo."',
+            // Mario (47-66)
+            '"Como un Super Champiñón,\ntu sonrisa hace mi corazón\ncrecer más y más cada día."',
+            '"En estas colinas verdes\nme basta un segundo contigo\npara ganar mil estrellas."',
+            '"No necesito tuberías Warp\nporque mi camino siempre\nme lleva directo hacia ti."',
+            '"Eres mi Flor de Fuego:\nllenas de luz y calor\ncada paso que doy."',
+            '"Si me das una Super Estrella,\nla usaría para protegerte\nen cada nivel de la vida."',
+            '"Con la Hoja Tanooki volaría\nhasta las nubes más altas\nsolo para verte sonreír."',
+            '"Ni la Mansión Boo da miedo\ncuando caminas a mi lado\ntomándome de la mano."',
+            '"Cada moneda que recojo\nguarda un deseo bonito:\nseguir siempre junto a ti."',
+            '"Entre castillos y puentes,\nmi verdadero reino eres tú,\nmi princesa favorita."',
+            '"Ni Lakitu desde su nube\nvería un cielo tan bonito\ncomo el brillo de tus ojos."',
+            '"Como un Destello fiel,\nquiero iluminar tus noches\ncon ternura infinita."',
+            '"Con Yoshi saltaría mares\ny montañas sin cansarme\npor llegar hasta tu risa."',
+            '"Eres la estrella dorada\nque corona mi aventura\ncon magia y alegría."',
+            '"Ni mil Bob-ombs frenan\nlas ganas tan gigantes\nde decirte cuánto te amo."',
+            '"Con la Flor de Hielo pausaría\ncualquier instante triste\npara dejarte solo paz."',
+            '"Hasta en el pico más alto,\nmi corazón sigue gritando\nque siempre te elijo a ti."',
+            '"Como Cappy en Odyssey,\nmi pensamiento siempre vuelve\nfeliz a tu corazón."',
+            '"Ningún Thwomp derriba\nlo fuerte y hermoso\nque construimos juntos."',
+            '"Cerca del puente de lava,\ntu abrazo sigue siendo\nmi lugar favorito del mundo."',
+            '"¡Super victoria! Al final\ndel castillo siempre estás tú,\nmi mayor tesoro."',
+            // Minecraft (67-86)
+            '"Bloque a bloque construimos\nel mundo más bonito,\nhecho de risas y cariño."',
+            '"Ni el diamante más raro\nbrilla tan intensamente\ncomo tu hermosa sonrisa."',
+            '"En la llanura de cubos\neres el paisaje más dulce\nque mis ojos han visto."',
+            '"Como una antorcha cálida,\ntu voz ilumina siempre\nhasta la cueva más oscura."',
+            '"Si pudiera craftear felicidad,\nla única receta serías tú\na mi lado cada día."',
+            '"Con mi lobito fiel recorro\ncada bioma soñando\ncon mil aventuras contigo."',
+            '"Ni una explosión Creeper\npodría romper el amor\nque guardo para ti."',
+            '"Con alas Élitros volaría\npor encima de las nubes\ncuadradas hasta encontrarte."',
+            '"Como un bloque de oro,\ncada recuerdo contigo\nes un tesoro eterno."',
+            '"Entre Slimes y abejas,\nla dulzura más grande\nes la que tú me regalas."',
+            '"Ni en el profundo Nether\nse apaga la llama pura\nde todo lo que te quiero."',
+            '"Con armadura de Netherita\ncuidaría tus sueños\nsiempre con todo mi ser."',
+            '"Como una perla del End,\nmi corazón siempre se mueve\nhacia donde estés tú."',
+            '"En nuestra mesa de crafteo\nunimos tiempo y ternura\npara crear nuestro hogar."',
+            '"Ni el Wither ni la sombra\npueden opacar el cielo\nque pintas en mi vida."',
+            '"Con arco encantado envío\nun millón de te amo\ndirecto hasta tu corazón."',
+            '"Entre flores y ovejas,\ncontigo hasta el cubo más\nsimple se vuelve mágico."',
+            '"Como el faro del End,\ntu amor guía cada paso\nde mi viaje cada día."',
+            '"En la dimensión final\nel premio más grande\nno es un dragón: eres tú."',
+            '"Bloque tras bloque, mundo\ntras mundo, te amo hoy,\nmañana y por siempre. 💕"'
         ];
 
         const poemIdx = Math.min(level - 1, poems.length - 1);
@@ -203,7 +245,7 @@ class EndScene extends Phaser.Scene {
 
         const score = this.registry.get('score') || 0;
         const unlockedCount = (this.registry.get('unlockedPets') || []).length;
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 46;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 86;
         this.add.text(400, 498, `❤️ Corazones: ${score}   •   🐾 Mascotas: ${unlockedCount}/${totalPets}`, {
             fontSize: '18px', fill: '#FF69B4', fontFamily: 'Arial', fontStyle: 'bold'
         }).setOrigin(0.5);
