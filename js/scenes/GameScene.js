@@ -129,12 +129,16 @@ class GameScene extends Phaser.Scene {
             this.invulnerableTimer = 1500;
         }
 
-        const baseHeroTex = this.world === 9 ? 'mc_player' : 'player';
+        const baseHeroTex = this.world === 9 ? 'mc_player' : (this.world === 5 ? 'simpson_hero_0' : 'player');
         this.player = this.physics.add.sprite(spawnX, spawnY, baseHeroTex);
         if (this.world === 9) {
             this.player.setScale(1.85);
             this.player.body.setSize(14, 28);
             this.player.body.setOffset(5, 3);
+        } else if (this.world === 5) {
+            this.player.setScale(0.95);
+            this.player.body.setSize(28, 56);
+            this.player.body.setOffset(10, 8);
         } else {
             this.player.setScale(2.5);
             this.player.body.setSize(10, 22);
@@ -175,9 +179,9 @@ class GameScene extends Phaser.Scene {
         this.playerPowerProjectiles = this.physics.add.group();
 
         // ============ GOAL ============
-        const goalTex = this.world === 9 ? 'mc_goal_portal' : 'goal';
-        this.goal = this.physics.add.sprite(this.levelData.goalX, this.world === 9 ? 495 : 440, goalTex);
-        this.goal.setScale(this.world === 9 ? 2.4 : 3);
+        const goalTex = this.world === 9 ? 'mc_goal_portal' : (this.world === 5 ? 'simpson_goal' : 'goal');
+        this.goal = this.physics.add.sprite(this.levelData.goalX, this.world === 9 ? 495 : (this.world === 5 ? 492 : 440), goalTex);
+        this.goal.setScale(this.world === 9 ? 2.4 : (this.world === 5 ? 1.25 : 3));
         this.goal.body.setAllowGravity(false);
         this.goal.body.setImmovable(true);
 
@@ -276,9 +280,19 @@ class GameScene extends Phaser.Scene {
         this.checkpointAnimTimer = 0;
     }
 
-    // ==================== BACKGROUNDS (WORLDS 1-7) ====================
+    // ==================== BACKGROUNDS (WORLDS 1-9 + EVERY 10 LEVELS KRUSTY FAIR!) ====================
     createBackground(levelW) {
         const skyGradient = this.add.graphics().setScrollFactor(0).setDepth(-10);
+        const stageNum = this.isInfinite ? this.infiniteStage : (this.levelIdx + 1);
+        const useKrustyFair = (stageNum % 10 === 0) || (this.world === 5 && (stageNum === 23 || stageNum === 27 || stageNum === 28));
+
+        if (useKrustyFair) {
+            // Every 10 levels (+ Krustyland stages): Simpsons Cartoon Krusty the Clown Fairground!
+            skyGradient.fillGradientStyle(0x2EA6FF, 0x4FC3F7, 0xFFE0B2, 0xFFD54F, 1);
+            skyGradient.fillRect(0, 0, 800, 600);
+            this.createKrustylandBackdrop(levelW, stageNum);
+            return;
+        }
 
         if (this.world === 1) {
             skyGradient.fillGradientStyle(0x87CEEB, 0x87CEEB, 0xB0E0FF, 0xB0E0FF, 1);
@@ -540,108 +554,190 @@ class GameScene extends Phaser.Scene {
     }
 
     createSimpsonWorldBackdrop(levelW) {
-        // Distant green hills + iconic white "SPRINGFIELD" hillside sign
-        const hillG = this.add.graphics().setScrollFactor(0.12).setDepth(-8);
+        // Fluffy Simpsons intro cartoon clouds
+        const cloudG = this.add.graphics().setScrollFactor(0.1).setDepth(-8);
+        for (let cx = 60; cx < levelW * 0.35 + 600; cx += 210) {
+            const cy = 95 + (cx % 3) * 28;
+            cloudG.fillStyle(0xFFFFFF, 0.96).lineStyle(2.5, 0x111111, 0.85);
+            cloudG.fillEllipse(cx, cy, 86, 44).fillEllipse(cx - 28, cy + 8, 52, 34).fillEllipse(cx + 30, cy + 8, 52, 34);
+            cloudG.strokeEllipse(cx, cy, 86, 44);
+        }
+
+        // Distant cartoon green hills + bold Springfield hillside sign
+        const hillG = this.add.graphics().setScrollFactor(0.14).setDepth(-8);
         for (let x = -60; x < levelW * 0.35 + 400; x += 260) {
-            hillG.fillStyle(0x689F38, 0.7).fillEllipse(x + 130, 520, 340, 220);
+            hillG.fillStyle(0x68B82E, 0.9).lineStyle(2.5, 0x111111, 0.8);
+            hillG.fillEllipse(x + 130, 520, 340, 220).strokeEllipse(x + 130, 520, 340, 220);
         }
         this.add.text(260, 335, 'SPRINGFIELD', {
-            fontSize: '20px', fill: '#FFFFFF', fontFamily: 'Arial Black, Arial', fontStyle: 'bold',
-            stroke: '#33691E', strokeThickness: 4
-        }).setScrollFactor(0.12).setDepth(-8).setAlpha(0.88);
+            fontSize: '21px', fill: '#FFFFFF', fontFamily: 'Arial Black, Arial', fontStyle: 'bold',
+            stroke: '#111111', strokeThickness: 5
+        }).setScrollFactor(0.14).setDepth(-8);
 
-        // Springfield Nuclear Power Plant hyperbolic cooling towers (far parallax)
-        const plantG = this.add.graphics().setScrollFactor(0.18).setDepth(-7);
+        // Cartoon-outlined Springfield Nuclear Power Plant cooling towers
+        const plantG = this.add.graphics().setScrollFactor(0.2).setDepth(-7);
         this.simpsonSteamOrigin = [];
         for (let x = 180; x < levelW * 0.4 + 400; x += 520) {
-            // Left cooling tower (curved trapezoid silhouette + hazard band)
-            plantG.fillStyle(0xB0BEC5, 0.95);
-            plantG.fillPoints([
+            plantG.fillStyle(0xCFD8DC, 0.96).lineStyle(2.5, 0x111111, 0.95);
+            const t1 = [
                 { x: x - 6, y: 550 }, { x: x + 10, y: 420 }, { x: x + 4, y: 332 },
                 { x: x + 68, y: 332 }, { x: x + 62, y: 420 }, { x: x + 78, y: 550 }
-            ], true);
-            plantG.fillStyle(0x78909C, 0.9).fillRect(x + 44, 335, 18, 215);
-            plantG.fillStyle(0xFDD835, 0.85).fillRect(x + 6, 440, 60, 8);
-            // Right cooling tower
-            plantG.fillStyle(0xCFD8DC, 0.95);
-            plantG.fillPoints([
+            ];
+            plantG.fillPoints(t1, true).strokePoints(t1, true);
+            plantG.fillStyle(0xFED90F, 0.95).fillRect(x + 6, 440, 60, 9);
+            const t2 = [
                 { x: x + 86, y: 550 }, { x: x + 100, y: 430 }, { x: x + 94, y: 350 },
                 { x: x + 150, y: 350 }, { x: x + 144, y: 430 }, { x: x + 160, y: 550 }
-            ], true);
-            plantG.fillStyle(0x78909C, 0.9).fillRect(x + 128, 353, 16, 197);
-            this.simpsonSteamOrigin.push({ x: x + 36, y: 328 }, { x: x + 122, y: 346 });
+            ];
+            plantG.fillPoints(t2, true).strokePoints(t2, true);
+            this.simpsonSteamOrigin.push({ x: x + 36, y: 326 }, { x: x + 122, y: 344 });
         }
         this.simpsonSteam = [];
         this.simpsonSteamOrigin.forEach(orig => {
             for (let j = 0; j < 4; j++) {
-                const puff = this.add.circle(orig.x, orig.y - j * 28, 18 + j * 4, j % 2 === 0 ? 0xFFFFFF : 0xCCFF90, 0.38)
-                    .setScrollFactor(0.18).setDepth(-7);
+                const puff = this.add.circle(orig.x, orig.y - j * 28, 18 + j * 4, j % 2 === 0 ? 0xFFFFFF : 0xCCFF90, 0.65)
+                    .setStrokeStyle(2, 0x111111, 0.65).setScrollFactor(0.2).setDepth(-7);
                 puff.baseX = orig.x; puff.baseY = orig.y; puff.life = j * 0.25;
                 this.simpsonSteam.push(puff);
             }
         });
 
-        // Elevated Springfield Monorail Track & animated train
+        // Cartoon Springfield Monorail Track & animated cartoon Monorail car
         const railG = this.add.graphics().setScrollFactor(0.24).setDepth(-7);
-        railG.fillStyle(0x78909C, 0.85).fillRect(0, 224, levelW * 0.4 + 900, 6);
+        railG.fillStyle(0xB0BEC5, 0.95).lineStyle(2, 0x111111, 0.9).fillRect(0, 224, levelW * 0.4 + 900, 8).strokeRect(0, 224, levelW * 0.4 + 900, 8);
         for (let px = 40; px < levelW * 0.4 + 800; px += 190) {
-            railG.fillStyle(0x546E7A, 0.85).fillRect(px, 230, 12, 320);
+            railG.fillStyle(0x78909C, 0.95).fillRect(px, 232, 12, 318).strokeRect(px, 232, 12, 318);
         }
-        this.simpsonMonorail = this.add.image(-120, 212, 'monorail_car').setScale(2.7).setScrollFactor(0).setDepth(-6);
+        this.simpsonMonorail = this.add.image(-120, 206, 'monorail_car').setScale(1.0).setScrollFactor(0).setDepth(-6);
 
-        // Detailed Springfield landmarks (742 Evergreen Terrace, Kwik-E-Mart, Moe's, Krusty Burger, Elementary School)
+        // Cartoon-outlined Springfield landmarks
         const townG = this.add.graphics().setScrollFactor(0.35).setDepth(-6);
         for (let x = 20; x < levelW * 0.55 + 500; x += 205) {
             const idx = Math.floor(x / 205) % 5;
+            townG.lineStyle(2.5, 0x111111, 0.95);
             if (idx === 0) {
-                // 742 Evergreen Terrace (Simpson pink house + attached garage)
-                townG.fillStyle(0xF8BBD0, 0.92).fillRect(x, 425, 110, 123);
-                townG.fillStyle(0x8D6E63, 0.95).fillTriangle(x - 8, 425, x + 55, 378, x + 118, 425);
-                townG.fillStyle(0xF48FB1, 0.92).fillRect(x + 110, 465, 55, 83);
-                townG.fillStyle(0xCFD8DC, 0.95).fillRect(x + 118, 488, 38, 60);
-                townG.fillStyle(0xFFEE58, 0.9).fillRect(x + 16, 445, 22, 24).fillRect(x + 70, 445, 22, 24);
-                townG.fillStyle(0xE53935, 0.9).fillRect(x + 45, 500, 18, 48);
+                townG.fillStyle(0xF8BBD0, 0.98).fillRect(x, 425, 110, 123).strokeRect(x, 425, 110, 123);
+                townG.fillStyle(0x8D6E63, 0.98).fillTriangle(x - 8, 425, x + 55, 378, x + 118, 425).strokeTriangle(x - 8, 425, x + 55, 378, x + 118, 425);
+                townG.fillStyle(0xF48FB1, 0.98).fillRect(x + 110, 465, 55, 83).strokeRect(x + 110, 465, 55, 83);
+                townG.fillStyle(0xCFD8DC, 0.98).fillRect(x + 118, 488, 38, 60).strokeRect(x + 118, 488, 38, 60);
+                townG.fillStyle(0xFED90F, 0.95).fillRect(x + 16, 445, 22, 24).strokeRect(x + 16, 445, 22, 24);
+                townG.fillRect(x + 70, 445, 22, 24).strokeRect(x + 70, 445, 22, 24);
+                townG.fillStyle(0xE53935, 0.98).fillRect(x + 45, 500, 18, 48).strokeRect(x + 45, 500, 18, 48);
             } else if (idx === 1) {
-                // Kwik-E-Mart storefront
-                townG.fillStyle(0xFFF3E0, 0.92).fillRect(x, 445, 145, 103);
-                townG.fillStyle(0x43A047, 0.95).fillRect(x - 4, 430, 153, 22);
-                townG.fillStyle(0xEF5350, 0.95).fillRect(x + 14, 434, 116, 13);
-                townG.fillStyle(0x4FC3F7, 0.85).fillRect(x + 14, 468, 48, 44).fillRect(x + 84, 468, 48, 44);
-                townG.fillStyle(0xFF9800, 0.9).fillRect(x + 64, 485, 18, 63);
+                townG.fillStyle(0xFFF3E0, 0.98).fillRect(x, 445, 145, 103).strokeRect(x, 445, 145, 103);
+                townG.fillStyle(0x43A047, 0.98).fillRect(x - 4, 430, 153, 22).strokeRect(x - 4, 430, 153, 22);
+                townG.fillStyle(0xEF5350, 0.98).fillRect(x + 14, 434, 116, 13).strokeRect(x + 14, 434, 116, 13);
+                townG.fillStyle(0x4FC3F7, 0.9).fillRect(x + 14, 468, 48, 44).strokeRect(x + 14, 468, 48, 44);
+                townG.fillRect(x + 84, 468, 48, 44).strokeRect(x + 84, 468, 48, 44);
             } else if (idx === 2) {
-                // Moe's Tavern brick building + purple awning
-                townG.fillStyle(0x8D4E3B, 0.92).fillRect(x, 438, 128, 110);
-                townG.fillStyle(0x7B1FA2, 0.95).fillRect(x + 12, 472, 104, 16);
-                townG.fillStyle(0xFFEE58, 0.9).fillRect(x + 28, 446, 72, 18);
-                townG.fillStyle(0x5D4037, 0.95).fillRect(x + 50, 494, 24, 54);
+                townG.fillStyle(0x8D4E3B, 0.98).fillRect(x, 438, 128, 110).strokeRect(x, 438, 128, 110);
+                townG.fillStyle(0x7B1FA2, 0.98).fillRect(x + 12, 472, 104, 16).strokeRect(x + 12, 472, 104, 16);
+                townG.fillStyle(0xFED90F, 0.98).fillRect(x + 28, 446, 72, 18).strokeRect(x + 28, 446, 72, 18);
             } else if (idx === 3) {
-                // Krusty Burger fast-food + giant roof burger sign!
-                townG.fillStyle(0xFFECB3, 0.94).fillRect(x, 442, 140, 106);
-                townG.fillStyle(0xE53935, 0.95).fillRect(x - 6, 428, 152, 18);
-                townG.fillStyle(0xFDD835, 0.95).fillEllipse(x + 70, 405, 58, 22); // top bun
-                townG.fillStyle(0x6D4C41, 0.95).fillRect(x + 42, 412, 56, 8); // patty
-                townG.fillStyle(0x76FF03, 0.95).fillRect(x + 44, 409, 52, 4); // lettuce
-                townG.fillStyle(0x4FC3F7, 0.85).fillRect(x + 16, 468, 44, 40).fillRect(x + 80, 468, 44, 40);
-                townG.fillStyle(0xE53935, 0.95).fillRect(x + 62, 488, 16, 60);
+                townG.fillStyle(0xFFECB3, 0.98).fillRect(x, 442, 140, 106).strokeRect(x, 442, 140, 106);
+                townG.fillStyle(0xE53935, 0.98).fillRect(x - 6, 428, 152, 18).strokeRect(x - 6, 428, 152, 18);
+                townG.fillStyle(0xFED90F, 0.98).fillEllipse(x + 70, 405, 58, 22).strokeEllipse(x + 70, 405, 58, 22);
+                townG.fillStyle(0x6D4C41, 0.98).fillRect(x + 42, 412, 56, 8);
             } else {
-                // Springfield Elementary red brick + white clock tower
-                townG.fillStyle(0xB71C1C, 0.92).fillRect(x, 430, 155, 118);
-                townG.fillStyle(0xECEFF1, 0.95).fillRect(x + 52, 376, 50, 56);
-                townG.fillStyle(0x455A64, 0.95).fillTriangle(x + 48, 376, x + 77, 342, x + 106, 376);
-                townG.fillStyle(0xFFD54F, 0.95).fillCircle(x + 77, 398, 12); // clock face
-                townG.fillStyle(0x4FC3F7, 0.85).fillRect(x + 16, 456, 26, 28).fillRect(x + 112, 456, 26, 28);
-                townG.fillStyle(0x5D4037, 0.95).fillRect(x + 64, 492, 26, 56);
+                townG.fillStyle(0xB71C1C, 0.98).fillRect(x, 430, 155, 118).strokeRect(x, 430, 155, 118);
+                townG.fillStyle(0xECEFF1, 0.98).fillRect(x + 52, 376, 50, 56).strokeRect(x + 52, 376, 50, 56);
+                townG.fillStyle(0x455A64, 0.98).fillTriangle(x + 48, 376, x + 77, 342, x + 106, 376).strokeTriangle(x + 48, 376, x + 77, 342, x + 106, 376);
+                townG.fillStyle(0xFED90F, 0.98).fillCircle(x + 77, 398, 12).strokeCircle(x + 77, 398, 12);
             }
         }
-        this.createClouds();
         this.simpsonMotes = [];
-        const moteCols = [0x76FF03, 0xFF69B4, 0xFFEE58, 0x4FC3F7];
-        for (let i = 0; i < 28; i++) {
-            const m = this.add.circle(Phaser.Math.Between(0, 800), Phaser.Math.Between(60, 540), Phaser.Math.FloatBetween(1.5, 3), moteCols[i % 4])
-                .setScrollFactor(0).setAlpha(Phaser.Math.FloatBetween(0.35, 0.75)).setDepth(3);
+        const moteCols = [0x76FF03, 0xFF69B4, 0xFED90F, 0x4FC3F7];
+        for (let i = 0; i < 22; i++) {
+            const m = this.add.circle(Phaser.Math.Between(0, 800), Phaser.Math.Between(60, 540), Phaser.Math.FloatBetween(2, 3.5), moteCols[i % 4])
+                .setStrokeStyle(1, 0x111111, 0.5).setScrollFactor(0).setAlpha(0.75).setDepth(3);
             m.phase = Phaser.Math.FloatBetween(0, Math.PI * 2);
             m.speedY = Phaser.Math.FloatBetween(0.25, 0.65);
             this.simpsonMotes.push(m);
+        }
+    }
+
+    // ==================== EVERY 10 LEVELS: FERIA DE KRUSTY EL PAYASO (KRUSTYLAND CARTOON!) ====================
+    createKrustylandBackdrop(levelW, stageNum) {
+        // Cartoon fluffy white Simpsons clouds
+        const cloudG = this.add.graphics().setScrollFactor(0.1).setDepth(-8);
+        for (let cx = 60; cx < levelW * 0.35 + 600; cx += 220) {
+            const cy = 90 + (cx % 3) * 24;
+            cloudG.fillStyle(0xFFFFFF, 0.96).lineStyle(2.5, 0x111111, 0.8);
+            cloudG.fillEllipse(cx, cy, 90, 42).strokeEllipse(cx, cy, 90, 42);
+        }
+
+        // Giant Spinning Krustyland Ferris Wheel (fixed parallax in fairground sky!)
+        this.krustyWheel = this.add.container(610, 320).setScrollFactor(0.14).setDepth(-7);
+        const wg = this.add.graphics();
+        wg.lineStyle(4, 0x111111, 0.95).strokeCircle(0, 0, 128);
+        wg.lineStyle(3, 0xFED90F, 0.98).strokeCircle(0, 0, 126);
+        wg.lineStyle(2.5, 0xE53935, 0.95).strokeCircle(0, 0, 96);
+        const cabCols = [0xFF5252, 0xFED90F, 0x00E5FF, 0x76FF03, 0xFF80AB, 0xAB47BC, 0xFF9800, 0x4FC3F7];
+        const wObjs = [wg];
+        for (let a = 0; a < 8; a++) {
+            const rad = (a * Math.PI) / 4;
+            const gx = Math.cos(rad) * 126;
+            const gy = Math.sin(rad) * 126;
+            wg.lineStyle(2.5, 0x111111, 0.85).moveTo(0, 0).lineTo(gx, gy).strokePath();
+            const cab = this.add.rectangle(gx, gy, 24, 18, cabCols[a]).setStrokeStyle(2, 0x111111);
+            wObjs.push(cab);
+        }
+        this.krustyWheel.add(wObjs);
+        const standG = this.add.graphics().setScrollFactor(0.14).setDepth(-7);
+        standG.lineStyle(6, 0x455A64, 0.95).moveTo(610, 320).lineTo(540, 550).moveTo(610, 320).lineTo(680, 550).strokePath();
+
+        // Tooth Chipper Cartoon Roller Coaster Loop + Animated Coaster Train
+        const coasterG = this.add.graphics().setScrollFactor(0.24).setDepth(-7);
+        coasterG.lineStyle(5, 0x111111, 0.95).beginPath();
+        for (let x = 0; x < levelW * 0.45 + 700; x += 28) {
+            const y = 390 - Math.sin(x * 0.015) * 72;
+            if (x === 0) coasterG.moveTo(x, y); else coasterG.lineTo(x, y);
+        }
+        coasterG.strokePath();
+        coasterG.lineStyle(3, 0xE53935, 0.95).beginPath();
+        for (let x = 0; x < levelW * 0.45 + 700; x += 28) {
+            const y = 390 - Math.sin(x * 0.015) * 72;
+            if (x === 0) coasterG.moveTo(x, y); else coasterG.lineTo(x, y);
+        }
+        coasterG.strokePath();
+        this.krustyCoasterX = 0;
+        this.krustyCoaster = this.add.rectangle(100, 380, 42, 16, 0xFED90F).setStrokeStyle(2.5, 0x111111).setScrollFactor(0).setDepth(-6);
+
+        // Krustyland Fairground Tents & Giant Cartoon Krusty Arch Signs!
+        for (let x = 90; x < levelW * 0.55 + 400; x += 240) {
+            this.add.image(x, 548, 'krusty_tent').setOrigin(0.5, 1).setScale(1.45).setScrollFactor(0.34).setDepth(-6);
+            this.add.image(x + 115, 548, 'krusty_sign').setOrigin(0.5, 1).setScale(1.25).setScrollFactor(0.34).setDepth(-6);
+        }
+
+        // Giant Carnival "KRUSTYLAND" Cartoon Banner & Flashing Fairground Bulbs
+        const signBg = this.add.rectangle(260, 152, 270, 42, 0xE53935, 0.96).setStrokeStyle(3, 0x111111).setScrollFactor(0.16).setDepth(-7);
+        this.add.text(260, 152, '🤡 KRUSTYLAND 🎪', {
+            fontSize: '22px', fill: '#FED90F', fontFamily: 'Arial Black, Arial', fontStyle: 'bold',
+            stroke: '#111111', strokeThickness: 5
+        }).setOrigin(0.5).setScrollFactor(0.16).setDepth(-7);
+
+        this.krustyBulbs = [];
+        const bCols = [0xFED90F, 0xFF5252, 0x00E5FF, 0x76FF03, 0xFF80AB];
+        for (let i = 0; i < 14; i++) {
+            const b = this.add.circle(135 + i * 19, 131 + (i % 2) * 42, 4, bCols[i % 5]).setStrokeStyle(1, 0x111111).setScrollFactor(0.16).setDepth(-6);
+            b.idx = i;
+            this.krustyBulbs.push(b);
+        }
+        // Floating cartoon carnival balloons
+        this.krustyBalloons = [];
+        for (let i = 0; i < 14; i++) {
+            const bl = this.add.ellipse(Phaser.Math.Between(30, 770), Phaser.Math.Between(90, 520), 14, 18, bCols[i % 5], 0.85)
+                .setStrokeStyle(1.8, 0x111111).setScrollFactor(0).setDepth(3);
+            bl.phase = Phaser.Math.FloatBetween(0, Math.PI * 2);
+            bl.speedY = Phaser.Math.FloatBetween(0.35, 0.7);
+            this.krustyBalloons.push(bl);
+        }
+        if (stageNum % 10 === 0) {
+            this.time.delayedCall(250, () => {
+                if (!this.isDead && this.player && this.player.active) {
+                    this.floatLabel(this.player.x, this.player.y - 76, `🎪 ¡NIVEL ${stageNum}: FERIA DE KRUSTY!`, '#FED90F');
+                }
+            });
         }
     }
 
@@ -748,14 +844,13 @@ class GameScene extends Phaser.Scene {
                 this.add.image(dx, 548, key).setScale(key === 'palm_tree' ? 2.8 : Phaser.Math.FloatBetween(2.0, 2.8)).setOrigin(0.5, 1).setDepth(-1);
             }
         } else if (this.world === 5) {
-            const simpsonProps = ['nuclear_barrel', 'lard_donut', 'lard_lad_statue', 'simpson_couch', 'springfield_tire_fire', 'jebediah_statue'];
+            const simpsonProps = ['nuclear_barrel', 'lard_donut', 'lard_lad_statue', 'simpson_couch', 'springfield_tire_fire', 'jebediah_statue', 'krusty_tent', 'krusty_sign'];
             const count = Math.max(26, Math.floor(levelW / 125));
             for (let i = 0; i < count; i++) {
                 const sx = Phaser.Math.Between(90, levelW - 90);
                 if (!isSafeDecor(sx)) continue;
                 const key = simpsonProps[i % simpsonProps.length];
-                const sc = (key === 'lard_lad_statue' || key === 'jebediah_statue') ? 2.6 : (key === 'simpson_couch' ? 2.5 : 2.3);
-                this.add.image(sx, 548, key).setScale(sc).setOrigin(0.5, 1).setDepth(-1);
+                this.add.image(sx, 548, key).setScale(1.12).setOrigin(0.5, 1).setDepth(-1);
             }
         } else if (this.world === 6) {
             const pokeProps = ['tall_grass', 'pokeball_prop', 'apricorn_tree', 'poke_heal_pad'];
@@ -876,6 +971,26 @@ class GameScene extends Phaser.Scene {
                 });
             }
         }
+        if (this.krustyWheel) {
+            this.krustyWheel.rotation += 0.009 * (delta / 16);
+        }
+        if (this.krustyCoaster) {
+            this.krustyCoasterX = (this.krustyCoasterX + 2.2 * (delta / 16)) % 960;
+            this.krustyCoaster.x = this.krustyCoasterX - 60;
+            this.krustyCoaster.y = 382 - Math.sin((this.krustyCoaster.x + this.cameras.main.scrollX * 0.24) * 0.015) * 72;
+        }
+        if (this.krustyBulbs) {
+            const step = Math.floor(time / 220);
+            this.krustyBulbs.forEach(b => b.setAlpha((b.idx + step) % 2 === 0 ? 1 : 0.3));
+        }
+        if (this.krustyBalloons) {
+            this.krustyBalloons.forEach(bl => {
+                bl.phase += delta * 0.004;
+                bl.y -= bl.speedY * (delta / 16);
+                bl.x += Math.sin(bl.phase) * 0.45;
+                if (bl.y < 55) { bl.y = 560; bl.x = Phaser.Math.Between(30, 770); }
+            });
+        }
         if (this.world === 5) {
             if (this.simpsonMonorail) {
                 this.simpsonMonorail.x += 1.65 * (delta / 16);
@@ -955,7 +1070,7 @@ class GameScene extends Phaser.Scene {
         };
         const tileKey = tileKeys[this.world] || 'ground_spring';
         const dirtColor = dirtColors[this.world] || 0x8D6E3F;
-        const tileScale = this.world === 9 ? 1.3333 : 2;
+        const tileScale = this.world === 9 ? 1.3333 : (this.world === 5 ? 0.6667 : 2);
         const numTiles = Math.ceil(levelW / 32) + 2;
 
         const dirtFill = this.add.graphics().setScrollFactor(1).setDepth(-5);
@@ -982,7 +1097,7 @@ class GameScene extends Phaser.Scene {
             8: 'plat_mario', 9: 'plat_minecraft'
         };
         const tileKey = platKeys[this.world] || 'plat_spring';
-        const platScale = this.world === 9 ? 1.3333 : 2;
+        const platScale = this.world === 9 ? 1.3333 : (this.world === 5 ? 0.6667 : 2);
         this.levelData.platforms.forEach(p => {
             for (let i = 0; i < p[2]; i++) {
                 const plat = this.platforms.create(p[0] + i * 32, p[1], tileKey);
@@ -998,10 +1113,10 @@ class GameScene extends Phaser.Scene {
         const cpData = this.registry.get('checkpointData');
         cpList.forEach((cpX, idx) => {
             const alreadyActive = cpData && cpData.key === this.levelKey && cpData.x >= cpX;
-            const onTex = this.world === 9 ? 'mc_checkpoint_on' : 'checkpoint_on_0';
-            const offTex = this.world === 9 ? 'mc_checkpoint_off' : 'checkpoint_off';
+            const onTex = this.world === 9 ? 'mc_checkpoint_on' : (this.world === 5 ? 'simpson_cp_on' : 'checkpoint_on_0');
+            const offTex = this.world === 9 ? 'mc_checkpoint_off' : (this.world === 5 ? 'simpson_cp_off' : 'checkpoint_off');
             const cp = this.checkpointsGroup.create(cpX, 518, alreadyActive ? onTex : offTex);
-            cp.setScale(this.world === 9 ? 2.1 : 2.5).refreshBody().setDepth(2);
+            cp.setScale(this.world === 9 ? 2.1 : (this.world === 5 ? 1.0 : 2.5)).refreshBody().setDepth(2);
             cp.body.setSize(28, 56);
             cp.activated = !!alreadyActive;
             cp.cpIndex = idx;
@@ -1011,7 +1126,7 @@ class GameScene extends Phaser.Scene {
     activateCheckpoint(player, cp) {
         if (cp.activated) return;
         cp.activated = true;
-        cp.setTexture(this.world === 9 ? 'mc_checkpoint_on' : 'checkpoint_on_0');
+        cp.setTexture(this.world === 9 ? 'mc_checkpoint_on' : (this.world === 5 ? 'simpson_cp_on' : 'checkpoint_on_0'));
         this.registry.set('checkpointData', { key: this.levelKey, x: cp.x, y: cp.y - 20 });
 
         const cpText = this.add.text(cp.x, cp.y - 55, '🚩 ¡CHECKPOINT!', {
@@ -1031,8 +1146,8 @@ class GameScene extends Phaser.Scene {
 
     // ==================== HEARTS ====================
     createHearts() {
-        const hTex = this.world === 9 ? 'mc_heart' : 'heart';
-        const hScale = this.world === 9 ? 2.1 : 3;
+        const hTex = this.world === 9 ? 'mc_heart' : (this.world === 5 ? 'simpson_heart' : 'heart');
+        const hScale = this.world === 9 ? 2.1 : (this.world === 5 ? 1.2 : 3);
         this.levelData.hearts.forEach(h => {
             const heart = this.heartsGroup.create(h[0], h[1], hTex).setScale(hScale);
             heart.body.setAllowGravity(false).setImmovable(true);
@@ -1065,9 +1180,10 @@ class GameScene extends Phaser.Scene {
 
             const enemy = this.enemiesGroup.create(spawnX, 430, e.type);
             const isMC = e.type.startsWith('mc_');
+            const simpsonSet = new Set(['sideshowbob', 'mrburns', 'krusty', 'nelson', 'kang', 'wiggum', 'frink', 'willie']);
             const eScale = isMC
                 ? (e.type === 'mc_wither' ? 1.95 : (e.type === 'mc_ghast' ? 1.85 : 1.65))
-                : (e.type === 'bowser' ? 3.0 : 2.5);
+                : (simpsonSet.has(e.type) ? 0.9 : (e.type === 'bowser' ? 3.0 : 2.5));
             enemy.setScale(eScale).setBounce(0).setCollideWorldBounds(true).setDepth(4);
             enemy.patrolStart = Math.max(100, spawnX - e.patrol);
             enemy.patrolEnd = spawnX + e.patrol;
@@ -1124,8 +1240,9 @@ class GameScene extends Phaser.Scene {
         this.petBaseX = Math.max(20, this.player.x - 46);
         this.petBaseY = this.player.y + 8;
 
-        this.petFollower = this.add.sprite(this.petBaseX, this.petBaseY, `${pet.id}_0`).setDepth(5).setScale(2.3);
-        this.petAnimState = { timer: 0, phase: 0, particleTimer: 0, baseScale: 2.3 };
+        const petScale = pet.world === 'Springfield' ? 0.82 : 2.3;
+        this.petFollower = this.add.sprite(this.petBaseX, this.petBaseY, `${pet.id}_0`).setDepth(5).setScale(petScale);
+        this.petAnimState = { timer: 0, phase: 0, particleTimer: 0, baseScale: petScale };
     }
 
     refreshPetAfterAlbum() {
@@ -1152,16 +1269,15 @@ class GameScene extends Phaser.Scene {
     // ==================== QUESTION BLOCKS & ALL WORLD POWER-UPS ====================
     createQBlocks() {
         if (!this.levelData.qblocks) return;
-        const qbTex = this.world === 9 ? 'mc_qblock' : 'qblock';
-        const qbScale = this.world === 9 ? 1.65 : 2.5;
+        const qbTex = this.world === 9 ? 'mc_qblock' : (this.world === 5 ? 'simpson_qblock' : 'qblock');
+        const qbScale = this.world === 9 ? 1.65 : (this.world === 5 ? 1.0 : 2.5);
         this.levelData.qblocks.forEach((q, idx) => {
             const block = this.qblocksGroup.create(q[0], q[1], qbTex).setScale(qbScale);
             block.refreshBody();
-            block.body.setSize(this.world === 9 ? 24 : 16, this.world === 9 ? 24 : 16);
+            block.body.setSize(this.world === 9 ? 24 : (this.world === 5 ? 40 : 16), this.world === 9 ? 24 : (this.world === 5 ? 40 : 16));
             block.isHit = false;
             block.blockIndex = idx;
             if (this.world === 3) block.setTint(0xB3E5FC);
-            else if (this.world === 5) block.setTint(0xFF99CC);
             else if (this.world === 6) block.setTint(0xFF8A80);
             else if (this.world === 7) block.setTint(0xE0B0FF);
             else if (this.world === 8) block.setTint(0xFFD54F);
@@ -1173,7 +1289,7 @@ class GameScene extends Phaser.Scene {
         if (block.isHit || !player.body.blocked.up) return;
         block.isHit = true;
         this.tweens.killTweensOf(block);
-        const hitTex = this.world === 9 ? 'mc_qblock_hit' : 'qblock_hit';
+        const hitTex = this.world === 9 ? 'mc_qblock_hit' : (this.world === 5 ? 'simpson_qblock_hit' : 'qblock_hit');
         this.tweens.add({
             targets: block, y: block.y - 10, duration: 80, yoyo: true, ease: 'Power2',
             onComplete: () => { block.clearTint(); block.setTexture(hitTex); block.refreshBody(); }
@@ -1259,9 +1375,13 @@ class GameScene extends Phaser.Scene {
             mc_netherite:        { label: '⛏️ NETHERITA (B/F Dash)', color: 0xAB47BC, txt: '⛏️ ¡PODER NETHERITA!', isMC: true }
         }[formId];
 
+        const isSimpsonForm = formId.startsWith('simpson');
         if (meta.isMC) {
             this.player.setScale(1.85);
             this.player.body.setSize(14, 28).setOffset(5, 3);
+        } else if (isSimpsonForm) {
+            this.player.setScale(0.95);
+            this.player.body.setSize(28, 56).setOffset(10, 8);
         } else if (meta.is16) {
             this.player.setScale(2.7);
             this.player.body.setSize(12, 14).setOffset(2, 2);
@@ -1290,6 +1410,10 @@ class GameScene extends Phaser.Scene {
             this.player.setScale(1.85);
             this.player.body.setSize(14, 28).setOffset(5, 3);
             this.player.setTexture('mc_player');
+        } else if (this.world === 5) {
+            this.player.setScale(0.95);
+            this.player.body.setSize(28, 56).setOffset(10, 8);
+            this.player.setTexture('simpson_hero_0');
         } else {
             this.player.setScale(2.5);
             this.player.body.setSize(10, 22).setOffset(3, 2);
@@ -1390,8 +1514,9 @@ class GameScene extends Phaser.Scene {
 
     spawnPlayerProj(texKey, vx, vy, spinSpeed, allowGravity, kind, ignorePlatform) {
         const dir = this.player.flipX ? -1 : 1;
+        const isCartoonProj = ['player_donut', 'player_slingshot', 'player_sax_note', 'player_nuke_beam'].includes(texKey);
         const p = this.playerPowerProjectiles.create(this.player.x + dir * 20, this.player.y - 2, texKey)
-            .setScale(2.4).setDepth(7).setFlipX(dir === -1);
+            .setScale(isCartoonProj ? 1.0 : 2.4).setDepth(7).setFlipX(dir === -1);
         p.body.setAllowGravity(!!allowGravity);
         p.spinSpeed = spinSpeed || 0;
         p.projKind = kind || 'normal';
@@ -1735,7 +1860,7 @@ class GameScene extends Phaser.Scene {
             const frame = Math.floor(time / 280) % 2;
             this.checkpointsGroup.children.iterate(cp => {
                 if (cp && cp.activated) {
-                    if (this.world === 9) cp.setAlpha(frame === 0 ? 1 : 0.85);
+                    if (this.world === 9 || this.world === 5) cp.setAlpha(frame === 0 ? 1 : 0.85);
                     else cp.setTexture(`checkpoint_on_${frame}`);
                 }
             });
@@ -1784,9 +1909,9 @@ class GameScene extends Phaser.Scene {
             else if (this.activeForm) this.triggerFormAttack();
         }
 
-        const baseIdle = this.world === 9 ? 'mc_player' : 'player';
-        const baseWalk = this.world === 9 ? 'mc_player_walk' : 'player_walk';
-        const baseJump = this.world === 9 ? 'mc_player_jump' : 'player_jump';
+        const baseIdle = this.world === 9 ? 'mc_player' : (this.world === 5 ? 'simpson_hero_0' : 'player');
+        const baseWalk = this.world === 9 ? 'mc_player_walk' : (this.world === 5 ? 'simpson_hero_walk' : 'player_walk');
+        const baseJump = this.world === 9 ? 'mc_player_jump' : (this.world === 5 ? 'simpson_hero_jump' : 'player_jump');
 
         const moveSpeed = this.ridingCamel ? 290
             : (this.activeForm === 'mario_star' ? 310
@@ -3097,9 +3222,14 @@ class GameScene extends Phaser.Scene {
     }
 
     // ==================== PROJECTILES ====================
+    isCartoonProjTex(texKey) {
+        return ['rake_proj', 'nuclear_orb', 'krusty_pie', 'slingshot_pellet', 'alien_ray', 'siren_wave', 'frink_coil'].includes(texKey);
+    }
+
     shootSimpleProj(enemy, grp, texKey, speedX, vy, spinSpeed) {
         const dir = this.player.x < enemy.x ? -1 : 1;
-        const p = grp.create(enemy.x + dir * 16, enemy.y - 8, texKey).setScale(2.3).setDepth(6).setFlipX(dir === -1);
+        const sc = this.isCartoonProjTex(texKey) ? 1.0 : 2.3;
+        const p = grp.create(enemy.x + dir * 16, enemy.y - 8, texKey).setScale(sc).setDepth(6).setFlipX(dir === -1);
         p.body.setAllowGravity(false);
         p.spinSpeed = spinSpeed || 0;
         p.setVelocity(dir * speedX, vy || 0);
@@ -3109,7 +3239,8 @@ class GameScene extends Phaser.Scene {
         const dx = this.player.x - enemy.x;
         const dy = this.player.y - enemy.y;
         const angle = Math.atan2(dy, dx);
-        const p = grp.create(enemy.x + Math.cos(angle) * 18, enemy.y + Math.sin(angle) * 18, texKey).setScale(2.3).setDepth(6);
+        const sc = this.isCartoonProjTex(texKey) ? 1.0 : 2.3;
+        const p = grp.create(enemy.x + Math.cos(angle) * 18, enemy.y + Math.sin(angle) * 18, texKey).setScale(sc).setDepth(6);
         if (rotateToAngle) p.setRotation(angle);
         p.body.setAllowGravity(false);
         p.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
@@ -3125,7 +3256,8 @@ class GameScene extends Phaser.Scene {
 
     spawnArcProjGroup(enemy, grp, texKey, vxMag, vy, spinSpeed, bounce, bouncesLeft) {
         const dir = this.player.x < enemy.x ? -1 : 1;
-        const p = grp.create(enemy.x + dir * 14, enemy.y - 12, texKey).setScale(2.3).setDepth(6);
+        const sc = this.isCartoonProjTex(texKey) ? 1.0 : 2.3;
+        const p = grp.create(enemy.x + dir * 14, enemy.y - 12, texKey).setScale(sc).setDepth(6);
         p.body.setAllowGravity(true);
         p.setBounce(bounce || 0);
         p.bouncesLeft = bouncesLeft || 0;
@@ -3189,8 +3321,8 @@ class GameScene extends Phaser.Scene {
 
     throwRake(bob) {
         const dir = this.player.x < bob.x ? -1 : 1;
-        const rake = this.rakesGroup.create(bob.x + dir * 16, bob.y - 12, 'rake_proj').setScale(2.1).setDepth(6);
-        rake.body.setAllowGravity(true).setSize(12, 6);
+        const rake = this.rakesGroup.create(bob.x + dir * 16, bob.y - 12, 'rake_proj').setScale(1.0).setDepth(6);
+        rake.body.setAllowGravity(true).setSize(28, 14);
         rake.landed = false;
         rake.setVelocity(dir * 190, -280);
     }
@@ -3203,8 +3335,8 @@ class GameScene extends Phaser.Scene {
 
     throwNuclearOrb(burns) {
         const dir = this.player.x < burns.x ? -1 : 1;
-        const orb = this.nuclearOrbsGroup.create(burns.x + dir * 16, burns.y - 10, 'nuclear_orb').setScale(2.3).setDepth(6);
-        orb.body.setAllowGravity(true).setSize(8, 8);
+        const orb = this.nuclearOrbsGroup.create(burns.x + dir * 16, burns.y - 10, 'nuclear_orb').setScale(1.0).setDepth(6);
+        orb.body.setAllowGravity(true).setSize(22, 22);
         orb.setBounce(0.85); orb.bouncesLeft = 2;
         orb.setVelocity(dir * 195, -220);
     }
@@ -3216,8 +3348,8 @@ class GameScene extends Phaser.Scene {
 
     throwPie(krusty) {
         const dir = this.player.x < krusty.x ? -1 : 1;
-        const pie = this.piesGroup.create(krusty.x + dir * 14, krusty.y - 12, 'krusty_pie').setScale(2.3).setDepth(6);
-        pie.body.setAllowGravity(true).setSize(8, 6);
+        const pie = this.piesGroup.create(krusty.x + dir * 14, krusty.y - 12, 'krusty_pie').setScale(1.0).setDepth(6);
+        pie.body.setAllowGravity(true).setSize(22, 18);
         pie.setVelocity(dir * 210, -250);
     }
 
@@ -3239,7 +3371,7 @@ class GameScene extends Phaser.Scene {
         this.registry.set('lives', this.lives);
 
         this.physics.pause();
-        this.player.setTint(0xff0000).setTexture(this.world === 9 ? 'mc_player_jump' : 'player_jump').setDepth(100);
+        this.player.setTint(0xff0000).setTexture(this.world === 9 ? 'mc_player_jump' : (this.world === 5 ? 'simpson_hero_jump' : 'player_jump')).setDepth(100);
         if (this.camelMountSprite) this.camelMountSprite.setVisible(false);
         if (this.playerStandSprite) this.playerStandSprite.setVisible(false);
 

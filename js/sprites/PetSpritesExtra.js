@@ -1,7 +1,9 @@
 // ==================== EXTRA PETS SPRITES & UNIQUE ANIMATIONS (SIMPSON 26-28, POKEMON 29-38, JOJO STANDS 39-46) ====================
 const PetSpritesExtra = {
     generateAll(scene) {
-        this.genExtraSimpsonPets(scene);
+        if (typeof SimpsonCartoonSprites === 'undefined') {
+            this.genExtraSimpsonPets(scene);
+        }
         this.genPokemonPets(scene);
         this.genJoJoStandPets(scene);
     },

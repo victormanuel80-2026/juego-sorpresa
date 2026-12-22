@@ -161,6 +161,7 @@ const PowerSprites = {
 
     // ==================== 3. SIMPSON FORM (16x24) ====================
     genSimpsonForm(scene) {
+        if (typeof SimpsonCartoonSprites !== 'undefined') return;
         const pal = {
             'B': '#5C3317', 'Y': '#FDD835', 'y': '#FBC02D', 'W': '#FFFFFF',
             'K': '#111111', 'P': '#FF69B4', 'p': '#FF1493', 'D': '#E6A14A', 'R': '#D90429'
@@ -898,21 +899,51 @@ const PowerSprites = {
             this.r(ctx, 2, 2, 2, 2, '#E1F5FE');
             c.refresh();
         }
-        // Player Pink Donut projectile (Simpson power!)
-        {
-            const c = scene.textures.createCanvas('player_donut', 10, 10);
-            const ctx = c.getContext();
-            this.r(ctx, 2, 0, 6, 10, '#E6A14A');
-            this.r(ctx, 0, 2, 10, 6, '#E6A14A');
-            this.r(ctx, 2, 1, 6, 4, '#FF69B4');
-            this.r(ctx, 1, 2, 8, 3, '#FF69B4');
-            ctx.clearRect(4, 4, 2, 2);
-            this.r(ctx, 3, 2, 1, 1, '#FFFFFF');
-            this.r(ctx, 6, 2, 1, 1, '#FFEE58');
-            this.r(ctx, 2, 3, 1, 1, '#4FC3F7');
-            c.refresh();
+        if (typeof SimpsonCartoonSprites === 'undefined') {
+            // Player Pink Donut projectile (Simpson power!)
+            {
+                const c = scene.textures.createCanvas('player_donut', 10, 10);
+                const ctx = c.getContext();
+                this.r(ctx, 2, 0, 6, 10, '#E6A14A');
+                this.r(ctx, 0, 2, 10, 6, '#E6A14A');
+                this.r(ctx, 2, 1, 6, 4, '#FF69B4');
+                this.r(ctx, 1, 2, 8, 3, '#FF69B4');
+                ctx.clearRect(4, 4, 2, 2);
+                this.r(ctx, 3, 2, 1, 1, '#FFFFFF');
+                this.r(ctx, 6, 2, 1, 1, '#FFEE58');
+                this.r(ctx, 2, 3, 1, 1, '#4FC3F7');
+                c.refresh();
+            }
+            // New Simpson Form Projectiles
+            {
+                const c = scene.textures.createCanvas('player_slingshot', 8, 8);
+                const ctx = c.getContext();
+                this.r(ctx, 1, 0, 6, 8, '#FF5722');
+                this.r(ctx, 0, 1, 8, 6, '#FFA726');
+                this.r(ctx, 2, 2, 4, 4, '#FFEE58');
+                this.r(ctx, 3, 3, 2, 2, '#FFFFFF');
+                c.refresh();
+            }
+            {
+                const c = scene.textures.createCanvas('player_sax_note', 10, 10);
+                const ctx = c.getContext();
+                this.r(ctx, 5, 0, 4, 2, '#FFD54F');
+                this.r(ctx, 5, 2, 2, 6, '#FFEE58');
+                this.r(ctx, 1, 6, 5, 4, '#FF80AB');
+                this.r(ctx, 2, 7, 3, 2, '#FFFFFF');
+                c.refresh();
+            }
+            {
+                const c = scene.textures.createCanvas('player_nuke_beam', 12, 10);
+                const ctx = c.getContext();
+                this.r(ctx, 2, 0, 8, 10, '#64DD17');
+                this.r(ctx, 0, 2, 12, 6, '#76FF03');
+                this.r(ctx, 3, 3, 6, 4, '#B2FF59');
+                this.r(ctx, 5, 4, 2, 2, '#FFFFFF');
+                c.refresh();
+            }
         }
-        // Pokemon Player projectiles
+        // Pokemon Player projectiles (always pixel)
         {
             const c = scene.textures.createCanvas('player_thunder', 12, 6);
             const ctx = c.getContext();
@@ -971,34 +1002,6 @@ const PowerSprites = {
             this.r(ctx, 4, 2, 2, 5, '#FF80AB');
             this.r(ctx, 2, 2, 1, 2, '#FFFFFF');
             this.r(ctx, 7, 2, 1, 2, '#FFFFFF');
-            c.refresh();
-        }
-        // New Simpson Form Projectiles
-        {
-            const c = scene.textures.createCanvas('player_slingshot', 8, 8);
-            const ctx = c.getContext();
-            this.r(ctx, 1, 0, 6, 8, '#FF5722');
-            this.r(ctx, 0, 1, 8, 6, '#FFA726');
-            this.r(ctx, 2, 2, 4, 4, '#FFEE58');
-            this.r(ctx, 3, 3, 2, 2, '#FFFFFF');
-            c.refresh();
-        }
-        {
-            const c = scene.textures.createCanvas('player_sax_note', 10, 10);
-            const ctx = c.getContext();
-            this.r(ctx, 5, 0, 4, 2, '#FFD54F');
-            this.r(ctx, 5, 2, 2, 6, '#FFEE58');
-            this.r(ctx, 1, 6, 5, 4, '#FF80AB');
-            this.r(ctx, 2, 7, 3, 2, '#FFFFFF');
-            c.refresh();
-        }
-        {
-            const c = scene.textures.createCanvas('player_nuke_beam', 12, 10);
-            const ctx = c.getContext();
-            this.r(ctx, 2, 0, 8, 10, '#64DD17');
-            this.r(ctx, 0, 2, 12, 6, '#76FF03');
-            this.r(ctx, 3, 3, 6, 4, '#B2FF59');
-            this.r(ctx, 5, 4, 2, 2, '#FFFFFF');
             c.refresh();
         }
         // New Stand Attack Projectiles

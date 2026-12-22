@@ -124,6 +124,9 @@ class BootScene extends Phaser.Scene {
         if (typeof PetSpritesMarioMC !== 'undefined') {
             PetSpritesMarioMC.generateAll(this);
         }
+        if (typeof SimpsonCartoonSprites !== 'undefined') {
+            SimpsonCartoonSprites.generateAll(this);
+        }
     }
 
     // ==================== QUESTION BLOCK ====================

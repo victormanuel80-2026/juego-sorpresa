@@ -21,11 +21,13 @@ const PetSprites = {
         this.genCharmander(scene);
         this.genTralalero(scene);
         this.genPikachu(scene);
-        this.genSantasLittleHelper(scene);
-        this.genSnowball2(scene);
-        this.genSpiderPig(scene);
-        this.genBlinky(scene);
-        this.genHomerPet(scene);
+        if (typeof SimpsonCartoonSprites === 'undefined') {
+            this.genSantasLittleHelper(scene);
+            this.genSnowball2(scene);
+            this.genSpiderPig(scene);
+            this.genBlinky(scene);
+            this.genHomerPet(scene);
+        }
     },
 
     drawFrames(scene, baseKey, w, h, pal, frames) {
@@ -1643,11 +1645,12 @@ const PetSprites = {
 // Drives both GameScene followers AND PetScene / CardScene previews with 20 distinct animations!
 const PetAnimator = {
     createPreviewBehavior(scene, sprite, pet, originX, originY, baseScale) {
+        const scaledBase = (baseScale || 3.5) * (pet.world === 'Springfield' ? 0.36 : 1);
         const state = {
             timer: 0,
             phase: 0,
             particleTimer: 0,
-            baseScale: baseScale || 3.5,
+            baseScale: scaledBase,
             originX,
             originY
         };

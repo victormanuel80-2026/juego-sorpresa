@@ -797,6 +797,7 @@ const WorldAndEnemySprites = {
 
     // ==================== WORLD 5: LOS SIMPSON / SPRINGFIELD ====================
     genSimpsonWorld(scene) {
+        if (typeof SimpsonCartoonSprites !== 'undefined') return;
         // Springfield sidewalk + green lawn ground
         {
             const c = scene.textures.createCanvas('ground_simpson', 16, 16);
@@ -962,6 +963,7 @@ const WorldAndEnemySprites = {
     },
 
     genSimpsonEnemies(scene) {
+        if (typeof SimpsonCartoonSprites !== 'undefined') return;
         // 1. SIDESHOW BOB (Bob Patino - 16x24)
         const bobPal = {
             'R': '#D32F2F', 'r': '#B71C1C', 'Y': '#FDD835', 'W': '#FFFFFF',
