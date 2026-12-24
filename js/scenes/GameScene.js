@@ -16,7 +16,7 @@ class GameScene extends Phaser.Scene {
                 this.registry.set('infiniteLastWorld', infData.world);
             }
             this.levelData = infData;
-            this.levelIdx = Math.min(this.infiniteStage - 1, 85);
+            this.levelIdx = Math.min(this.infiniteStage - 1, LEVEL_DATA.length - 1);
             this.levelKey = 'inf_' + this.infiniteStage;
         } else {
             this.levelIdx = Phaser.Math.Clamp((this.registry.get('currentLevel') || 1) - 1, 0, LEVEL_DATA.length - 1);
@@ -31,7 +31,9 @@ class GameScene extends Phaser.Scene {
             this.registry.set('lives', 5);
         }
 
-        this.world = this.levelData.world; // 1..7
+        this.world = this.levelData.world; // 1..10
+        this.dbStage = this.world === 10 ? (this.levelData.dbStage || 1) : 0;
+        this.dbBiome = this.world === 10 ? (this.levelData.dbBiome || (this.dbStage > 10 ? 'namek' : 'earth')) : null;
         this.isWorld1 = this.world === 1;
         this.isDead = false;
 
@@ -129,13 +131,16 @@ class GameScene extends Phaser.Scene {
             this.invulnerableTimer = 1500;
         }
 
-        const baseHeroTex = this.world === 9 ? 'mc_player' : (this.world === 5 ? 'simpson_hero_0' : (this.world === 7 ? 'jojo_hero_0' : 'player'));
+        const baseHeroTex = this.world === 9 ? 'mc_player'
+            : (this.world === 5 ? 'simpson_hero_0'
+            : (this.world === 7 ? 'jojo_hero_0'
+            : (this.world === 10 ? 'db_hero_0' : 'player')));
         this.player = this.physics.add.sprite(spawnX, spawnY, baseHeroTex);
         if (this.world === 9) {
             this.player.setScale(1.85);
             this.player.body.setSize(14, 28);
             this.player.body.setOffset(5, 3);
-        } else if (this.world === 5 || this.world === 7) {
+        } else if (this.world === 5 || this.world === 7 || this.world === 10) {
             this.player.setScale(0.95);
             this.player.body.setSize(28, 56);
             this.player.body.setOffset(10, 8);
@@ -179,9 +184,12 @@ class GameScene extends Phaser.Scene {
         this.playerPowerProjectiles = this.physics.add.group();
 
         // ============ GOAL ============
-        const goalTex = this.world === 9 ? 'mc_goal_portal' : (this.world === 5 ? 'simpson_goal' : (this.world === 7 ? 'jojo_goal' : 'goal'));
-        this.goal = this.physics.add.sprite(this.levelData.goalX, this.world === 9 ? 495 : ((this.world === 5 || this.world === 7) ? 492 : 440), goalTex);
-        this.goal.setScale(this.world === 9 ? 2.4 : ((this.world === 5 || this.world === 7) ? 1.25 : 3));
+        const goalTex = this.world === 9 ? 'mc_goal_portal'
+            : (this.world === 5 ? 'simpson_goal'
+            : (this.world === 7 ? 'jojo_goal'
+            : (this.world === 10 ? 'db_goal' : 'goal')));
+        this.goal = this.physics.add.sprite(this.levelData.goalX, this.world === 9 ? 495 : ((this.world === 5 || this.world === 7 || this.world === 10) ? 492 : 440), goalTex);
+        this.goal.setScale(this.world === 9 ? 2.4 : ((this.world === 5 || this.world === 7 || this.world === 10) ? 1.25 : 3));
         this.goal.body.setAllowGravity(false);
         this.goal.body.setImmovable(true);
 
@@ -284,7 +292,7 @@ class GameScene extends Phaser.Scene {
     createBackground(levelW) {
         const skyGradient = this.add.graphics().setScrollFactor(0).setDepth(-10);
         const stageNum = this.isInfinite ? this.infiniteStage : (this.levelIdx + 1);
-        const useKrustyFair = (stageNum % 10 === 0) || (this.world === 5 && (stageNum === 23 || stageNum === 27 || stageNum === 28));
+        const useKrustyFair = (this.world !== 10) && ((stageNum % 10 === 0) || (this.world === 5 && (stageNum === 23 || stageNum === 27 || stageNum === 28)));
 
         if (useKrustyFair) {
             // Every 10 levels (+ Krustyland stages): Simpsons Cartoon Krusty the Clown Fairground!
@@ -332,6 +340,16 @@ class GameScene extends Phaser.Scene {
             skyGradient.fillGradientStyle(0x1E88E5, 0x29B6F6, 0x81D4FA, 0xB3E5FC, 1);
             skyGradient.fillRect(0, 0, 800, 600);
             this.createMarioWorldBackdrop(levelW);
+        } else if (this.world === 10) {
+            if (this.dbBiome === 'namek') {
+                // Planet Namek emerald-turquoise sky!
+                skyGradient.fillGradientStyle(0x00695C, 0x009688, 0x4DB6AC, 0xA7FFEB, 1);
+            } else {
+                // Dragon Ball Z Earth sky!
+                skyGradient.fillGradientStyle(0x1976D2, 0x29B6F6, 0x81D4FA, 0xFFF3E0, 1);
+            }
+            skyGradient.fillRect(0, 0, 800, 600);
+            this.createDragonBallBackdrop(levelW);
         } else {
             // World 9: Blocky Minecraft sky!
             skyGradient.fillGradientStyle(0x5EB8FF, 0x7EC8FF, 0xB3E5FC, 0xDCF5FF, 1);
@@ -846,6 +864,64 @@ class GameScene extends Phaser.Scene {
         this.jojoTimeStopOverlay = this.add.rectangle(400, 300, 800, 600, 0x3F51B5, 0).setScrollFactor(0).setDepth(64);
     }
 
+    createDragonBallBackdrop(levelW) {
+        const isNamek = this.dbBiome === 'namek';
+        this.dbNamekSuns = [];
+        if (isNamek) {
+            // Iconic Three Bright Suns of Planet Namek!
+            [[160, 108, 28, 0xFFF59D], [620, 96, 42, 0xFFEE58], [710, 165, 22, 0xFFE082]].forEach(([sx, sy, sr, sc]) => {
+                const halo = this.add.circle(sx, sy, sr * 1.45, sc, 0.24).setScrollFactor(0).setDepth(-9);
+                this.add.circle(sx, sy, sr, sc, 0.96).setStrokeStyle(2.5, 0x111111).setScrollFactor(0).setDepth(-9);
+                this.dbNamekSuns.push(halo);
+            });
+            // Namek turquoise sea horizon band
+            this.add.rectangle(400, 498, 800, 105, 0x00897B, 0.72).setScrollFactor(0).setDepth(-8);
+            // Distant rounded blue-green Namek islands & mesas (ink-outlined anime style!)
+            const nG = this.add.graphics().setScrollFactor(0.18).setDepth(-8);
+            for (let x = -20; x < levelW * 0.35 + 420; x += 200) {
+                nG.fillStyle(0x2E7D8B, 0.92).fillEllipse(x + 60, 470, 120, 95);
+                nG.lineStyle(2.5, 0x111111, 0.85).strokeEllipse(x + 60, 470, 120, 95);
+                nG.fillStyle(0x00C896, 0.95).fillEllipse(x + 60, 434, 106, 26);
+                nG.fillStyle(0x00BFA5, 0.92).fillRect(x + 135, 370, 10, 118);
+                nG.fillStyle(0x64FFDA, 0.92).fillCircle(x + 140, 362, 24);
+                nG.lineStyle(2, 0x111111, 0.85).strokeCircle(x + 140, 362, 24);
+            }
+            this.time.delayedCall(250, () => {
+                if (!this.isDead && this.player && this.player.active) {
+                    this.floatLabel(this.player.x, this.player.y - 76, '🟢 ¡PLANETA NAMEK!', '#64FFDA');
+                }
+            });
+        } else {
+            // Dragon Ball Earth Sun + Fluffy Toriyama clouds
+            this.add.circle(660, 118, 46, 0xFFD54F, 0.96).setStrokeStyle(3, 0x111111).setScrollFactor(0).setDepth(-9);
+            const cloudG = this.add.graphics().setScrollFactor(0.08).setDepth(-8);
+            for (let cx = 60; cx < 820; cx += 180) {
+                const cy = Phaser.Math.Between(65, 165);
+                cloudG.fillStyle(0xFFFFFF, 0.95).fillEllipse(cx, cy, 94, 34).fillEllipse(cx - 26, cy + 8, 52, 26).fillEllipse(cx + 28, cy + 8, 52, 26);
+                cloudG.lineStyle(2, 0x111111, 0.7).strokeEllipse(cx, cy, 94, 34);
+            }
+            // Iconic rounded Dragon Ball Paozu peaks & plateaus + Kame House silhouette!
+            const mtG = this.add.graphics().setScrollFactor(0.2).setDepth(-8);
+            for (let x = -20; x < levelW * 0.35 + 400; x += 210) {
+                mtG.fillStyle(0x8D6E63, 0.92).fillTriangle(x, 548, x + 55, 368, x + 125, 548);
+                mtG.lineStyle(2.5, 0x111111, 0.85).strokeTriangle(x, 548, x + 55, 368, x + 125, 548);
+                mtG.fillStyle(0x43A047, 0.95).fillEllipse(x + 152, 480, 120, 145);
+                mtG.lineStyle(2.5, 0x111111, 0.85).strokeEllipse(x + 152, 480, 120, 145);
+            }
+            this.add.image(280, 492, 'db_kame_house').setScale(1.15).setScrollFactor(0.14).setDepth(-7);
+        }
+
+        // Animated floating Ki energy orbs across both Earth & Namek skies!
+        this.dbKiSparks = [];
+        for (let i = 0; i < 16; i++) {
+            const k = this.add.image(Phaser.Math.Between(30, 770), Phaser.Math.Between(85, 540), 'db_ki_spark')
+                .setScrollFactor(0).setScale(Phaser.Math.FloatBetween(0.55, 0.95)).setAlpha(0.75).setDepth(3);
+            k.phase = Phaser.Math.FloatBetween(0, Math.PI * 2);
+            k.speedY = Phaser.Math.FloatBetween(0.45, 0.95);
+            this.dbKiSparks.push(k);
+        }
+    }
+
     // ==================== GROUND DECORATIONS ====================
     createWorldDecor(levelW) {
         const isSafeDecor = (x) => {
@@ -920,6 +996,17 @@ class GameScene extends Phaser.Scene {
                 const key = marioProps[i % marioProps.length];
                 const sc = key === 'mario_castle_prop' ? 2.6 : (key === 'mario_pipe' ? 2.4 : 2.3);
                 this.add.image(mx, 548, key).setScale(sc).setOrigin(0.5, 1).setDepth(-1);
+            }
+        } else if (this.world === 10) {
+            const dbProps = this.dbBiome === 'namek'
+                ? ['db_namek_tree', 'db_namek_house', 'db_saiyan_pod', 'db_ball_pedestal']
+                : ['db_kame_house', 'db_mountain', 'db_capsule_prop', 'db_ball_pedestal'];
+            const count = Math.max(26, Math.floor(levelW / 128));
+            for (let i = 0; i < count; i++) {
+                const dx = Phaser.Math.Between(90, levelW - 90);
+                if (!isSafeDecor(dx)) continue;
+                const key = dbProps[i % dbProps.length];
+                this.add.image(dx, 548, key).setScale(1.12).setOrigin(0.5, 1).setDepth(-1);
             }
         } else {
             const mcProps = ['mc_tree', 'mc_torch', 'mc_crafting', 'mc_ore', 'mc_tnt_prop'];
@@ -1082,6 +1169,18 @@ class GameScene extends Phaser.Scene {
                 if (c.y < 55) { c.y = 560; c.x = Phaser.Math.Between(20, 780); }
             });
         }
+        if (this.world === 10 && this.dbKiSparks) {
+            if (this.dbNamekSuns) {
+                this.dbNamekSuns.forEach((h, idx) => h.setScale(1 + Math.sin(time * 0.003 + idx) * 0.12));
+            }
+            this.dbKiSparks.forEach(k => {
+                k.phase += delta * 0.004;
+                k.y -= k.speedY * (delta / 16);
+                k.x += Math.sin(k.phase) * 0.45;
+                k.setAlpha(0.35 + Math.abs(Math.sin(k.phase)) * 0.55);
+                if (k.y < 55) { k.y = 560; k.x = Phaser.Math.Between(20, 780); }
+            });
+        }
         if (this.world === 9) {
             if (this.mcClouds) {
                 this.mcClouds.forEach(cl => { cl.x += cl.cloudSpeed; if (cl.x > 940) cl.x = -120; });
@@ -1102,16 +1201,18 @@ class GameScene extends Phaser.Scene {
         const tileKeys = {
             1: 'ground_spring', 2: 'ground_park', 3: 'ground_snow',
             4: 'ground_desert', 5: 'ground_simpson', 6: 'ground_pokemon', 7: 'ground_jojo',
-            8: 'ground_mario', 9: 'ground_minecraft'
+            8: 'ground_mario', 9: 'ground_minecraft',
+            10: this.dbBiome === 'namek' ? 'ground_db_namek' : 'ground_db_earth'
         };
         const dirtColors = {
             1: 0x8D6E3F, 2: 0x201a30, 3: 0x37474F,
             4: 0x8D4E15, 5: 0x6D4C41, 6: 0x795548, 7: 0x311B92,
-            8: 0xB85D19, 9: 0x5E3D22
+            8: 0xB85D19, 9: 0x5E3D22,
+            10: this.dbBiome === 'namek' ? 0x376B78 : 0x9E6B43
         };
         const tileKey = tileKeys[this.world] || 'ground_spring';
         const dirtColor = dirtColors[this.world] || 0x8D6E3F;
-        const tileScale = this.world === 9 ? 1.3333 : ((this.world === 5 || this.world === 7) ? 0.6667 : 2);
+        const tileScale = this.world === 9 ? 1.3333 : ((this.world === 5 || this.world === 7 || this.world === 10) ? 0.6667 : 2);
         const numTiles = Math.ceil(levelW / 32) + 2;
 
         const dirtFill = this.add.graphics().setScrollFactor(1).setDepth(-5);
@@ -1135,10 +1236,11 @@ class GameScene extends Phaser.Scene {
         const platKeys = {
             1: 'plat_spring', 2: 'plat_park', 3: 'plat_snow',
             4: 'plat_desert', 5: 'plat_simpson', 6: 'plat_pokemon', 7: 'plat_jojo',
-            8: 'plat_mario', 9: 'plat_minecraft'
+            8: 'plat_mario', 9: 'plat_minecraft',
+            10: this.dbBiome === 'namek' ? 'plat_db_namek' : 'plat_db_earth'
         };
         const tileKey = platKeys[this.world] || 'plat_spring';
-        const platScale = this.world === 9 ? 1.3333 : ((this.world === 5 || this.world === 7) ? 0.6667 : 2);
+        const platScale = this.world === 9 ? 1.3333 : ((this.world === 5 || this.world === 7 || this.world === 10) ? 0.6667 : 2);
         this.levelData.platforms.forEach(p => {
             for (let i = 0; i < p[2]; i++) {
                 const plat = this.platforms.create(p[0] + i * 32, p[1], tileKey);
@@ -1154,10 +1256,10 @@ class GameScene extends Phaser.Scene {
         const cpData = this.registry.get('checkpointData');
         cpList.forEach((cpX, idx) => {
             const alreadyActive = cpData && cpData.key === this.levelKey && cpData.x >= cpX;
-            const onTex = this.world === 9 ? 'mc_checkpoint_on' : (this.world === 5 ? 'simpson_cp_on' : (this.world === 7 ? 'jojo_cp_on' : 'checkpoint_on_0'));
-            const offTex = this.world === 9 ? 'mc_checkpoint_off' : (this.world === 5 ? 'simpson_cp_off' : (this.world === 7 ? 'jojo_cp_off' : 'checkpoint_off'));
+            const onTex = this.world === 9 ? 'mc_checkpoint_on' : (this.world === 5 ? 'simpson_cp_on' : (this.world === 7 ? 'jojo_cp_on' : (this.world === 10 ? 'db_cp_on' : 'checkpoint_on_0')));
+            const offTex = this.world === 9 ? 'mc_checkpoint_off' : (this.world === 5 ? 'simpson_cp_off' : (this.world === 7 ? 'jojo_cp_off' : (this.world === 10 ? 'db_cp_off' : 'checkpoint_off')));
             const cp = this.checkpointsGroup.create(cpX, 518, alreadyActive ? onTex : offTex);
-            cp.setScale(this.world === 9 ? 2.1 : ((this.world === 5 || this.world === 7) ? 1.0 : 2.5)).refreshBody().setDepth(2);
+            cp.setScale(this.world === 9 ? 2.1 : ((this.world === 5 || this.world === 7 || this.world === 10) ? 1.0 : 2.5)).refreshBody().setDepth(2);
             cp.body.setSize(28, 56);
             cp.activated = !!alreadyActive;
             cp.cpIndex = idx;
@@ -1167,7 +1269,7 @@ class GameScene extends Phaser.Scene {
     activateCheckpoint(player, cp) {
         if (cp.activated) return;
         cp.activated = true;
-        cp.setTexture(this.world === 9 ? 'mc_checkpoint_on' : (this.world === 5 ? 'simpson_cp_on' : (this.world === 7 ? 'jojo_cp_on' : 'checkpoint_on_0')));
+        cp.setTexture(this.world === 9 ? 'mc_checkpoint_on' : (this.world === 5 ? 'simpson_cp_on' : (this.world === 7 ? 'jojo_cp_on' : (this.world === 10 ? 'db_cp_on' : 'checkpoint_on_0'))));
         this.registry.set('checkpointData', { key: this.levelKey, x: cp.x, y: cp.y - 20 });
 
         const cpText = this.add.text(cp.x, cp.y - 55, '🚩 ¡CHECKPOINT!', {
@@ -1187,8 +1289,8 @@ class GameScene extends Phaser.Scene {
 
     // ==================== HEARTS ====================
     createHearts() {
-        const hTex = this.world === 9 ? 'mc_heart' : (this.world === 5 ? 'simpson_heart' : (this.world === 7 ? 'jojo_heart' : 'heart'));
-        const hScale = this.world === 9 ? 2.1 : ((this.world === 5 || this.world === 7) ? 1.2 : 3);
+        const hTex = this.world === 9 ? 'mc_heart' : (this.world === 5 ? 'simpson_heart' : (this.world === 7 ? 'jojo_heart' : (this.world === 10 ? 'db_heart' : 'heart')));
+        const hScale = this.world === 9 ? 2.1 : ((this.world === 5 || this.world === 7 || this.world === 10) ? 1.2 : 3);
         this.levelData.hearts.forEach(h => {
             const heart = this.heartsGroup.create(h[0], h[1], hTex).setScale(hScale);
             heart.body.setAllowGravity(false).setImmovable(true);
@@ -1223,9 +1325,10 @@ class GameScene extends Phaser.Scene {
             const isMC = e.type.startsWith('mc_');
             const simpsonSet = new Set(['sideshowbob', 'mrburns', 'krusty', 'nelson', 'kang', 'wiggum', 'frink', 'willie']);
             const jojoSet = new Set(['dio', 'jotaro', 'kira', 'giorno', 'diavolo', 'polnareff', 'bucciarati', 'pucci']);
+            const dbSet = new Set(['db_saibaman', 'db_raditz', 'db_vegeta', 'db_frieza', 'db_ginyu', 'db_android18', 'db_cell', 'db_buu', 'db_broly', 'db_beerus']);
             const eScale = isMC
                 ? (e.type === 'mc_wither' ? 1.95 : (e.type === 'mc_ghast' ? 1.85 : 1.65))
-                : ((simpsonSet.has(e.type) || jojoSet.has(e.type)) ? 0.9 : (e.type === 'bowser' ? 3.0 : 2.5));
+                : ((simpsonSet.has(e.type) || jojoSet.has(e.type) || dbSet.has(e.type)) ? 0.9 : (e.type === 'bowser' ? 3.0 : 2.5));
             enemy.setScale(eScale).setBounce(0).setCollideWorldBounds(true).setDepth(4);
             enemy.patrolStart = Math.max(100, spawnX - e.patrol);
             enemy.patrolEnd = spawnX + e.patrol;
@@ -1282,7 +1385,7 @@ class GameScene extends Phaser.Scene {
         this.petBaseX = Math.max(20, this.player.x - 46);
         this.petBaseY = this.player.y + 8;
 
-        const petScale = (pet.world === 'Springfield' || pet.world === "JoJo's") ? 0.82 : 2.3;
+        const petScale = (pet.world === 'Springfield' || pet.world === "JoJo's" || pet.world === 'Dragon Ball') ? 0.82 : 2.3;
         this.petFollower = this.add.sprite(this.petBaseX, this.petBaseY, `${pet.id}_0`).setDepth(5).setScale(petScale);
         this.petAnimState = { timer: 0, phase: 0, particleTimer: 0, baseScale: petScale };
     }
@@ -1311,12 +1414,12 @@ class GameScene extends Phaser.Scene {
     // ==================== QUESTION BLOCKS & ALL WORLD POWER-UPS ====================
     createQBlocks() {
         if (!this.levelData.qblocks) return;
-        const qbTex = this.world === 9 ? 'mc_qblock' : (this.world === 5 ? 'simpson_qblock' : (this.world === 7 ? 'jojo_qblock' : 'qblock'));
-        const qbScale = this.world === 9 ? 1.65 : ((this.world === 5 || this.world === 7) ? 1.0 : 2.5);
+        const qbTex = this.world === 9 ? 'mc_qblock' : (this.world === 5 ? 'simpson_qblock' : (this.world === 7 ? 'jojo_qblock' : (this.world === 10 ? 'db_qblock' : 'qblock')));
+        const qbScale = this.world === 9 ? 1.65 : ((this.world === 5 || this.world === 7 || this.world === 10) ? 1.0 : 2.5);
         this.levelData.qblocks.forEach((q, idx) => {
             const block = this.qblocksGroup.create(q[0], q[1], qbTex).setScale(qbScale);
             block.refreshBody();
-            block.body.setSize(this.world === 9 ? 24 : ((this.world === 5 || this.world === 7) ? 40 : 16), this.world === 9 ? 24 : ((this.world === 5 || this.world === 7) ? 40 : 16));
+            block.body.setSize(this.world === 9 ? 24 : ((this.world === 5 || this.world === 7 || this.world === 10) ? 40 : 16), this.world === 9 ? 24 : ((this.world === 5 || this.world === 7 || this.world === 10) ? 40 : 16));
             block.isHit = false;
             block.blockIndex = idx;
             if (this.world === 3) block.setTint(0xB3E5FC);
@@ -1330,7 +1433,7 @@ class GameScene extends Phaser.Scene {
         if (block.isHit || !player.body.blocked.up) return;
         block.isHit = true;
         this.tweens.killTweensOf(block);
-        const hitTex = this.world === 9 ? 'mc_qblock_hit' : (this.world === 5 ? 'simpson_qblock_hit' : (this.world === 7 ? 'jojo_qblock_hit' : 'qblock_hit'));
+        const hitTex = this.world === 9 ? 'mc_qblock_hit' : (this.world === 5 ? 'simpson_qblock_hit' : (this.world === 7 ? 'jojo_qblock_hit' : (this.world === 10 ? 'db_qblock_hit' : 'qblock_hit')));
         this.tweens.add({
             targets: block, y: block.y - 10, duration: 80, yoyo: true, ease: 'Power2',
             onComplete: () => { block.clearTint(); block.setTexture(hitTex); block.refreshBody(); }
@@ -1365,6 +1468,9 @@ class GameScene extends Phaser.Scene {
         } else if (this.world === 9) {
             const mcForms = ['mc_diamond', 'mc_tnt', 'mc_bow', 'mc_elytra', 'mc_netherite'];
             this.activateWorldForm(mcForms[idx % mcForms.length]);
+        } else if (this.world === 10) {
+            const dbForms = ['db_kamehameha', 'db_ssj', 'db_kaioken', 'db_ssjb', 'db_ui'];
+            this.activateWorldForm(dbForms[idx % dbForms.length]);
         } else if (this.isInfinite && Math.random() < 0.35) {
             this.activateStandPower(stands[idx % stands.length]);
         } else {
@@ -1391,7 +1497,7 @@ class GameScene extends Phaser.Scene {
         if (this.squirrelHUD) this.squirrelHUD.setVisible(false);
         this.activeForm = formId;
         this.formEnergy = this.maxFormEnergy;
-        this.charizardJumpsLeft = (formId === 'poke_charizard' || formId === 'mc_elytra') ? 3 : 0;
+        this.charizardJumpsLeft = (formId === 'poke_charizard' || formId === 'mc_elytra' || formId === 'db_ssjb' || formId === 'db_ui') ? 3 : 0;
 
         const meta = {
             penguin:             { label: '🐧 PINGÜINO (B/F Deslizar)', color: 0x4FC3F7, txt: '🐧 ¡PODER PINGÜINO!', is16: false },
@@ -1413,14 +1519,19 @@ class GameScene extends Phaser.Scene {
             mc_tnt:              { label: '🧨 TNT CUBO (B/F Lanzar)', color: 0xFF5252, txt: '🧨 ¡PODER TNT!', isMC: true },
             mc_bow:              { label: '🏹 ARCO ENCANTADO (B/F)', color: 0x76FF03, txt: '🏹 ¡ARCO ENCANTADO!', isMC: true },
             mc_elytra:           { label: '🪂 ÉLITROS (Volar / B/F)', color: 0xCFD8DC, txt: '🪂 ¡ÉLITROS LISTOS!', isMC: true },
-            mc_netherite:        { label: '⛏️ NETHERITA (B/F Dash)', color: 0xAB47BC, txt: '⛏️ ¡PODER NETHERITA!', isMC: true }
+            mc_netherite:        { label: '⛏️ NETHERITA (B/F Dash)', color: 0xAB47BC, txt: '⛏️ ¡PODER NETHERITA!', isMC: true },
+            db_kamehameha:       { label: '🔵 KAMEHAMEHA (B/F Onda)', color: 0x00E5FF, txt: '🔵 ¡KA-ME-HA-ME-HAAA!', isAnime: true },
+            db_ssj:              { label: '⚡ SUPER SAIYAJIN (B/F Ki)', color: 0xFFD54F, txt: '⚡ ¡SUPER SAIYAJIN!', isAnime: true },
+            db_kaioken:          { label: '🔥 KAIO-KEN x20 (B/F Dash)', color: 0xFF1744, txt: '🔥 ¡KAIO-KEN x20!', isAnime: true },
+            db_ssjb:             { label: '💎 SSJ BLUE (Volar / B/F)', color: 0x00E5FF, txt: '💎 ¡SUPER SAIYAJIN BLUE!', isAnime: true },
+            db_ui:               { label: '✨ ULTRA INSTINTO (B/F)', color: 0xECEFF1, txt: '✨ ¡ULTRA INSTINTO!', isAnime: true }
         }[formId];
 
         const isSimpsonForm = formId.startsWith('simpson');
         if (meta.isMC) {
             this.player.setScale(1.85);
             this.player.body.setSize(14, 28).setOffset(5, 3);
-        } else if (isSimpsonForm) {
+        } else if (isSimpsonForm || meta.isAnime) {
             this.player.setScale(0.95);
             this.player.body.setSize(28, 56).setOffset(10, 8);
         } else if (meta.is16) {
@@ -1459,6 +1570,10 @@ class GameScene extends Phaser.Scene {
             this.player.setScale(0.95);
             this.player.body.setSize(28, 56).setOffset(10, 8);
             this.player.setTexture('jojo_hero_0');
+        } else if (this.world === 10) {
+            this.player.setScale(0.95);
+            this.player.body.setSize(28, 56).setOffset(10, 8);
+            this.player.setTexture('db_hero_0');
         } else {
             this.player.setScale(2.5);
             this.player.body.setSize(10, 22).setOffset(3, 2);
@@ -1552,6 +1667,23 @@ class GameScene extends Phaser.Scene {
             this.player.setVelocityX(dir * 395);
             this.spawnPlayerProj('player_nether_wave', dir * 410, 0, 0, false, 'mc_nether', true);
             this.floatLabel(this.player.x, this.player.y - 34, '⛏️ ¡Netherita!', '#E040FB');
+        } else if (this.activeForm === 'db_kamehameha') {
+            this.spawnPlayerProj('player_kamehameha', dir * 480, 0, 0, false, 'db_kame', true);
+            this.floatLabel(this.player.x, this.player.y - 38, '🔵 ¡KAMEHAMEHA!', '#00E5FF');
+        } else if (this.activeForm === 'db_ssj') {
+            [-35, 0, 35].forEach(vy => this.spawnPlayerProj('player_ki_gold', dir * 450, vy, 0, false, 'db_ssj'));
+            this.floatLabel(this.player.x, this.player.y - 38, '⚡ ¡SUPER SAIYAJIN!', '#FFD54F');
+        } else if (this.activeForm === 'db_kaioken') {
+            this.dashTimer = 360;
+            this.player.setVelocityX(dir * 425);
+            this.spawnPlayerProj('player_kaioken', dir * 470, 0, 0, false, 'db_kaio', true);
+            this.floatLabel(this.player.x, this.player.y - 38, '🔥 ¡KAIO-KEN!', '#FF1744');
+        } else if (this.activeForm === 'db_ssjb') {
+            this.spawnPlayerProj('player_final_flash', dir * 500, 0, 0, false, 'db_ssjb', true);
+            this.floatLabel(this.player.x, this.player.y - 38, '💎 ¡FINAL FLASH!', '#00E5FF');
+        } else if (this.activeForm === 'db_ui') {
+            [-40, 0, 40].forEach(vy => this.spawnPlayerProj('player_ui_blast', dir * 520, vy, 0, false, 'db_ui', true));
+            this.floatLabel(this.player.x, this.player.y - 38, '✨ ¡ULTRA INSTINTO!', '#ECEFF1');
         }
 
         if (this.formEnergy <= 0) this.deactivateWorldForm();
@@ -1562,7 +1694,8 @@ class GameScene extends Phaser.Scene {
         const isStyledProj = [
             'player_donut', 'player_slingshot', 'player_sax_note', 'player_nuke_beam',
             'ora_fist', 'player_knife', 'player_bomb', 'player_butterfly',
-            'dora_fist', 'chariot_slash', 'zipper_fist', 'crimson_wave'
+            'dora_fist', 'chariot_slash', 'zipper_fist', 'crimson_wave',
+            'player_kamehameha', 'player_ki_gold', 'player_kaioken', 'player_final_flash', 'player_ui_blast'
         ].includes(texKey);
         const p = this.playerPowerProjectiles.create(this.player.x + dir * 20, this.player.y - 2, texKey)
             .setScale(isStyledProj ? 1.0 : 2.4).setDepth(7).setFlipX(dir === -1);
@@ -1803,7 +1936,7 @@ class GameScene extends Phaser.Scene {
     // ==================== UI ====================
     createUI() {
         const wInfo = WORLD_INFO[this.world] || WORLD_INFO[1];
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 86;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 106;
         const unlockedCount = (this.registry.get('unlockedPets') || []).length;
 
         this.add.rectangle(400, 27, 800, 54, 0x000000, 0.48).setScrollFactor(0).setDepth(90);
@@ -1884,7 +2017,7 @@ class GameScene extends Phaser.Scene {
 
     updatePetHudText() {
         if (!this.petBtn) return;
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 86;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 106;
         const unlockedCount = (this.registry.get('unlockedPets') || []).length;
         this.petBtn.setText(`🐾 ${unlockedCount}/${totalPets}`);
     }
@@ -1914,7 +2047,7 @@ class GameScene extends Phaser.Scene {
             const frame = Math.floor(time / 280) % 2;
             this.checkpointsGroup.children.iterate(cp => {
                 if (cp && cp.activated) {
-                    if (this.world === 9 || this.world === 5) cp.setAlpha(frame === 0 ? 1 : 0.85);
+                    if (this.world === 9 || this.world === 5 || this.world === 7 || this.world === 10) cp.setAlpha(frame === 0 ? 1 : 0.85);
                     else cp.setTexture(`checkpoint_on_${frame}`);
                 }
             });
@@ -1939,8 +2072,8 @@ class GameScene extends Phaser.Scene {
         }
 
         const onGround = this.player.body.touching.down || this.player.body.blocked.down;
-        if (onGround && (this.activeForm === 'poke_charizard' || this.activeForm === 'mc_elytra')) {
-            this.charizardJumpsLeft = this.activeForm === 'mc_elytra' ? 3 : 1;
+        if (onGround && (this.activeForm === 'poke_charizard' || this.activeForm === 'mc_elytra' || this.activeForm === 'db_ssjb' || this.activeForm === 'db_ui')) {
+            this.charizardJumpsLeft = this.activeForm === 'poke_charizard' ? 1 : 3;
         }
 
         const left = this.cursors.left.isDown || this.wasd.left.isDown || (window.mobileControls && window.mobileControls.left);
@@ -1965,14 +2098,14 @@ class GameScene extends Phaser.Scene {
             else if (this.activeForm) this.triggerFormAttack();
         }
 
-        const baseIdle = this.world === 9 ? 'mc_player' : (this.world === 5 ? 'simpson_hero_0' : (this.world === 7 ? 'jojo_hero_0' : 'player'));
-        const baseWalk = this.world === 9 ? 'mc_player_walk' : (this.world === 5 ? 'simpson_hero_walk' : (this.world === 7 ? 'jojo_hero_walk' : 'player_walk'));
-        const baseJump = this.world === 9 ? 'mc_player_jump' : (this.world === 5 ? 'simpson_hero_jump' : (this.world === 7 ? 'jojo_hero_jump' : 'player_jump'));
+        const baseIdle = this.world === 9 ? 'mc_player' : (this.world === 5 ? 'simpson_hero_0' : (this.world === 7 ? 'jojo_hero_0' : (this.world === 10 ? 'db_hero_0' : 'player')));
+        const baseWalk = this.world === 9 ? 'mc_player_walk' : (this.world === 5 ? 'simpson_hero_walk' : (this.world === 7 ? 'jojo_hero_walk' : (this.world === 10 ? 'db_hero_walk' : 'player_walk')));
+        const baseJump = this.world === 9 ? 'mc_player_jump' : (this.world === 5 ? 'simpson_hero_jump' : (this.world === 7 ? 'jojo_hero_jump' : (this.world === 10 ? 'db_hero_jump' : 'player_jump')));
 
         const moveSpeed = this.ridingCamel ? 290
-            : (this.activeForm === 'mario_star' ? 310
-            : (this.activeForm === 'simpson_bart' ? 295
-            : (this.activeForm === 'mc_diamond' || this.activeForm === 'poke_pikachu' ? 275
+            : (this.activeForm === 'mario_star' || this.activeForm === 'db_ui' ? 310
+            : (this.activeForm === 'simpson_bart' || this.activeForm === 'db_kaioken' || this.activeForm === 'db_ssjb' ? 295
+            : (this.activeForm === 'mc_diamond' || this.activeForm === 'poke_pikachu' || this.activeForm === 'db_ssj' ? 275
             : (this.standPower && this.standType === 'stand_chariot' ? 300
             : (this.standPower ? 255 : 220)))));
         const jumpPower = this.ridingCamel ? -555 : -500;
@@ -2015,13 +2148,13 @@ class GameScene extends Phaser.Scene {
                 } else {
                     this.player.setTexture(this.squirrelPower ? 'player_squirrel_fly' : baseJump);
                 }
-            } else if (jumpJustPressed && !onGround && (this.activeForm === 'poke_charizard' || this.activeForm === 'mc_elytra') && this.charizardJumpsLeft > 0) {
+            } else if (jumpJustPressed && !onGround && (this.activeForm === 'poke_charizard' || this.activeForm === 'mc_elytra' || this.activeForm === 'db_ssjb' || this.activeForm === 'db_ui') && this.charizardJumpsLeft > 0) {
                 this.charizardJumpsLeft--;
                 this.player.setVelocityY(jumpPower * 0.92);
                 if (formTex) this.player.setTexture(formTex[2]);
-                this.floatLabel(this.player.x, this.player.y + 18, this.activeForm === 'mc_elytra' ? '🪂' : '🔥', '#FF7043');
+                this.floatLabel(this.player.x, this.player.y + 18, this.activeForm === 'mc_elytra' ? '🪂' : (this.activeForm.startsWith('db_') ? '⚡' : '🔥'), '#FF7043');
             }
-            if (jump && !onGround && (this.activeForm === 'poke_mewtwo' || this.activeForm === 'mario_tanooki' || this.activeForm === 'mc_elytra') && this.player.body.velocity.y > 108) {
+            if (jump && !onGround && (this.activeForm === 'poke_mewtwo' || this.activeForm === 'mario_tanooki' || this.activeForm === 'mc_elytra' || this.activeForm === 'db_ui') && this.player.body.velocity.y > 108) {
                 this.player.setVelocityY(108);
             }
         }
@@ -2243,7 +2376,12 @@ class GameScene extends Phaser.Scene {
             mc_tnt: ['mc_tnt', 'mc_tnt_walk', 'mc_tnt_jump'],
             mc_bow: ['mc_bow', 'mc_bow_walk', 'mc_bow_jump'],
             mc_elytra: ['mc_elytra', 'mc_elytra_walk', 'mc_elytra_jump'],
-            mc_netherite: ['mc_netherite', 'mc_netherite_walk', 'mc_netherite_jump']
+            mc_netherite: ['mc_netherite', 'mc_netherite_walk', 'mc_netherite_jump'],
+            db_kamehameha: ['player_db_kame', 'player_db_kame_walk', 'player_db_kame_jump'],
+            db_ssj: ['player_db_ssj', 'player_db_ssj_walk', 'player_db_ssj_jump'],
+            db_kaioken: ['player_db_kaio', 'player_db_kaio_walk', 'player_db_kaio_jump'],
+            db_ssjb: ['player_db_ssjb', 'player_db_ssjb_walk', 'player_db_ssjb_jump'],
+            db_ui: ['player_db_ui', 'player_db_ui_walk', 'player_db_ui_jump']
         };
         return map[formId] || null;
     }
@@ -3057,6 +3195,108 @@ class GameScene extends Phaser.Scene {
                     return;
                 }
             }
+            // ---- WORLD 10 (10 DRAGON BALL ANIME ENEMIES!) ----
+            else if (type === 'db_saibaman' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 430) {
+                    enemy.attackTimer = 2600;
+                    enemy.setVelocityY(-230);
+                    this.performTimedAttack(enemy, 'db_saibaman_attack', 220, 540, () => {
+                        this.spawnArcProjGroup(enemy, this.enemyArcProjectiles, 'db_acid', 190, -250, 8, 0, 0);
+                    });
+                    return;
+                }
+            } else if (type === 'db_raditz' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 470) {
+                    enemy.attackTimer = 2500;
+                    this.floatLabel(enemy.x, enemy.y - 34, '⚡ ¡Doble Sunday!', '#EA80FC');
+                    this.performTimedAttack(enemy, 'db_raditz_attack', 240, 580, () => {
+                        [-35, 35].forEach(vy => this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'db_ki_violet', 300, vy, 0));
+                    });
+                    return;
+                }
+            } else if (type === 'db_vegeta' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 490) {
+                    enemy.attackTimer = 2500;
+                    this.floatLabel(enemy.x, enemy.y - 36, '🟣 ¡GALICK GUN!', '#E040FB');
+                    this.performTimedAttack(enemy, 'db_vegeta_attack', 250, 600, () => {
+                        this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'db_galick', 325, 0, 0);
+                    });
+                    return;
+                }
+            } else if (type === 'db_frieza' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 520) {
+                    enemy.attackTimer = 2300;
+                    this.floatLabel(enemy.x, enemy.y - 36, '💜 ¡Death Beam!', '#EA80FC');
+                    this.performTimedAttack(enemy, 'db_frieza_attack', 210, 540, () => {
+                        this.shootAimedProj(enemy, this.enemyDirectProjectiles, 'db_death_beam', 350, true);
+                    });
+                    return;
+                }
+            } else if (type === 'db_ginyu' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 460) {
+                    enemy.attackTimer = 2600;
+                    this.floatLabel(enemy.x, enemy.y - 34, '🟠 ¡Fuerza Ginyu!', '#FF9800');
+                    this.performTimedAttack(enemy, 'db_ginyu_attack', 240, 580, () => {
+                        this.spawnArcProjGroup(enemy, this.enemyArcProjectiles, 'db_ki_orange', 200, -240, 0, 0.7, 1);
+                    });
+                    return;
+                }
+            } else if (type === 'db_android18' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 480) {
+                    enemy.attackTimer = 2400;
+                    this.floatLabel(enemy.x, enemy.y - 34, '💫 ¡Disco Ki!', '#FFEE58');
+                    this.performTimedAttack(enemy, 'db_android18_attack', 220, 540, () => {
+                        this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'db_energy_disc', 340, 0, 12);
+                    });
+                    return;
+                }
+            } else if (type === 'db_cell' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 520) {
+                    enemy.attackTimer = 2400;
+                    this.floatLabel(enemy.x, enemy.y - 36, '💠 ¡Kamehameha Cell!', '#00E5FF');
+                    this.performTimedAttack(enemy, 'db_cell_attack', 260, 620, () => {
+                        this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'db_cell_beam', 355, 0, 0);
+                    });
+                    return;
+                }
+            } else if (type === 'db_buu' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 470) {
+                    enemy.attackTimer = 2500;
+                    this.floatLabel(enemy.x, enemy.y - 34, '🍬 ¡Chocolate!', '#FF80AB');
+                    this.performTimedAttack(enemy, 'db_buu_attack', 240, 580, () => {
+                        this.shootAimedProj(enemy, this.enemyDirectProjectiles, 'db_chocolate_beam', 295, true);
+                    });
+                    return;
+                }
+            } else if (type === 'db_broly' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 500) {
+                    enemy.attackTimer = 2500;
+                    this.floatLabel(enemy.x, enemy.y - 38, '💚 ¡Omega Blaster!', '#76FF03');
+                    this.performTimedAttack(enemy, 'db_broly_attack', 260, 620, () => {
+                        this.spawnArcProjGroup(enemy, this.enemyArcProjectiles, 'db_omega_ball', 190, -250, 8, 0.85, 2);
+                    });
+                    return;
+                }
+            } else if (type === 'db_beerus' && !this.isDead) {
+                enemy.attackTimer -= delta;
+                if (enemy.attackTimer <= 0 && dist < 540) {
+                    enemy.attackTimer = 2200;
+                    this.floatLabel(enemy.x, enemy.y - 38, '🟣 ¡HAKAI!', '#D500F9');
+                    this.performTimedAttack(enemy, 'db_beerus_attack', 240, 600, () => {
+                        [-35, 0, 35].forEach(vy => this.shootSimpleProj(enemy, this.enemyDirectProjectiles, 'db_hakai_orb', 330, vy, 0));
+                    });
+                    return;
+                }
+            }
 
             // ---- STANDARD PATROL + EDGE DETECTION + WALK FRAMES ----
             if (enemy.y > 490) {
@@ -3281,7 +3521,8 @@ class GameScene extends Phaser.Scene {
     isCartoonProjTex(texKey) {
         return [
             'rake_proj', 'nuclear_orb', 'krusty_pie', 'slingshot_pellet', 'alien_ray', 'siren_wave', 'frink_coil',
-            'dio_knife', 'ora_wave', 'kira_bomb', 'gold_butterfly', 'crimson_slash', 'silver_rapier', 'zipper_punch', 'stand_disc'
+            'dio_knife', 'ora_wave', 'kira_bomb', 'gold_butterfly', 'crimson_slash', 'silver_rapier', 'zipper_punch', 'stand_disc',
+            'db_acid', 'db_ki_violet', 'db_galick', 'db_death_beam', 'db_ki_orange', 'db_energy_disc', 'db_cell_beam', 'db_chocolate_beam', 'db_omega_ball', 'db_hakai_orb'
         ].includes(texKey);
     }
 
@@ -3430,7 +3671,7 @@ class GameScene extends Phaser.Scene {
         this.registry.set('lives', this.lives);
 
         this.physics.pause();
-        this.player.setTint(0xff0000).setTexture(this.world === 9 ? 'mc_player_jump' : (this.world === 5 ? 'simpson_hero_jump' : (this.world === 7 ? 'jojo_hero_jump' : 'player_jump'))).setDepth(100);
+        this.player.setTint(0xff0000).setTexture(this.world === 9 ? 'mc_player_jump' : (this.world === 5 ? 'simpson_hero_jump' : (this.world === 7 ? 'jojo_hero_jump' : (this.world === 10 ? 'db_hero_jump' : 'player_jump')))).setDepth(100);
         if (this.camelMountSprite) this.camelMountSprite.setVisible(false);
         if (this.playerStandSprite) this.playerStandSprite.setVisible(false);
 

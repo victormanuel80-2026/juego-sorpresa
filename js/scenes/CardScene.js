@@ -12,7 +12,7 @@ class CardScene extends Phaser.Scene {
             ? PetStorage.unlockForLevel(this.registry, level)
             : null;
         const unlockedCount = (this.registry.get('unlockedPets') || []).length;
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 86;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 106;
 
         this.cameras.main.setBackgroundColor('#0d0d1a');
 
@@ -158,7 +158,28 @@ class CardScene extends Phaser.Scene {
             '"Entre flores y ovejas,\ncontigo hasta el cubo más\nsimple se vuelve mágico."',
             '"Como el faro del End,\ntu amor guía cada paso\nde mi viaje cada día."',
             '"En la dimensión final\nel premio más grande\nno es un dragón: eres tú."',
-            '"Bloque tras bloque, mundo\ntras mundo, te amo hoy,\nmañana y por siempre. 💕"'
+            '"Bloque tras bloque, mundo\ntras mundo, te amo hoy,\nmañana y por siempre. 💕"',
+            // Dragon Ball (87-106)
+            '"Como las Esferas del Dragón,\nreuniría las siete solo\npara estar siempre contigo."',
+            '"Ni volando en la Nube Voladora\nllegaría a un cielo más lindo\nque el de tu mirada."',
+            '"Nuestro amor tiene más poder\nque un Kamehameha cargado\ncon todo el corazón."',
+            '"En el Torneo Tenkaichi\nsiempre ganarías el primer lugar\ncomo dueña de mi alma."',
+            '"Ni en la cima de la Torre Karin\nse ve un horizonte tan bonito\ncomo mi futuro a tu lado."',
+            '"Aunque entrenara mil años,\nnunca superaría la fuerza\ncon la que te amo."',
+            '"Mi Radar del Dragón siempre\nme guía directamente hacia\ntu sonrisa brillante."',
+            '"¡Más de 9000! Así crece\nmi alegría cada vez que\nme abrazas muy fuerte."',
+            '"Como Super Saiyajin brillas\niluminando por completo\ncada día de mi vida."',
+            '"A Shenlong le pediría un solo\ndeseo eterno: seguir caminando\nsiempre de tu mano."',
+            '"Bajo los tres soles de Namek\nmi cariño sigue tan firme\ny vivo como el primer día."',
+            '"En cada aldea de Namek\nguardo la calma infinita\nque encuentro en tus brazos."',
+            '"Hasta en las islas turquesas,\ncontigo todo paisaje parece\nsalido de un sueño."',
+            '"Ni las Fuerzas Ginyu harían\nuna pose más épica que\nnuestra historia juntos."',
+            '"Como el lago esmeralda refleja\nel cielo, mi corazón solo\nrefleja tu nombre."',
+            '"Por más fuerte que sea Freezer,\nnuestro amor invencible\nsiempre brilla aún más."',
+            '"En cada batalla y aventura\ntú eres mi Semilla del Ermitaño,\nmi fuerza y mi paz."',
+            '"Con la magia de Majin Buu\nconvertiría cada tristeza\nen dulces sonrisas para ti."',
+            '"Ni el poder de Broly alcanza\nla intensidad con la que\nlate mi pecho por ti."',
+            '"En el Santuario de Bills\nhasta los dioses envidian\nlo felices que somos juntos. 🐉"'
         ];
 
         const poemIdx = Math.min(level - 1, poems.length - 1);
@@ -245,7 +266,7 @@ class EndScene extends Phaser.Scene {
 
         const score = this.registry.get('score') || 0;
         const unlockedCount = (this.registry.get('unlockedPets') || []).length;
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 86;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 106;
         this.add.text(400, 498, `❤️ Corazones: ${score}   •   🐾 Mascotas: ${unlockedCount}/${totalPets}`, {
             fontSize: '18px', fill: '#FF69B4', fontFamily: 'Arial', fontStyle: 'bold'
         }).setOrigin(0.5);

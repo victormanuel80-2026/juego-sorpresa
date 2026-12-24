@@ -130,6 +130,9 @@ class BootScene extends Phaser.Scene {
         if (typeof JoJoAnimeSprites !== 'undefined') {
             JoJoAnimeSprites.generateAll(this);
         }
+        if (typeof DragonBallSprites !== 'undefined') {
+            DragonBallSprites.generateAll(this);
+        }
     }
 
     // ==================== QUESTION BLOCK ====================

@@ -49,8 +49,8 @@ class MenuScene extends Phaser.Scene {
 
         // 1. STORY MODE BUTTON
         this.makeMenuButton(400, 250, 460, 54, 0xAD1457, 0xFF69B4,
-            '▶ MODO HISTORIA (86 Niveles)',
-            'Primavera • Parque • Nieve • Desierto • Simpson • Poké • JoJo • Mario • Minecraft',
+            '▶ MODO HISTORIA (106 Niveles)',
+            'Primavera • Parque • Nieve • Desierto • Simpson • Poké • JoJo • Mario • MC • DBZ',
             () => {
                 this.registry.set('gameMode', 'story');
                 this.registry.set('currentLevel', 1);
@@ -63,7 +63,7 @@ class MenuScene extends Phaser.Scene {
         // 2. INFINITE MODE BUTTON
         this.infSubText = this.makeMenuButton(400, 322, 460, 56, 0x4A148C, 0xEA80FC,
             '♾️ MODO INFINITO (Mundos Aleatorios)',
-            `Juega fases aleatorias sin fin en los 9 mundos  •  🏆 Récord: ${infBest}`,
+            `Juega fases aleatorias sin fin en los 10 mundos  •  🏆 Récord: ${infBest}`,
             () => {
                 this.registry.set('gameMode', 'infinite');
                 this.registry.set('infiniteStage', 1);
@@ -77,8 +77,8 @@ class MenuScene extends Phaser.Scene {
 
         // 3. WORLD SELECT BUTTON
         this.makeMenuButton(400, 394, 460, 52, 0x1565C0, 0x4FC3F7,
-            '🗺️ ELEGIR MUNDO / NIVEL (9 Mundos)',
-            'Salta directo a Simpson, Pokémon, JoJo’s, Mario o Minecraft 3D',
+            '🗺️ ELEGIR MUNDO / NIVEL (10 Mundos)',
+            'Salta directo a Simpson, Poké, JoJo’s, Mario, Minecraft o Dragon Ball',
             () => {
                 this.scene.pause('MenuScene');
                 this.scene.launch('WorldSelectScene', { returnTo: 'MenuScene' });
@@ -134,10 +134,10 @@ class MenuScene extends Phaser.Scene {
     refreshMenuCounts() {
         this.renderMenuPet();
         const unlocked = this.registry.get('unlockedPets') || [];
-        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 86;
+        const totalPets = typeof PETS_DATA !== 'undefined' ? PETS_DATA.length : 106;
         const infBest = this.registry.get('infiniteBest') || 0;
         if (this.infSubText) {
-            this.infSubText.setText(`Juega fases aleatorias sin fin en los 9 mundos  •  🏆 Récord: ${infBest}`);
+            this.infSubText.setText(`Juega fases aleatorias sin fin en los 10 mundos  •  🏆 Récord: ${infBest}`);
         }
         // Reload scene smoothly if pet count/button text changed
         if (this.petBtnSub) {

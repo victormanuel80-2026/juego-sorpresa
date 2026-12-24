@@ -13,7 +13,8 @@ class WorldSelectScene extends Phaser.Scene {
             else if (cur <= 38) this.page = 1;
             else if (cur <= 46) this.page = 2;
             else if (cur <= 66) this.page = 3;
-            else this.page = 4;
+            else if (cur <= 86) this.page = 4;
+            else this.page = 5;
         }
     }
 
@@ -28,11 +29,12 @@ class WorldSelectScene extends Phaser.Scene {
         this.add.text(28, 28, '🗺️', { fontSize: '18px' });
 
         const tabs = [
-            { label: '🌸 1–4 (1–20)', x: 64 },
-            { label: '🍩 5–6 (21–38)', x: 184 },
-            { label: '⭐ JoJo (39–46)', x: 314 },
-            { label: '🍄 Mario (47–66)', x: 446 },
-            { label: '🟩 MC (67–86)', x: 582 }
+            { label: '🌸 1–4', x: 56 },
+            { label: '🍩 5–6', x: 132 },
+            { label: '⭐ JoJo', x: 208 },
+            { label: '🍄 Mario', x: 290 },
+            { label: '🟩 MC', x: 378 },
+            { label: '🐉 DBZ (87–106)', x: 458 }
         ];
         tabs.forEach((tb, idx) => {
             const t = this.add.text(tb.x, 29, tb.label, {
@@ -86,12 +88,19 @@ class WorldSelectScene extends Phaser.Scene {
                 { title: '☁️ Mundo 8: Mario — Nubes, Cañón y Minas (Nv. 57–61)', color: 0xFFD54F, startLvl: 57, count: 5, y: 336 },
                 { title: '🏰 Mundo 8: Mario — Ruinas y Castillo de Bowser (Nv. 62–66)', color: 0xE53935, startLvl: 62, count: 5, y: 448 }
             ];
-        } else {
+        } else if (this.page === 4) {
             rows = [
                 { title: '🟩 Mundo 9: Minecraft 3D — Llanura y Minas (Nv. 67–71)', color: 0x5D9C33, startLvl: 67, count: 5, y: 112 },
                 { title: '💧 Mundo 9: Minecraft 3D — Pantano, Templo y Bruja (Nv. 72–76)', color: 0x4FC3F7, startLvl: 72, count: 5, y: 224 },
                 { title: '🔥 Mundo 9: Minecraft 3D — Diamante, Nether y Blaze (Nv. 77–81)', color: 0xFF7043, startLvl: 77, count: 5, y: 336 },
                 { title: '🐉 Mundo 9: Minecraft 3D — Ghasts, Wither y End (Nv. 82–86)', color: 0xE040FB, startLvl: 82, count: 5, y: 448 }
+            ];
+        } else {
+            rows = [
+                { title: '🐉 Mundo 10: Dragon Ball — Tierra & Torneo (Nv. 87–91)', color: 0xFF9800, startLvl: 87, count: 5, y: 112 },
+                { title: '☁️ Mundo 10: Dragon Ball — Torre Karin & Cell (Nv. 92–96)', color: 0xFFEE58, startLvl: 92, count: 5, y: 224 },
+                { title: '🟢 Mundo 10: Dragon Ball — Planeta Namek (Nv. 97–101)', color: 0x00C896, startLvl: 97, count: 5, y: 336 },
+                { title: '⚡ Mundo 10: Dragon Ball — Namek Final & Bills (Nv. 102–106)', color: 0x00E5FF, startLvl: 102, count: 5, y: 448 }
             ];
         }
 

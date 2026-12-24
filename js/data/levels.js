@@ -676,7 +676,7 @@ const LEVEL_DATA = [
 
 // ==================== INFINITE MODE PROCEDURAL LEVEL GENERATOR ====================
 function generateInfiniteLevel(stageNum, prevWorld) {
-    const worlds = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    const worlds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
     const candidates = prevWorld ? worlds.filter(w => w !== prevWorld) : worlds;
     const world = candidates[Math.floor(Math.random() * candidates.length)];
     const wInfo = WORLD_INFO[world];
@@ -713,7 +713,8 @@ function generateInfiniteLevel(stageNum, prevWorld) {
         6: ['bulbasaur', 'squirtle', 'rattata', 'koffing', 'geodude', 'voltorb', 'gastly', 'machop', 'magmar', 'mewtwo'],
         7: ['dio', 'jotaro', 'kira', 'giorno', 'diavolo', 'polnareff', 'bucciarati', 'pucci'],
         8: ['goomba', 'koopa', 'piranha', 'shyguy', 'hammerbro', 'booboss', 'lakitu', 'bulletbill', 'magikoopa', 'bobomb', 'chainchomp', 'thwomp', 'drybones', 'spiny', 'bowser'],
-        9: ['mc_zombie', 'mc_skeleton', 'mc_creeper', 'mc_spider', 'mc_enderman', 'mc_slime', 'mc_ghast', 'mc_blaze', 'mc_witch', 'mc_pillager', 'mc_phantom', 'mc_magma_cube', 'mc_guardian', 'mc_piglin', 'mc_wither']
+        9: ['mc_zombie', 'mc_skeleton', 'mc_creeper', 'mc_spider', 'mc_enderman', 'mc_slime', 'mc_ghast', 'mc_blaze', 'mc_witch', 'mc_pillager', 'mc_phantom', 'mc_magma_cube', 'mc_guardian', 'mc_piglin', 'mc_wither'],
+        10: ['db_saibaman', 'db_raditz', 'db_vegeta', 'db_frieza', 'db_ginyu', 'db_android18', 'db_cell', 'db_buu', 'db_broly', 'db_beerus']
     };
     const pool = enemyPools[world];
     const numEnemies = Math.min(4 + Math.floor(stageNum / 2), 10);
@@ -729,6 +730,8 @@ function generateInfiniteLevel(stageNum, prevWorld) {
 
     return {
         world,
+        dbStage: world === 10 ? (((stageNum - 1) % 20) + 1) : undefined,
+        dbBiome: world === 10 ? ((((stageNum - 1) % 20) < 10) ? 'earth' : 'namek') : undefined,
         name: `Infinito Fase ${stageNum} (${wInfo.name})`,
         platforms,
         enemies,

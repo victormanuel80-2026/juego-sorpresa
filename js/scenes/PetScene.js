@@ -14,7 +14,8 @@ class PetScene extends Phaser.Scene {
             else if (eqPet.level <= 38) this.page = 1;
             else if (eqPet.level <= 46) this.page = 2;
             else if (eqPet.level <= 66) this.page = 3;
-            else this.page = 4;
+            else if (eqPet.level <= 86) this.page = 4;
+            else this.page = 5;
         }
     }
 
@@ -35,11 +36,12 @@ class PetScene extends Phaser.Scene {
         });
 
         const petTabs = [
-            { label: '🌸 1–20', x: 108 },
-            { label: '🍩 21–38', x: 192 },
-            { label: '⭐ JoJo 39–46', x: 280 },
-            { label: '🍄 Mario 47–66', x: 394 },
-            { label: '🟩 MC 67–86', x: 522 }
+            { label: '🌸 1–20', x: 96 },
+            { label: '🍩 21–38', x: 168 },
+            { label: '⭐ 39–46', x: 248 },
+            { label: '🍄 47–66', x: 328 },
+            { label: '🟩 67–86', x: 408 },
+            { label: '🐉 DBZ 87–106', x: 492 }
         ];
         petTabs.forEach((tb, idx) => {
             const t = this.add.text(tb.x, 23, tb.label, {
@@ -56,7 +58,7 @@ class PetScene extends Phaser.Scene {
         closeBtn.on('pointerdown', () => this.closeScene());
 
         // Grid of up to 20 pets on current page (5 cols x 4 rows)
-        const pageRanges = [[0, 20], [20, 38], [38, 46], [46, 66], [66, totalPets]];
+        const pageRanges = [[0, 20], [20, 38], [38, 46], [46, 66], [66, 86], [86, totalPets]];
         const range = pageRanges[this.page] || [0, 20];
         const pagePets = PETS_DATA.slice(range[0], range[1]);
         const startX = 76;
@@ -91,7 +93,7 @@ class PetScene extends Phaser.Scene {
                 const updater = PetAnimator.createPreviewBehavior(this, spr, pet, cx, cy - 4, 2.1);
                 this.animUpdaters.push(updater);
             } else {
-                const lockScale = (pet.world === 'Springfield' || pet.world === "JoJo's") ? 2.0 * 0.36 : 2.0;
+                const lockScale = (pet.world === 'Springfield' || pet.world === "JoJo's" || pet.world === 'Dragon Ball') ? 2.0 * 0.36 : 2.0;
                 spr.setScale(lockScale).setTint(0x05050a).setAlpha(0.65);
                 this.add.text(cx, cy + 16, '🔒', { fontSize: '13px' }).setOrigin(0.5);
             }
@@ -179,7 +181,7 @@ class PetScene extends Phaser.Scene {
             }
         } else {
             this.spotlightUpdater = null;
-            const lockSpotScale = (pet.world === 'Springfield' || pet.world === "JoJo's") ? 4.2 * 0.36 : 4.2;
+            const lockSpotScale = (pet.world === 'Springfield' || pet.world === "JoJo's" || pet.world === 'Dragon Ball') ? 4.2 * 0.36 : 4.2;
             this.spotSprite.setTexture(`${pet.id}_0`).setScale(lockSpotScale).setTint(0x05050a).setAlpha(0.7);
             this.spotSprite.setPosition(650, 195);
             this.spotName.setText('Mascota Bloqueada');

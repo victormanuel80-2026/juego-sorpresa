@@ -1228,6 +1228,10 @@ const PetSpritesExtra = {
                     PetSpritesMarioMC.stepMarioMCBehavior(scene, sprite, pet, state, delta, anchorX, anchorY, isPreview)) {
                     return true;
                 }
+                if (typeof DragonBallSprites !== 'undefined' &&
+                    DragonBallSprites.stepDragonBallBehavior(scene, sprite, pet, state, delta, anchorX, anchorY, isPreview)) {
+                    return true;
+                }
                 return false;
         }
     }
