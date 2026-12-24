@@ -91,7 +91,8 @@ class PetScene extends Phaser.Scene {
                 const updater = PetAnimator.createPreviewBehavior(this, spr, pet, cx, cy - 4, 2.1);
                 this.animUpdaters.push(updater);
             } else {
-                spr.setScale(2.0).setTint(0x05050a).setAlpha(0.65);
+                const lockScale = (pet.world === 'Springfield' || pet.world === "JoJo's") ? 2.0 * 0.36 : 2.0;
+                spr.setScale(lockScale).setTint(0x05050a).setAlpha(0.65);
                 this.add.text(cx, cy + 16, '🔒', { fontSize: '13px' }).setOrigin(0.5);
             }
 
@@ -178,7 +179,8 @@ class PetScene extends Phaser.Scene {
             }
         } else {
             this.spotlightUpdater = null;
-            this.spotSprite.setTexture(`${pet.id}_0`).setScale(4.2).setTint(0x05050a).setAlpha(0.7);
+            const lockSpotScale = (pet.world === 'Springfield' || pet.world === "JoJo's") ? 4.2 * 0.36 : 4.2;
+            this.spotSprite.setTexture(`${pet.id}_0`).setScale(lockSpotScale).setTint(0x05050a).setAlpha(0.7);
             this.spotSprite.setPosition(650, 195);
             this.spotName.setText('Mascota Bloqueada');
             this.spotMeta.setText(`Nivel ${pet.level} • ${pet.world}`);

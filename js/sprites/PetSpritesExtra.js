@@ -5,7 +5,9 @@ const PetSpritesExtra = {
             this.genExtraSimpsonPets(scene);
         }
         this.genPokemonPets(scene);
-        this.genJoJoStandPets(scene);
+        if (typeof JoJoAnimeSprites === 'undefined') {
+            this.genJoJoStandPets(scene);
+        }
     },
 
     drawFrames(scene, baseKey, pal, frames) {

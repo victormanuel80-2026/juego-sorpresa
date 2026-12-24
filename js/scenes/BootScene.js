@@ -127,6 +127,9 @@ class BootScene extends Phaser.Scene {
         if (typeof SimpsonCartoonSprites !== 'undefined') {
             SimpsonCartoonSprites.generateAll(this);
         }
+        if (typeof JoJoAnimeSprites !== 'undefined') {
+            JoJoAnimeSprites.generateAll(this);
+        }
     }
 
     // ==================== QUESTION BLOCK ====================

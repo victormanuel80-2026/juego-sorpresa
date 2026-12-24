@@ -1645,7 +1645,7 @@ const PetSprites = {
 // Drives both GameScene followers AND PetScene / CardScene previews with 20 distinct animations!
 const PetAnimator = {
     createPreviewBehavior(scene, sprite, pet, originX, originY, baseScale) {
-        const scaledBase = (baseScale || 3.5) * (pet.world === 'Springfield' ? 0.36 : 1);
+        const scaledBase = (baseScale || 3.5) * ((pet.world === 'Springfield' || pet.world === "JoJo's") ? 0.36 : 1);
         const state = {
             timer: 0,
             phase: 0,

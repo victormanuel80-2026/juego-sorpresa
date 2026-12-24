@@ -3,8 +3,10 @@ const World6And7Sprites = {
     generateAll(scene) {
         this.genPokemonWorld(scene);
         this.genPokemonEnemies(scene);
-        this.genJoJoWorld(scene);
-        this.genJoJoEnemies(scene);
+        if (typeof JoJoAnimeSprites === 'undefined') {
+            this.genJoJoWorld(scene);
+            this.genJoJoEnemies(scene);
+        }
     },
 
     r(ctx, x, y, w, h, col) {

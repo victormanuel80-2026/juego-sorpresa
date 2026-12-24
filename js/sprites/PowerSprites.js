@@ -5,7 +5,9 @@ const PowerSprites = {
         this.genPolarBearSuit(scene);
         this.genSimpsonForm(scene);
         this.genPokemonForms(scene);
-        this.genPlayableStands(scene);
+        if (typeof JoJoAnimeSprites === 'undefined') {
+            this.genPlayableStands(scene);
+        }
         this.genPowerProjectiles(scene);
     },
 
@@ -976,68 +978,70 @@ const PowerSprites = {
             this.r(ctx, 3, 3, 4, 4, '#FFFFFF');
             c.refresh();
         }
-        // Stand Projectiles
-        {
-            const c = scene.textures.createCanvas('player_knife', 10, 4);
-            const ctx = c.getContext();
-            this.r(ctx, 0, 1, 3, 2, '#FFA000');
-            this.r(ctx, 3, 1, 6, 2, '#FFD54F');
-            this.r(ctx, 8, 1, 2, 1, '#FFFFFF');
-            c.refresh();
-        }
-        {
-            const c = scene.textures.createCanvas('player_bomb', 10, 10);
-            const ctx = c.getContext();
-            this.r(ctx, 2, 0, 6, 10, '#EC407A');
-            this.r(ctx, 0, 2, 10, 6, '#F48FB1');
-            this.r(ctx, 3, 3, 4, 4, '#FFD54F');
-            this.r(ctx, 4, 4, 2, 2, '#FFFFFF');
-            c.refresh();
-        }
-        {
-            const c = scene.textures.createCanvas('player_butterfly', 10, 8);
-            const ctx = c.getContext();
-            this.r(ctx, 1, 1, 3, 5, '#FFEE58');
-            this.r(ctx, 6, 1, 3, 5, '#FFEE58');
-            this.r(ctx, 4, 2, 2, 5, '#FF80AB');
-            this.r(ctx, 2, 2, 1, 2, '#FFFFFF');
-            this.r(ctx, 7, 2, 1, 2, '#FFFFFF');
-            c.refresh();
-        }
-        // New Stand Attack Projectiles
-        {
-            const c = scene.textures.createCanvas('dora_fist', 10, 8);
-            const ctx = c.getContext();
-            this.r(ctx, 0, 2, 4, 4, '#4FC3F7');
-            this.r(ctx, 3, 1, 5, 6, '#F48FB1');
-            this.r(ctx, 7, 1, 3, 6, '#FFEE58');
-            this.r(ctx, 8, 2, 2, 2, '#FFFFFF');
-            c.refresh();
-        }
-        {
-            const c = scene.textures.createCanvas('chariot_slash', 14, 6);
-            const ctx = c.getContext();
-            this.r(ctx, 0, 2, 5, 2, '#00E5FF');
-            this.r(ctx, 4, 1, 7, 4, '#ECEFF1');
-            this.r(ctx, 10, 2, 4, 2, '#FFFFFF');
-            c.refresh();
-        }
-        {
-            const c = scene.textures.createCanvas('zipper_fist', 12, 8);
-            const ctx = c.getContext();
-            this.r(ctx, 0, 2, 5, 4, '#1E88E5');
-            this.r(ctx, 4, 1, 6, 6, '#FFD54F');
-            this.r(ctx, 9, 2, 3, 4, '#FFFFFF');
-            c.refresh();
-        }
-        {
-            const c = scene.textures.createCanvas('crimson_wave', 12, 10);
-            const ctx = c.getContext();
-            this.r(ctx, 1, 1, 8, 2, '#FF1744');
-            this.r(ctx, 3, 3, 7, 4, '#D50000');
-            this.r(ctx, 6, 4, 5, 2, '#FFFFFF');
-            this.r(ctx, 1, 7, 8, 2, '#FF1744');
-            c.refresh();
+        if (typeof JoJoAnimeSprites === 'undefined') {
+            // Stand Projectiles
+            {
+                const c = scene.textures.createCanvas('player_knife', 10, 4);
+                const ctx = c.getContext();
+                this.r(ctx, 0, 1, 3, 2, '#FFA000');
+                this.r(ctx, 3, 1, 6, 2, '#FFD54F');
+                this.r(ctx, 8, 1, 2, 1, '#FFFFFF');
+                c.refresh();
+            }
+            {
+                const c = scene.textures.createCanvas('player_bomb', 10, 10);
+                const ctx = c.getContext();
+                this.r(ctx, 2, 0, 6, 10, '#EC407A');
+                this.r(ctx, 0, 2, 10, 6, '#F48FB1');
+                this.r(ctx, 3, 3, 4, 4, '#FFD54F');
+                this.r(ctx, 4, 4, 2, 2, '#FFFFFF');
+                c.refresh();
+            }
+            {
+                const c = scene.textures.createCanvas('player_butterfly', 10, 8);
+                const ctx = c.getContext();
+                this.r(ctx, 1, 1, 3, 5, '#FFEE58');
+                this.r(ctx, 6, 1, 3, 5, '#FFEE58');
+                this.r(ctx, 4, 2, 2, 5, '#FF80AB');
+                this.r(ctx, 2, 2, 1, 2, '#FFFFFF');
+                this.r(ctx, 7, 2, 1, 2, '#FFFFFF');
+                c.refresh();
+            }
+            // New Stand Attack Projectiles
+            {
+                const c = scene.textures.createCanvas('dora_fist', 10, 8);
+                const ctx = c.getContext();
+                this.r(ctx, 0, 2, 4, 4, '#4FC3F7');
+                this.r(ctx, 3, 1, 5, 6, '#F48FB1');
+                this.r(ctx, 7, 1, 3, 6, '#FFEE58');
+                this.r(ctx, 8, 2, 2, 2, '#FFFFFF');
+                c.refresh();
+            }
+            {
+                const c = scene.textures.createCanvas('chariot_slash', 14, 6);
+                const ctx = c.getContext();
+                this.r(ctx, 0, 2, 5, 2, '#00E5FF');
+                this.r(ctx, 4, 1, 7, 4, '#ECEFF1');
+                this.r(ctx, 10, 2, 4, 2, '#FFFFFF');
+                c.refresh();
+            }
+            {
+                const c = scene.textures.createCanvas('zipper_fist', 12, 8);
+                const ctx = c.getContext();
+                this.r(ctx, 0, 2, 5, 4, '#1E88E5');
+                this.r(ctx, 4, 1, 6, 6, '#FFD54F');
+                this.r(ctx, 9, 2, 3, 4, '#FFFFFF');
+                c.refresh();
+            }
+            {
+                const c = scene.textures.createCanvas('crimson_wave', 12, 10);
+                const ctx = c.getContext();
+                this.r(ctx, 1, 1, 8, 2, '#FF1744');
+                this.r(ctx, 3, 3, 7, 4, '#D50000');
+                this.r(ctx, 6, 4, 5, 2, '#FFFFFF');
+                this.r(ctx, 1, 7, 8, 2, '#FF1744');
+                c.refresh();
+            }
         }
     }
 };
